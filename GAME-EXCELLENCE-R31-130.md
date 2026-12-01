@@ -121,3 +121,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R64 — serialize asynchronous audio unlock and pause ownership（候选）
 真实竞态防止旧异步唤醒抢新上下文，静音默认保持。 集成：ℹ tests 198；ℹ pass 198；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R65 — distinguish ordinary and special combination sound cues（候选）
+同花顺/王炸独立原创语汇，实际PCM峰值不同，反馈真实牌型。 集成：ℹ tests 199；ℹ pass 199；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

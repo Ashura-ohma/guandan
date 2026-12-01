@@ -647,3 +647,21 @@ test('replacing a preview never fires the stale completion or leaves old voices'
  f.audio.cancelPreview();assert.equal(ended,10);
  await f.audio.destroy();
 });
+
+
+test('published combination classes have distinct original cue scores rather than one bomb sound',async()=>{
+ const f=fixture({effectsEnabled:true});await f.audio.unlock();const profiles={};
+ for(const cue of ['bomb','straightFlush','jokerBomb']){
+   const before=f.context.sources.length,t=f.context.currentTime;
+   assert.ok(f.audio.playEffect(cue,{seat:2,count:5}));
+   profiles[cue]=f.context.sources.slice(before).map(s=>[s.nodeType,Math.round((s.startTime-t)*1000)]);
+   f.context.advance(1);
+ }
+ assert.notDeepEqual(profiles.bomb,profiles.straightFlush);
+ assert.notDeepEqual(profiles.jokerBomb,profiles.straightFlush);
+ const before=f.context.sources.length;f.audio.playEffect('play',{count:5,combo:'fullHouse'});
+ const plain=f.context.sources.length-before;f.context.advance(.5);
+ const next=f.context.sources.length;f.audio.playEffect('play',{count:5,combo:'straight'});
+ assert.ok(f.context.sources.length-next>plain);
+ await f.audio.destroy();
+});

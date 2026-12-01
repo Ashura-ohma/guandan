@@ -71,7 +71,7 @@ const SCENE_MIX = Object.freeze({
 });
 const LAYERS = ['lead','low','pulse','harmony'];
 const SEAT_PAN = [0,-0.24,0,0.24];
-const CUE_PRIORITY = {select:2,pass:2,play:3,deal:3,pairExchange:3,hint:3,lead:4,error:4,bomb:5,win:6,lose:6};
+const CUE_PRIORITY = {select:2,pass:2,play:3,deal:3,pairExchange:3,hint:3,lead:4,error:4,bomb:5,straightFlush:5,jokerBomb:6,win:6,lose:6};
 // A tiny original acoustic-model sample bank. The tones are synthesized, not
 // recorded. Fixed sample rate makes the upper bound independent of device rate:
 // 24 notes × .96 s × 24 kHz × float32 = 2.11 MiB of PCM cache.
@@ -569,6 +569,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     const when = now + 0.008;
     const seat = Number.isInteger(details?.seat) ? details.seat : 0;
     const count = Number.isInteger(details?.count) ? Math.max(1,Math.min(10,details.count)) : 1;
+    const comboType=typeof details?.combo==='string'?details.combo:'';
     const variant = variations.get(name) || 0;
     variations.set(name,(variant+1)%3);
     const tune = [0.97,1,1.035][variant];
@@ -591,6 +592,8 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
         wood('effects', when + 0.013, (430-weight*105)*tune, 0.15+weight*.035);
         if (count >= 3) wood('effects',when+.028,360*tune,.055);
         string('effects', 69, when + 0.035, 0.14, 0.075);
+        if(['straight','pairRun','tripleRun'].includes(comboType))
+          string('effects',74,when+.092,.17,.059);
 
       } else if (name === 'pass') {
         tone('effects', MIDI(66)*tune, when, 0.12, 0.071, 'sine', MIDI(61));
@@ -611,6 +614,20 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
         tone('effects', 172, when, 0.35, 0.29, 'sine', 57, 0.004);
         noise('effects', when + 0.005, 0.14, 0.13, 920);
         [62,69,76].forEach((n,i)=>string('effects',n,when + 0.055 + 0.052*i,0.32,0.14));
+      } else if (name === 'straightFlush') {
+        duck(.57,.47);
+        // Silken upward sweep: clearly distinct from the low drum bomb.
+        noise('effects',when,.115,.105,2100,'bandpass',.12);
+        [62,66,69,74,78].forEach((note,i)=>string('effects',note,when+i*.055,.24,.105));
+        bell('effects',81,when+.31,.082,.24);
+      } else if (name === 'jokerBomb') {
+        duck(.43,.62);
+        // Two lower strikes and a broad pentatonic seal; never louder than
+        // the existing result mix. Only the public joker-bomb type triggers.
+        tone('effects',154,when,.28,.23,'sine',62,.005,.22);
+        tone('effects',111,when+.14,.32,.17,'sine',53,.005,.24);
+        [66,74,81].forEach((note,i)=>string('effects',note,when+.17+i*.085,.37,.125));
+        bell('effects',86,when+.42,.065,.26);
       } else if (name === 'win') {
         duck(0.42, 0.77);
         [69,74,78,81].forEach((n,i)=>string('effects',n,when+[0,0.085,0.19,0.365][i],0.46,0.19));
