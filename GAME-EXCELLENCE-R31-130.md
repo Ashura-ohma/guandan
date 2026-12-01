@@ -271,3 +271,6 @@ Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Indep
 
 ## R113 — resume actual committed audio action after context suspend (candidate)
 Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R114 — cancel running animations on native pause (candidate)
+Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
