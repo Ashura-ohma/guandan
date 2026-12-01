@@ -1063,8 +1063,8 @@ function schoolDeclarationLesson(index){
  ];
  const i=Math.max(0,Math.min(definitions.length-1,index|0));return labCards({key:'declaration-'+i,topic:'declaration',level:2,table:[],owner:'',...definitions[i]});
 }
-function showSchoolDeclarationLab(index=0){
- openSchoolLesson(0,{lesson:schoolDeclarationLesson(index),number:index,label:'百搭声明实验',next:()=>showSchoolDeclarationLab((index+1)%3)});
+function showSchoolDeclarationLab(index=0,back=showSchool){
+ openSchoolLesson(0,{lesson:schoolDeclarationLesson(index),number:index,label:'百搭声明实验',next:()=>showSchoolDeclarationLab((index+1)%3,back),back});
 }
 function schoolLabIndex(){const n=read('school-lab-v1',0);return Number.isInteger(n)&&n>=0&&n<10000?n:0}
 function showSchoolLab(index=schoolLabIndex()){
@@ -1100,9 +1100,27 @@ function recordSchoolEvidence(lesson,event){
  else if(r.submits<9999){r.submits++;r[event]++}
  data[key]=r;save('school-evidence-v1',data);
 }
+function schoolEvidenceRecommendation(data){
+ return schoolTopics().filter(t=>data[t.key]&&data[t.key].rule+data[t.key].goal>data[t.key].solo)
+  .sort((a,b)=>{const x=data[a.key],y=data[b.key];return (y.rule+y.goal)/y.submits-(x.rule+x.goal)/x.submits||(y.rule+y.goal)-(x.rule+x.goal)})[0]||null;
+}
+function schoolTopicNextIndex(topic,from){
+ for(let off=0;off<8;off++){const index=((from+off)%10000+10000)%10000;if(schoolLabLesson(index).topic===topic)return index}
+ return null;
+}
+function showSchoolTopicPractice(topic,from=0){
+ const definition=schoolTopics().find(t=>t.key===topic);if(!definition)return;
+ if(topic==='declaration')return showSchoolDeclarationLab(0,showSchoolEvidence);
+ const index=schoolTopicNextIndex(topic,from);
+ if(index!==null)return openSchoolLesson(0,{lesson:schoolLabLesson(index),number:index,label:'定向复练 · '+definition.title,next:()=>showSchoolTopicPractice(topic,index+1),back:showSchoolEvidence});
+ const course=schoolLessons.findIndex(l=>l.key===definition.lesson);
+ if(course>=0)openSchoolLesson(course,{lesson:schoolLessons[course],number:course,label:'定向复练 · '+definition.title,course:true,next:showSchoolEvidence,nextLabel:'返回学习证据',back:showSchoolEvidence});
+}
 function showSchoolEvidence(){
- const data=schoolEvidence(),rows=schoolTopics().filter(t=>data[t.key]);
- modal(`<section class="school-evidence"><div class="modal-eyebrow">独立学习记录</div><h2>我的练习证据</h2><p>记录你主动提交的练习，不用胜率评价你。无提示一次通过、需要提示或再试均有价值。</p><div class="school-evidence-list">${rows.map(t=>{const r=data[t.key];return `<article><h3>${t.title}</h3><p>提交 ${r.submits} 次 · 规则或操作提醒 ${r.rule} · 合法但未达题目目标 ${r.goal}</p><p>独立一次通过 ${r.solo} · 借助提示或改正后通过 ${r.helped} · 使用线索 ${r.hints}</p></article>`}).join('')||'<p>暂时没有详细练习证据。之前的课程完成记录仍保留。</p>'}</div><button class="play-button wide" id="school-evidence-back">返回课程</button></section>`);
+ const data=schoolEvidence(),rows=schoolTopics().filter(t=>data[t.key]),recommended=schoolEvidenceRecommendation(data);
+ modal(`<section class="school-evidence"><div class="modal-eyebrow">独立学习记录</div><h2>我的练习证据</h2><p>记录你主动提交的练习，不用胜率评价你。无提示一次通过、需要提示或再试均有价值。</p>${recommended?'<p>该方向的规则/目标提醒比独立一次通过更多，仅作为复练线索。</p><button class="play-button wide" id="school-evidence-recommend">建议练习 · '+recommended.title+' →</button>':''}<div class="school-evidence-list">${rows.map(t=>{const r=data[t.key];return `<article><h3>${t.title}</h3><p>提交 ${r.submits} 次 · 规则或操作提醒 ${r.rule} · 合法但未达题目目标 ${r.goal}</p><p>独立一次通过 ${r.solo} · 借助提示或改正后通过 ${r.helped} · 使用线索 ${r.hints}</p><button class="secondary wide" id="school-evidence-practice-${t.key}">定向复练 ↗</button></article>`}).join('')||'<p>暂时没有详细练习证据。之前的课程完成记录仍保留。</p>'}</div><button class="play-button wide" id="school-evidence-back">返回课程</button></section>`);
+ if(recommended)$('#school-evidence-recommend').onclick=()=>showSchoolTopicPractice(recommended.key);
+ rows.forEach(t=>$('#school-evidence-practice-'+t.key).onclick=()=>showSchoolTopicPractice(t.key));
  $('#school-evidence-back').onclick=showSchool;
 }
 function schoolStars(){
@@ -1159,7 +1177,7 @@ function showSchool(){
 }
 function openSchoolLesson(index,lab=null){
   const l=lab?.lesson??schoolLessons[index], picked=new Set();let cleared=false,usedHint=false,declaration=null,hadSubmission=false;
-  modal(`<section class="school school-lesson"><div class="modal-eyebrow">${lab?(lab.label||'规则实验室')+' · 第 '+(lab.number+1)+' 题':'牌桌小练 · '+(index+1)+' / '+schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><select id="school-declaration" class="school-declaration" aria-label="选择合法百搭声明" hidden></select><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${lab?'下一道新题 →':index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button>${lab?'<button id="school-lab-skip" class="text-button">换一题</button>':''}</div></section>`);
+  modal(`<section class="school school-lesson"><div class="modal-eyebrow">${lab?(lab.label||'规则实验室')+' · 第 '+(lab.number+1)+' 题':'牌桌小练 · '+(index+1)+' / '+schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><select id="school-declaration" class="school-declaration" aria-label="选择合法百搭声明" hidden></select><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${lab?(lab.nextLabel||'下一道新题 →'):index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button>${lab?'<button id="school-lab-skip" class="text-button">换一题</button>':''}</div></section>`);
   const answer=$('#school-response');
   $('#school-next').hidden=true;
   const clearFeedback=()=>{
@@ -1184,20 +1202,20 @@ function openSchoolLesson(index,lab=null){
     const result=gradeSchool(l,picked,passAction,declaration);answer.dataset.kind=result.kind;
     recordSchoolEvidence(l,result.kind==='rule'?'rule':result.kind==='legal'?'goal':usedHint||hadSubmission?'helped':'solo');hadSubmission=true;
     answer.textContent=({rule:'规则提醒：',legal:'合法，但换个思路：',success:'这一手过关：'})[result.kind]+result.text;
-    if(!lab)markSchoolReview(l.key,result.kind!=='success'||usedHint);
+    if(!lab||lab.course)markSchoolReview(l.key,result.kind!=='success'||usedHint);
     if(result.kind==='success'){
-      cleared=true; if(!lab)save('school-v1',[...new Set([...schoolStars(),l.key])]);
+      cleared=true; if(!lab||lab.course)save('school-v1',[...new Set([...schoolStars(),l.key])]);
       l.hand.forEach((_,i)=>$('#school-card-'+i).disabled=true);
       for(const id of ['school-submit','school-pass','school-hint','school-declaration'])$('#'+id).disabled=true;
       $('#school-next').hidden=false;
     }
   };
   $('#school-pass').onclick=()=>submit(true);$('#school-submit').onclick=()=>submit(false);
-  $('#school-hint').onclick=()=>{if(!usedHint)recordSchoolEvidence(l,'hints');usedHint=true;if(!lab)markSchoolReview(l.key,true);answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
+  $('#school-hint').onclick=()=>{if(!usedHint)recordSchoolEvidence(l,'hints');usedHint=true;if(!lab||lab.course)markSchoolReview(l.key,true);answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
   const nextLab=()=>{if(lab.next)return lab.next();const next=(lab.number+1)%10000;save('school-lab-v1',next);showSchoolLab(next)};
   if(lab)$('#school-lab-skip').onclick=nextLab;
   $('#school-next').onclick=()=>{if(cleared){if(lab)nextLab();else if(index<schoolLessons.length-1)openSchoolLesson(index+1);else showSchool();}};
-  $('#school-back').onclick=showSchool;
+  $('#school-back').onclick=lab?.back||showSchool;
 }
 $('#help').onclick=showHelp;$('#quick-guide').onclick=showSchool;$('#table-help').onclick=showHelp;
 $('#settings').onclick=showSettings;$('#game-settings').onclick=showSettings;

@@ -253,3 +253,6 @@ Actual ordered integrated source: ℹ tests 232; ℹ pass 232; ℹ fail 0. Indep
 
 ## R107 — store objective learning evidence, separate kinds of error and help (candidate)
 Actual ordered integrated source: ℹ tests 233; ℹ pass 233; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R108 — evidence-driven targeted review, not engagement score (candidate)
+Actual ordered integrated source: ℹ tests 234; ℹ pass 234; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

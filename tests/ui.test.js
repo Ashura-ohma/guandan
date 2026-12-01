@@ -732,3 +732,12 @@ test('R107 learning evidence distinguishes submitted legality, goal fit, hints a
  assert.equal(h.storage.get('guandan-game'),undefined);
  assert.deepEqual(JSON.parse(JSON.stringify(h.sandbox.normalizeSchoolEvidence({economy:{submits:1,rule:99,goal:0,solo:0,helped:0,hints:0},unknown:raw.economy}))),{});
 });
+
+test('R108 optional targeted review uses actual evidence and does not move general lab cursor',()=>{
+ const storage=new Map([['guandan-school-evidence-v1',JSON.stringify({economy:{submits:3,rule:2,goal:0,solo:0,helped:1,hints:1},level:{submits:2,rule:0,goal:0,solo:2,helped:0,hints:0}})],['guandan-school-lab-v1','13']]),h=harness(storage);
+ assert.equal(h.sandbox.schoolEvidenceRecommendation(h.sandbox.schoolEvidence()).key,'economy');
+ for(const topic of ['economy','level','wild','sequence','house','power','joker'])for(let i=0;i<40;i++){const n=h.sandbox.schoolTopicNextIndex(topic,i);assert.equal(h.sandbox.schoolLabLesson(n).topic,topic)}
+ h.click('quick-guide');h.click('school-evidence');h.click('school-evidence-recommend');assert.match(h.node('modal-content').innerHTML,/定向复练.*经济跟牌/);
+ h.click('school-lab-skip');assert.match(h.node('modal-content').innerHTML,/定向复练.*经济跟牌/);assert.equal(h.storage.get('guandan-school-lab-v1'),'13');
+ h.click('school-back');assert.match(h.node('modal-content').innerHTML,/我的练习证据/);
+});
