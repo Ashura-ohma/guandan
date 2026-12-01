@@ -52,3 +52,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R39 — cancel stale AI ownership callbacks（候选）
 过期已出队AI回调旧6/6误出牌→新6/6存档不变；接手、大厅、暂停恢复两尺寸。 集成：ℹ tests 170；ℹ pass 170；ℹ fail 0；CI真实入口专项已加入。
+
+## R40 — offer undo directly in expanded hand（候选）
+真实三屏撤销逐次选择及清空，状态和键盘无误。 集成：ℹ tests 171；ℹ pass 171；ℹ fail 0；CI真实入口专项已加入。

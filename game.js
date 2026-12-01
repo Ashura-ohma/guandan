@@ -386,13 +386,13 @@ function showDeclarationOptions(fromPicker=false){
  });
 }
 $('#choose-declaration').onclick=()=>showDeclarationOptions(false);
-function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0)}
+function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;$('#picker-undo').disabled=selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0)}
 function showPicker(){
- modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
+ modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-undo" aria-label="撤销最近一次选牌">撤销</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
  pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true,false,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
  $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}selectionLabel();pickerStatus()};
- $('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
+ $('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
 }
 $('#expand-hand').onclick=showPicker;
 
@@ -405,7 +405,12 @@ function schedule(){cancelAI();if(paused||document.hidden||$('#modal').open||$('
  timer=setTimeout(()=>{if(epoch!==aiEpoch)return;timer=null;
  if(paused||document.hidden||$('#game').hidden||$('#modal').open||state!==expectedState||state.result||state.turn!==expectedTurn||state.moveNumber!==expectedMove||state.turn===0&&!auto)return;try{if(tributePending(state)){const choices=getTributeChoices(state);const c=state.tribute.phase==='offer'?choices[0]:sortHand(choices,state.level).at(-1);return commitTribute(state.turn,c.id)}const m=chooseMove(state,state.turn);if(m)move(m.ids,m.combo);else passTurn()}catch(e){console.error(e);toast('牌局发生异常，请返回大厅重新开局')}},settings.speed==='fast'?650:settings.speed==='slow'?1900:1300)}
 $('#play').onclick=()=>{userGesture();if(tributePending(state))return showTributeChoice();state?.result?showResult():move([...selected],selectionAssessment().combo)};$('#pass').onclick=()=>{userGesture();passTurn()};$('#clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;renderHand();selectionLabel()};
-$('#undo').onclick=()=>{const previous=selectionHistory.pop();if(!previous)return;selected=new Set(previous.ids.filter(id=>state.hands[0].some(c=>c.id===id)));selectionMove=previous.move;renderHand();selectionLabel()};
+function undoSelection(){
+ const previous=selectionHistory.pop();if(!previous)return;
+ selected=new Set(previous.ids.filter(id=>state.hands[0].some(c=>c.id===id)));selectionMove=previous.move;
+ renderHand();selectionLabel();if(pickerOpen)pickerStatus();
+}
+$('#undo').onclick=undoSelection;
 function tributeReport(){
  const t=state?.tribute;if(!t)return '';
  if(t.phase==='resisted')return '两张大王抗贡，'+names[t.head]+' 先手。';

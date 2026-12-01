@@ -491,3 +491,13 @@ test('obsolete queued AI callback cannot play after taking back control or leavi
   stale.fn();assert.equal(JSON.stringify(h.sandbox.inspect().state),before,exit);
  }
 });
+test('picker undo restores a cleared selection without closing the large-card grid',()=>{
+ const h=harness();h.click('mode:classic');h.click('expand-hand');
+ const ids=h.sandbox.inspect().state.hands[0].slice(0,2).map(c=>c.id);
+ h.click('picker-card:'+ids[0]);h.click('picker-card:'+ids[1]);h.click('picker-clear');
+ assert.equal(h.sandbox.inspect().selected.size,0);
+ assert.equal(typeof h.node('picker-undo').onclick,'function');
+ h.click('picker-undo');assert.deepEqual([...h.sandbox.inspect().selected],ids);
+ assert.equal(h.node('modal').open,true);assert.equal(h.sandbox.inspect().state.moveNumber,0);
+ h.click('picker-undo');assert.deepEqual([...h.sandbox.inspect().selected],ids.slice(0,1));
+});

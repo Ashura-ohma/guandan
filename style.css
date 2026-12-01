@@ -633,3 +633,7 @@ body.high-contrast-ui #modal{background:#102b22;color:#fffbef;border-color:#f4d5
 body.high-contrast-ui #modal-content p,body.high-contrast-ui #modal-content li,body.high-contrast-ui #modal-content .settings-row small,body.high-contrast-ui #modal-content .coach-note{color:#edf5dd}
 body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-visible,body.high-contrast-ui input:focus-visible{outline:3px solid #fff0a4;outline-offset:2px}
 @media(orientation:portrait) and (min-height:730px){body.high-contrast-ui #game .table .seat-name{font-size:12px}body.high-contrast-ui #game .table .seat-top .seat-name{font-size:13px}body.high-contrast-ui #game .table .play-owner{font-size:12px}body.high-contrast-ui #game #table-status{font-size:12px}}
+
+/* R40: undo directly in the large-card tray, with four compact native buttons. */
+.picker-footer #picker-undo{white-space:nowrap}
+@media(max-width:340px){.picker-footer>div:not(.picker-verdict){gap:4px}.picker-footer>div:not(.picker-verdict)>button{padding-inline:4px;font-size:10px;white-space:nowrap}}

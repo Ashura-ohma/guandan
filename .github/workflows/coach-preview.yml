@@ -77,6 +77,7 @@ jobs:
           node qa/feel-declaration.cjs
           node qa/picker-face.cjs
           node qa/venue-smoke.cjs
+          node qa/feel-picker-undo.cjs
           node qa/feel-timer-ownership.cjs
           node qa/high-contrast.cjs
           QA_HIGH_CONTRAST=1 QA_CONTRAST_GATE=1 node qa/contrast-audit.cjs
