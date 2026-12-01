@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=n=>readFileSync(new URL('../'+n,import.meta.url),'utf8');
+const html=read('index.html'), css=read('style.css');
+// Catch regressions between the editable print and its self-contained offline copy.
+test('original folio is embedded once, decorative and self-contained',()=>{
+  const scene=read('design/atelier/canal.svg').trim();
+  assert.ok(html.includes(scene)); assert.equal(html.split('class="canal-scroll"').length,2);
+  assert.ok(scene.includes('aria-hidden="true"'));assert.doesNotMatch(scene,/<(?:script|image|foreignObject)\b|\bhref=/i);
+  for(const name of ['heron','stag','fox','felt','lotus','deckcrest','fan']){
+    const normalized=read(`design/atelier/${name}.svg`).trim().split(/\s+/).join(' ');
+    const payloads=[...css.matchAll(/data:image\/svg\+xml,([^"']+)/g)].map(m=>decodeURIComponent(m[1]));
+    assert.ok(payloads.includes(normalized),`missing embedded ${name}`);
+  }
+  assert.match(html,/class="mode-direc east" aria-hidden="true"/);assert.doesNotMatch(html,/<b>↗<\/b>/);
+});
+test('overlapping cards preserve visible small and big joker names separately',()=>{
+  assert.match(css,/\.hand \.card\.joker:before[^}]*content:"小王"/);assert.match(css,/\.hand \.card\.joker\.red:before[^}]*content:"大王"/);
+  assert.match(css,/\.hand \.card\.joker\.selected:after[^}]*content:"✓"/);
+});
