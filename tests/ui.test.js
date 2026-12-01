@@ -662,3 +662,13 @@ test('reopening a completed table result never repeats its sound',()=>{
  h.sandbox.showResults();h.sandbox.showResults();h.click('modal-close');h.sandbox.showResults();
  assert.equal(h.audioState.effects.filter(n=>n==='win'||n==='lose').length,1);
 });
+test('paused native lifecycle rejects even a queued manual play and restores exact selection on resume',()=>{
+ const h=harness();h.click('mode:classic');h.click('hint');const prior=JSON.stringify(h.sandbox.inspect().state),ids=[...h.sandbox.inspect().selected];
+ h.events['guandan-pause']();assert.equal(h.node('play').disabled,true);
+ h.node('play').onclick();assert.equal(JSON.stringify(h.sandbox.inspect().state),prior);
+ h.events['guandan-resume']();assert.equal(h.node('play').disabled,false);assert.deepEqual([...h.sandbox.inspect().selected],ids);
+ h.click('expand-hand');h.events['guandan-pause']();assert.equal(h.node('picker-play').disabled,true);
+ h.node('picker-play').onclick();assert.equal(JSON.stringify(h.sandbox.inspect().state),prior);
+ h.events['guandan-resume']();assert.equal(h.node('picker-play').disabled,false);h.click('picker-play');
+ assert.equal(h.sandbox.inspect().state.moveNumber,1);
+});

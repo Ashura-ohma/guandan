@@ -32,7 +32,10 @@ async function testCase(browser,E,config){
  try{
   await page.addInitScript(seed=>{let s=seed>>>0;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);window.longTaskDurations=[];try{new PerformanceObserver(list=>window.longTaskDurations.push(...list.getEntries().map(x=>x.duration))).observe({entryTypes:['longtask']})}catch{}},seed);
   await timed('cold',()=>page.goto(origin));
-  await tap('settings');await page.locator('#speed').selectOption('fast');await page.locator('#difficulty').selectOption('normal');await tap('modal-close');
+  await tap('settings');await page.locator('#difficulty').selectOption('normal');
+  // R87 uses separate visible settings panes; Stage 1 retains a single page.
+  if(!await page.locator('#speed').isVisible())await tap('settings-jump-display');
+  await page.locator('#speed').selectOption('fast');await tap('modal-close');
   await timed('deal',()=>page.locator('[data-mode=classic]').tap());
   let first=await save(page),initial=first.state;
   assert.equal(initial.moveNumber,0);assert.equal(initial.hands.flat().length,108);
@@ -50,7 +53,9 @@ async function testCase(browser,E,config){
     await waitTurn();const before=await save(page);if(before.state.result)break;
     assert.equal(before.state.turn,0);
     if(humanActions===2&&!interrupted){
-     await tap('game-settings');await page.locator('#card-size').selectOption('large');await tap('modal-close');
+     await tap('game-settings');
+     if(!await page.locator('#card-size').isVisible())await tap('settings-jump-display');
+     await page.locator('#card-size').selectOption('large');await tap('modal-close');
      await page.setViewportSize({width:844,height:390});await paint(page);await tap('sort');
      await page.evaluate(()=>window.dispatchEvent(new Event('guandan-pause')));
      const paused=await raw(page);await hold(1500);assert.equal(await raw(page),paused);
