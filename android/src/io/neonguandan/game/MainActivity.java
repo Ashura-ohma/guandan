@@ -21,10 +21,16 @@ import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.ValueCallback;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Button;
+import android.widget.ScrollView;
+import android.view.Gravity;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -90,6 +96,16 @@ public final class MainActivity extends Activity {
                 return insets;
             }
         });
+        final long containerStart = SystemClock.elapsedRealtime();
+        setContentView(container);
+        startupTrace("attachContainer.return", containerStart);
+        createGameWebView();
+        startupTrace("onCreate.return", createStart);
+    }
+
+    private void createGameWebView() {
+        webReady = false;
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         final long webStart = SystemClock.elapsedRealtime();
         startupTrace("newWebView.enter", webStart);
         web = new WebView(this);
@@ -127,6 +143,7 @@ public final class MainActivity extends Activity {
                 return routeNavigation(view, url, true, "GET");
             }
             @Override public void onPageFinished(WebView view, String url) {
+                if (view != web || !HOME.equals(url)) return;
                 final long finishedStart = SystemClock.elapsedRealtime();
                 startupTrace("onPageFinished.enter", finishedStart);
                 webReady = true;
@@ -135,20 +152,83 @@ public final class MainActivity extends Activity {
                 dispatchLifecycle(resumed && hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
                 startupTrace("onPageFinished.return", finishedStart);
             }
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                return handleRendererLoss(view);
+            }
         });
         startupTrace("webSettings.return", settingsStart);
         final long attachStart = SystemClock.elapsedRealtime();
         container.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(container);
         startupTrace("attachWebView.return", attachStart);
+        if (resumed) { web.resumeTimers(); web.onResume(); }
         final long loadStart = SystemClock.elapsedRealtime();
         startupTrace("loadUrl.enter", loadStart);
         web.loadUrl(HOME);
         startupTrace("loadUrl.return", loadStart);
-        startupTrace("onCreate.return", createStart);
+    }
+
+    // API 26+: an exited renderer cannot be reused. Do not clear the origin's
+    // local storage, auto-loop reloads, or let stale lifecycle callbacks act
+    // on a replacement. The user can deliberately reload the durable checkpoint.
+    private boolean handleRendererLoss(WebView failed) {
+        if (failed != web) return true;
+        ++lifecycleGeneration;
+        webReady = false;
+        web = null;
+        if (container != null) container.removeView(failed);
+        failed.destroy();
+        if (exitDialog != null) {
+            exitDialog.setOnDismissListener(null);
+            exitDialog.dismiss();
+            exitDialog = null;
+        }
+        showRendererRecovery();
+        return true;
+    }
+
+    private void showRendererRecovery() {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density + .5f);
+        panel.setPadding(pad, pad, pad, pad);
+        TextView title = new TextView(this);
+        title.setText("牌桌显示已中断");
+        title.setTextSize(22);
+        title.setTextColor(0xfff3e5bc);
+        title.setGravity(Gravity.CENTER);
+        TextView message = new TextView(this);
+        message.setText("重新打开牌桌可读取最近一次成功保存的进度。未保存的操作可能丢失。");
+        message.setTextSize(15);
+        message.setTextColor(0xffe1d6af);
+        message.setGravity(Gravity.CENTER);
+        Button retry = new Button(this);
+        retry.setText("重新打开牌桌");
+        retry.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (web != null || isFinishing()) return;
+                container.removeAllViews();
+                createGameWebView();
+            }
+        });
+        Button close = new Button(this);
+        close.setText("退出");
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { finish(); }
+        });
+        panel.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        panel.addView(message, new LinearLayout.LayoutParams(-1, -2));
+        panel.addView(retry, new LinearLayout.LayoutParams(-1, -2));
+        panel.addView(close, new LinearLayout.LayoutParams(-1, -2));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(panel, new ScrollView.LayoutParams(-1, -2));
+        container.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private boolean routeNavigation(WebView view, String url, boolean mainFrame, String method) {
+        if (view != web) return true;
         NavigationPolicy.Action action = NavigationPolicy.route(url, view.getUrl(), mainFrame, method);
         if (action == NavigationPolicy.Action.HOME) return false;
         if (action == NavigationPolicy.Action.LANDSCAPE) {
@@ -266,7 +346,7 @@ public final class MainActivity extends Activity {
         if (exitDialog != null && exitDialog.isShowing()) return;
         dispatchLifecycle(false);
         exitDialog = new AlertDialog.Builder(this).setTitle("退出星曜掼蛋？")
-                .setMessage("牌局进度保存在此设备，下次打开可继续。")
+                .setMessage("已成功保存的进度下次打开可继续，未保存的操作可能丢失。")
                 .setNegativeButton("继续游戏", null)
                 .setPositiveButton("退出", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) { finish(); }
@@ -282,7 +362,7 @@ public final class MainActivity extends Activity {
         ++lifecycleGeneration;
         if (routeReceiverRegistered) { unregisterReceiver(audioRouteReceiver); routeReceiverRegistered = false; }
         if (exitDialog != null) { exitDialog.setOnDismissListener(null); exitDialog.dismiss(); exitDialog = null; }
-        if (web != null) { web.destroy(); web = null; }
+        if (web != null) { if (container != null) container.removeView(web); web.destroy(); web = null; }
         super.onDestroy();
     }
 }

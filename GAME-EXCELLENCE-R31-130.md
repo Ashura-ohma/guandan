@@ -298,3 +298,6 @@ Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Indep
 
 ## R122 — persistent active-table storage failure and exact retry (candidate)
 Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R123 — recover safely from renderer death without automatic reset; JVM evidence only (candidate)
+Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
