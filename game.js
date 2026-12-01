@@ -22,8 +22,13 @@ function cancelOwnedMotions(){
  for(const motion of ownedMotions)try{motion.cancel()}catch{}
  ownedMotions.clear();
 }
+const reduceMotionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const onMotionPreference=event=>{if(event.matches)cancelOwnedMotions()};
+if(typeof reduceMotionPreference?.addEventListener==='function')
+ reduceMotionPreference.addEventListener('change',onMotionPreference);
+else reduceMotionPreference?.addListener?.(onMotionPreference);
 function feelMotion(node,frames,options){
- if(!node||typeof node.animate!=='function'||document.hidden||paused||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ if(!node||typeof node.animate!=='function'||document.hidden||paused||reduceMotionPreference?.matches||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  try{
   const motion=node.animate(frames,{fill:'none',easing:'cubic-bezier(.16,.76,.25,1)',...options});
   if(motion&&typeof motion.cancel==='function'){
