@@ -1019,3 +1019,8 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 
 /* R93: read-only card browsing must preserve every printed rank/suit. */
 #hand .card[aria-disabled=true],#picker-grid .card[aria-disabled=true]{opacity:1;filter:none;cursor:default}
+
+/* R105: explicit classroom declarations, same physical choice as formal engine. */
+.school .school-commands{flex-wrap:wrap}
+.school-declaration{width:100%;flex:0 0 100%;min-height:44px;max-width:100%;background:#163327;color:#fae7bc;border:1px solid #d0b57487;border-radius:8px;padding:7px 10px}
+.school-declaration[hidden]{display:none}

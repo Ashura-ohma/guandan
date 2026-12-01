@@ -697,3 +697,19 @@ test('repeated hints on the same public hand build distinct alternatives once an
  const h=harness();let calls=0;h.sandbox.distinctHints=moves=>{calls++;return engine.distinctHints(moves)};h.click('mode:classic');h.click('hint');assert.equal(calls,1);h.click('hint');h.events.resize();h.click('hint');assert.equal(calls,1);
  h.click('play');assert.equal(h.sandbox.inspect().state.moveNumber,1);let ticks=0;while(h.sandbox.inspect().state.turn!==0&&!h.sandbox.inspect().state.result){assert(h.tick());assert(++ticks<20)}h.click('hint');if(!h.node('hint').disabled)assert.equal(calls,2);
 });
+
+test('R105 classroom exact declaration choices can satisfy a lower valid meaning rather than default strongest',()=>{
+ const h=harness();
+ for(let i=0;i<3;i++){
+  const l=h.sandbox.schoolDeclarationLesson(i),ids=new Set(l.hand.map((_,j)=>j)),a=h.sandbox.schoolSelectionPreview(l,ids);
+  assert.ok(a.choices.length>1);const goal=a.choices.find(c=>c.type===l.goalCombo[0]&&c.rank===l.goalCombo[1]&&(l.goalCombo[2]==null||c.pairRank===l.goalCombo[2]));assert.ok(goal);
+  assert.equal(h.sandbox.gradeSchool(l,ids,false,goal).kind,'success');
+  assert.equal(h.sandbox.gradeSchool(l,ids,false,{...goal,key:-9}).kind,'rule');
+ }
+ h.click('quick-guide');h.click('school-declaration-lab');
+ for(let i=0;i<5;i++)h.click('school-card-'+i);
+ const l=h.sandbox.schoolDeclarationLesson(0),a=h.sandbox.schoolSelectionPreview(l,new Set([0,1,2,3,4]));
+ const index=a.choices.findIndex(c=>c.type==='fullHouse'&&c.rank===4&&c.pairRank===8);
+ assert.equal(h.node('school-declaration').hidden,false);h.node('school-declaration').onchange({target:{value:String(index)}});h.click('school-submit');assert.match(h.node('school-response').textContent,/这一手过关/);
+ assert.equal(h.storage.get('guandan-school-v1'),undefined);
+});

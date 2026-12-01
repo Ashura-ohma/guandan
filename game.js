@@ -1049,6 +1049,17 @@ function schoolLabLesson(index){
 function labCards(l){
  return {...l,hand:l.hand.map(([r,s],i)=>schoolCard(r,s,'lab-hand-'+i)),table:l.table.map(([r,s],i)=>schoolCard(r,s,'lab-table-'+i))};
 }
+function schoolDeclarationLesson(index){
+ const definitions=[
+  {name:'同一手两种三带二',scene:'打 2，手里两对 4、8 加一个红桃级牌。',goal:'明确声明三张 4 带一对 8，不要使用默认更大的三带二。',hand:[[4,'S'],[4,'D'],[8,'C'],[8,'D'],[2,'H']],goalCombo:['fullHouse',4,8],hint:'相同五张牌既可把百搭作 4，也可作 8。选牌后在声明菜单选择主牌为 4。',explain:'三带二的大小比较看三张的点数；此手声明 4 带 8。'},
+  {name:'两张百搭成一对',scene:'打 2，手里只有两副牌各自的红桃 2。',goal:'明确声明一对 7，而不是默认级牌。',hand:[[2,'H'],[2,'H']],goalCombo:['pair',7],hint:'两张百搭可表示普通对子，但不能表示任何对子王。',explain:'两张红桃级牌在这次声明中均作 7，离开该手仍是级牌。'},
+  {name:'顺子两端的取舍',scene:'打 2，手里有 4、5、6、7 和红桃级牌。',goal:'声明较小的 3–7 顺子。',hand:[[4,'S'],[5,'C'],[6,'D'],[7,'S'],[2,'H']],goalCombo:['straight',7],hint:'百搭可补 3 或 8，形成两种合法五张顺子。',explain:'声明成 3 后是 3–7 顺子；同一组牌也可以声明 4–8。'}
+ ];
+ const i=Math.max(0,Math.min(definitions.length-1,index|0));return labCards({key:'declaration-'+i,topic:'declaration',level:2,table:[],owner:'',...definitions[i]});
+}
+function showSchoolDeclarationLab(index=0){
+ openSchoolLesson(0,{lesson:schoolDeclarationLesson(index),number:index,label:'百搭声明实验',next:()=>showSchoolDeclarationLab((index+1)%3)});
+}
 function schoolLabIndex(){const n=read('school-lab-v1',0);return Number.isInteger(n)&&n>=0&&n<10000?n:0}
 function showSchoolLab(index=schoolLabIndex()){
  openSchoolLesson(0,{lesson:schoolLabLesson(index),number:index});
@@ -1065,11 +1076,11 @@ function markSchoolReview(key,needed){
   const review=new Set(schoolReviewKeys());if(needed)review.add(key);else review.delete(key);
   save('school-review-v2',[...review]);
 }
-function schoolSelectionPreview(lesson,indices){
+function schoolSelectionPreview(lesson,indices,declaration=null){
  const level=lesson.level??SCHOOL_LEVEL,cards=lesson.hand.filter((_,i)=>indices.has(i));
- return assessSelection(cards,level,lesson.table.length?classify(lesson.table,level):null);
+ return assessSelection(cards,level,lesson.table.length?classify(lesson.table,level):null,declaration);
 }
-function gradeSchool(lesson,indices,passAction){
+function gradeSchool(lesson,indices,passAction,declaration=null){
   const level=lesson.level??SCHOOL_LEVEL;
   const cards=lesson.hand.filter((_,i)=>indices.has(i)), target=lesson.table.length?classify(lesson.table,level):null;
   if(passAction){
@@ -1080,13 +1091,14 @@ function gradeSchool(lesson,indices,passAction){
     return {kind:'legal',text:lesson.key==='finish'?'不出是合法的，但你手上只剩两张，眼前就有争头游的机会。':'不出是合法的。这一题专练跟牌，试着找一对比 6 大的。'};
   }
   if(!cards.length) return {kind:'rule',text:'先点手牌选中，再点「试着出牌」。'};
-  const natural=classify(cards,level),combo=classify(cards,level,target);
+  const natural=classify(cards,level),assessment=schoolSelectionPreview(lesson,indices,declaration),combo=assessment.valid?assessment.combo:null;
+  if(declaration&&!assessment.choices.some(c=>sameDeclaration(c,declaration)))return {kind:'rule',text:'该牌型声明不能合法出牌，请重新选择。'};
   if(!natural) return {kind:'rule',text:'这几张还不能组成合法牌型，可以点回已选的牌重新搭配。'};
   if(!combo) return {kind:'rule',text:(target&&natural.type!==target.type&&!natural.bomb?'牌型对不上：':'这手压不住：')+'桌面是'+comboLabel(target)+'，你选了'+comboLabel(natural)+'。'};
   if(lesson.key==='pair')return combo.type==='pair'&&combo.rank===7?{kind:'success',text:'一对 7 刚好大过一对 6，而一对 Q 还在手中。对方后面若再出对子，你仍有高牌可用。'}:{kind:'legal',text:'这对 Q 确实能接，但会先用掉大对子。还有更节省的跟法，再试一次。'};
   if(lesson.key==='wild')return combo.type==='straight'&&combo.wildAssignments?.some(a=>a.rank===7)?{kind:'success',text:'♥2 在这手牌中当 7：5、6、7、8、9 成顺，手里还剩 K。离开这手牌，♥2 不会永远变成 7。'}:{kind:'legal',text:'这手可以领出，但还不是本题要练的五张顺子。缺口在 6 和 8 之间。'};
   if(lesson.key==='partner')return {kind:'legal',text:'用 A 接 K 在规则上没错，但你还剩一对 5。此题想让搭档保留领下一手的机会，试试另一种选择。'};
-  if(lesson.goalCombo)return combo.type===lesson.goalCombo[0]&&combo.rank===lesson.goalCombo[1]?{kind:'success',text:lesson.explain}:{kind:'legal',text:'这手符合规则，但不是本题要练的决策。'+lesson.hint};
+  if(lesson.goalCombo)return combo.type===lesson.goalCombo[0]&&combo.rank===lesson.goalCombo[1]&&(lesson.goalCombo[2]==null||combo.pairRank===lesson.goalCombo[2])?{kind:'success',text:lesson.explain}:{kind:'legal',text:'这手符合规则，但不是本题要练的决策。'+lesson.hint};
   if(lesson.passSuccess)return {kind:'legal',text:lesson.hint};
   return {kind:'success',text:'一对 Q 压过一对 7，你的两张手牌一次出完，拿到头游。让搭档是策略，不是硬性规则。'};
 }
@@ -1096,21 +1108,26 @@ function showSchool(){
   const groups=[['入门 · 四个决定',0,4],['进阶 · 组合与级牌',4,8],['实战 · 火力与判断',8,total]];
   const currentChapter=Math.max(0,groups.findIndex(([,from,to])=>nextIndex>=from&&nextIndex<to));
   const row=(l,i)=>`<button id="school-lesson-${i}" class="school-row"><strong>${String(i+1).padStart(2,'0')}</strong><span>${l.name}</span><small>${review.includes(l.key)?'建议复习':done.includes(l.key)?'✓ 已练':'演练 →'}</small></button>`;
-  modal(`<section class="school school-curriculum"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>星曜牌课 · ${total} 手实战</h2><p>逐个练习牌型、搭档配合与关键决策。不计时，做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 ${total} 课"><b style="width:${100*done.length/total}%"></b></div><p class="school-notice">已掌握 ${done.length} / ${total} · 不计胜率，不动当前牌局</p>${nextIndex>=0?`<button id="school-recommended" class="play-button wide">${reviewIndex>=0?'建议复习':'继续学习'} · ${schoolLessons[nextIndex].name}</button>`:'<p class="school-finished">课程已全部练过，随时回来看任意一手。</p>'}<nav class="school-routes" aria-label="练习路径"><button id="school-lab" class="secondary" aria-label="规则实验室，可换新题">规则实验室</button><button id="school-tactics" class="secondary" aria-label="进阶训练，战术残局">战术残局</button><button id="school-rules" class="secondary" aria-label="查看基础规则">基础规则</button></nav><nav class="school-chapter-nav" aria-label="课程章节">${groups.map(([title,from,to],i)=>`<button class="text-button" id="school-chapter-select-${i}" aria-controls="school-chapter-${i}" aria-pressed="${currentChapter===i}"><b>${title.split(' · ')[0]}</b><small>${schoolLessons.slice(from,to).filter(l=>done.includes(l.key)).length}/${to-from}</small></button>`).join('')}</nav><div class="school-list">${groups.map(([title,from,to],i)=>`<section class="school-chapter" id="school-chapter-${i}" ${currentChapter===i?'':'hidden'}><h3>${title}</h3>${schoolLessons.slice(from,to).map((l,i)=>row(l,i+from)).join('')}</section>`).join('')}</div></section>`);
+  modal(`<section class="school school-curriculum"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>星曜牌课 · ${total} 手实战</h2><p>逐个练习牌型、搭档配合与关键决策。不计时，做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 ${total} 课"><b style="width:${100*done.length/total}%"></b></div><p class="school-notice">已掌握 ${done.length} / ${total} · 不计胜率，不动当前牌局</p>${nextIndex>=0?`<button id="school-recommended" class="play-button wide">${reviewIndex>=0?'建议复习':'继续学习'} · ${schoolLessons[nextIndex].name}</button>`:'<p class="school-finished">课程已全部练过，随时回来看任意一手。</p>'}<nav class="school-routes" aria-label="练习路径"><button id="school-lab" class="secondary" aria-label="规则实验室，可换新题">规则实验室</button><button id="school-declaration-lab" class="secondary" aria-label="百搭声明实验">百搭声明</button><button id="school-tactics" class="secondary" aria-label="进阶训练，战术残局">战术残局</button><button id="school-rules" class="secondary" aria-label="查看基础规则">基础规则</button></nav><nav class="school-chapter-nav" aria-label="课程章节">${groups.map(([title,from,to],i)=>`<button class="text-button" id="school-chapter-select-${i}" aria-controls="school-chapter-${i}" aria-pressed="${currentChapter===i}"><b>${title.split(' · ')[0]}</b><small>${schoolLessons.slice(from,to).filter(l=>done.includes(l.key)).length}/${to-from}</small></button>`).join('')}</nav><div class="school-list">${groups.map(([title,from,to],i)=>`<section class="school-chapter" id="school-chapter-${i}" ${currentChapter===i?'':'hidden'}><h3>${title}</h3>${schoolLessons.slice(from,to).map((l,i)=>row(l,i+from)).join('')}</section>`).join('')}</div></section>`);
   groups.forEach((_,i)=>$('#school-chapter-select-'+i).onclick=()=>{
    groups.forEach((__,j)=>{$('#school-chapter-select-'+j).setAttribute('aria-pressed',String(i===j));$('#school-chapter-'+j).hidden=i!==j});
   });
   schoolLessons.forEach((_,i)=>$('#school-lesson-'+i).onclick=()=>openSchoolLesson(i));
   if(nextIndex>=0)$('#school-recommended').onclick=()=>openSchoolLesson(nextIndex);
-  $('#school-lab').onclick=()=>showSchoolLab();$('#school-tactics').onclick=()=>showTactics(showSchool);$('#school-rules').onclick=showHelp;
+  $('#school-lab').onclick=()=>showSchoolLab();$('#school-declaration-lab').onclick=()=>showSchoolDeclarationLab();$('#school-tactics').onclick=()=>showTactics(showSchool);$('#school-rules').onclick=showHelp;
 }
 function openSchoolLesson(index,lab=null){
-  const l=lab?.lesson??schoolLessons[index], picked=new Set();let cleared=false,usedHint=false;
-  modal(`<section class="school school-lesson"><div class="modal-eyebrow">${lab?'规则实验室 · 第 '+(lab.number+1)+' 题':'牌桌小练 · '+(index+1)+' / '+schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${lab?'下一道新题 →':index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button>${lab?'<button id="school-lab-skip" class="text-button">换一题</button>':''}</div></section>`);
+  const l=lab?.lesson??schoolLessons[index], picked=new Set();let cleared=false,usedHint=false,declaration=null;
+  modal(`<section class="school school-lesson"><div class="modal-eyebrow">${lab?(lab.label||'规则实验室')+' · 第 '+(lab.number+1)+' 题':'牌桌小练 · '+(index+1)+' / '+schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><select id="school-declaration" class="school-declaration" aria-label="选择合法百搭声明" hidden></select><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${lab?'下一道新题 →':index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button>${lab?'<button id="school-lab-skip" class="text-button">换一题</button>':''}</div></section>`);
   const answer=$('#school-response');
   $('#school-next').hidden=true;
   const clearFeedback=()=>{
-    const preview=schoolSelectionPreview(l,picked);
+    const preview=schoolSelectionPreview(l,picked,declaration),input=$('#school-declaration');
+    declaration=preview.valid?preview.combo:null;
+    input.hidden=preview.choices.length<2;
+    input.innerHTML=preview.choices.map((c,i)=>'<option value="'+i+'">'+declarationTitle(c)+' · '+declarationDetail(c)+'</option>').join('');
+    input.value=String(Math.max(0,preview.choices.findIndex(c=>sameDeclaration(c,declaration))));
+    input.onchange=e=>{const chosen=preview.choices[Number(e.target.value)];if(chosen){declaration=chosen;clearFeedback()}};
     answer.dataset.kind=preview.valid?'ready':'';
     if(!picked.size)answer.textContent='尚未选牌。';
     else if(preview.valid)answer.textContent='可以出牌 · '+declarationTitle(preview.combo)+(preview.combo.wildUsed?' · '+declarationDetail(preview.combo):'')+'。是否符合本题目标？试着提交。';
@@ -1119,23 +1136,23 @@ function openSchoolLesson(index,lab=null){
   };
   l.hand.forEach((_,i)=>{
     const card=$('#school-card-'+i);
-    card.onclick=()=>{if(cleared)return; if(picked.has(i))picked.delete(i);else picked.add(i);card.setAttribute('aria-pressed',String(picked.has(i)));clearFeedback();};
+    card.onclick=()=>{if(cleared)return; declaration=null;if(picked.has(i))picked.delete(i);else picked.add(i);card.setAttribute('aria-pressed',String(picked.has(i)));clearFeedback();};
   });
   const submit=passAction=>{
     if(cleared)return;
-    const result=gradeSchool(l,picked,passAction);answer.dataset.kind=result.kind;
+    const result=gradeSchool(l,picked,passAction,declaration);answer.dataset.kind=result.kind;
     answer.textContent=({rule:'规则提醒：',legal:'合法，但换个思路：',success:'这一手过关：'})[result.kind]+result.text;
     if(!lab)markSchoolReview(l.key,result.kind!=='success'||usedHint);
     if(result.kind==='success'){
       cleared=true; if(!lab)save('school-v1',[...new Set([...schoolStars(),l.key])]);
       l.hand.forEach((_,i)=>$('#school-card-'+i).disabled=true);
-      for(const id of ['school-submit','school-pass','school-hint'])$('#'+id).disabled=true;
+      for(const id of ['school-submit','school-pass','school-hint','school-declaration'])$('#'+id).disabled=true;
       $('#school-next').hidden=false;
     }
   };
   $('#school-pass').onclick=()=>submit(true);$('#school-submit').onclick=()=>submit(false);
   $('#school-hint').onclick=()=>{usedHint=true;if(!lab)markSchoolReview(l.key,true);answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
-  const nextLab=()=>{const next=(lab.number+1)%10000;save('school-lab-v1',next);showSchoolLab(next)};
+  const nextLab=()=>{if(lab.next)return lab.next();const next=(lab.number+1)%10000;save('school-lab-v1',next);showSchoolLab(next)};
   if(lab)$('#school-lab-skip').onclick=nextLab;
   $('#school-next').onclick=()=>{if(cleared){if(lab)nextLab();else if(index<schoolLessons.length-1)openSchoolLesson(index+1);else showSchool();}};
   $('#school-back').onclick=showSchool;

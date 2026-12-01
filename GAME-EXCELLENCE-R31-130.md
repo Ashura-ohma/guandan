@@ -244,3 +244,6 @@ Actual ordered integrated source: ℹ tests 229; ℹ pass 229; ℹ fail 0. Indep
 
 ## R104 — cache distinct hint list by actual turn; 180×12 benchmark 1106.89→100.51ms (candidate)
 Actual ordered integrated source: ℹ tests 230; ℹ pass 230; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R105 — teach genuine multiple wildcard declarations (candidate)
+Actual ordered integrated source: ℹ tests 231; ℹ pass 231; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
