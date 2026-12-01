@@ -442,3 +442,67 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
  .tactic-deal:has(#tactic-result)>.tactic-recent{grid-area:4/2/5/3;max-height:105px}
  .tactic-deal:has(#tactic-result)>.tactic-footer{grid-area:5/1/6/3}
 }
+
+/* R29: compact Android multi-window. Keep all cards; one scrollable row when
+   a short portrait cannot fit two, and make the narrow landscape actions flex. */
+@media (orientation:portrait) and (max-height:420px){
+  #game .hand:not(.grouped){min-height:67px;padding-top:10px;gap:0}
+  #game .hand.grouped{height:85px;min-height:85px;--stack-peek:14px}
+  #game .hand.grouped .rank-stack{height:74px}
+  #game .hand.grouped .card{height:45px}
+  #game .table{border-radius:28px}
+  #game .seat-left,#game .seat-right{top:0;gap:1px}
+  #game .avatar{width:26px;height:26px;border-radius:8px;font-size:17px}
+  #game .seat-top{top:-6px}
+  #game .seat-name small{display:none}
+  #game .seat-name,#game .remaining{font-size:8px}
+  #game .remaining{min-width:28px;margin-top:1px;padding:1px 4px}
+  #game .seat-play{width:24%;min-height:48px;top:27px;bottom:auto;transform:none;padding:1px}
+  #game .play-left{left:1%;right:auto}#game .play-top{left:26%;right:auto}#game .play-bottom{left:51%;right:auto}#game .play-right{left:76%;right:auto}
+  #game .seat-play .play-owner{font-size:8px;min-height:13px;gap:1px;line-height:12px}
+  #game .lead-mark{font-size:6px;padding:0 1px}
+  #game .mini-hand{padding:1px 0}#game .mini-hand .card{height:25px;min-width:12px;font-size:8px;margin-left:-8px;padding:1px}#game .mini-hand .card .suit{font-size:8px}#game .mini-hand .card:first-child{margin-left:0}
+  #game .table .play-combo{font-size:7px;line-height:9px}
+  #game .empty-play{font-size:8px;height:22px}
+  #game .team-score{bottom:4px;left:12px;flex-direction:row;gap:3px}
+  #game .team-score span{min-width:auto;font-size:8px;padding:1px 3px}
+  #game .table-utilities{display:none}#game #history-top{display:block}
+  #game .match-tools{gap:0}#game .match-tools .text-button{padding:5px;font-size:10px}
+}
+@media (orientation:landscape) and (max-width:480px){
+  #game .actionbar{gap:7px;padding:0 4px}
+  #game .actionbar button{min-width:0;flex:1}
+  #game .actionbar .play-button{min-width:0;flex:1.55}
+}
+/* In a very shallow landscape, the retained play strip and side seats must stay
+   inside the table instead of painting over the selection status or hand. */
+@media (orientation:landscape) and (max-height:300px){
+  #game .hand.grouped{height:69px;min-height:69px;--stack-peek:12px}
+  #game .hand.grouped .rank-stack{height:59px}
+  #game .hand.grouped .card{height:35px}
+  #game .table{border-radius:22px}
+  #game .table .seat-play{top:15px;padding:1px;min-height:0}
+  #game .table .empty-play{height:14px;font-size:7px}
+  #game .table .mini-hand{padding:1px 0}
+  #game .table .mini-hand .card{height:21px;font-size:8px}
+  #game .table .mini-hand .card .suit{font-size:7px}
+  #game .table .play-combo{display:none}
+  #game .table .seat-left,#game .table .seat-right{top:0;gap:0}
+  #game .table .avatar{width:22px;height:22px;border-radius:7px}
+  #game .table .seat-name{padding:0 2px}
+  #game .table .remaining{margin-top:0;padding:0 3px;min-width:25px;font-size:7px}
+  #game .team-score{top:1px;bottom:auto;left:24px;gap:3px}
+  #game .watermark{display:none}
+}
+
+
+/* R29 integrated with R21's relative grid docks instead of legacy absolute
+   offsets. Keep the real four-seat strip within the available table row. */
+@media(orientation:landscape) and (max-height:300px){
+ #game .table .seat-play,#game .table .team-score{inset:auto}
+ #game #hand.grouped .stack-corner{font-size:10px}
+}
+@media(orientation:portrait) and (max-height:420px){
+ #game .table .seat-play{inset:auto}
+ #game #hand.grouped .stack-corner{font-size:11px}
+}

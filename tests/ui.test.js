@@ -463,3 +463,22 @@ test('tactical scenario manual hint, action, resumable progress and retry do not
  h.click('modal-close');assert.equal(JSON.stringify(h.sandbox.inspect().state),live);
  assert.equal(h.sandbox.loadTactic(saved.key,[[99]]),null,'invalid training continuation is rejected');
 });
+
+test('transient storage errors remain scoped across tactic progress, game writes and later recovery',()=>{
+ class Faulty extends Map{set(k,v){if(this.bad?.has(k))throw Error('quota');return super.set(k,v)}}
+ const storage=new Faulty(),h=harness(storage);storage.bad=new Set(['guandan-tactics-state-v1']);
+ h.click('quick-guide');h.click('school-tactics');h.click('tactic-scenario-0');
+ assert.match(h.node('save-warning').textContent,/存储不可用/);
+ h.click('modal-close');h.click('mode:classic');h.click('home');assert.match(h.node('save-warning').textContent,/存储不可用/,'successful real match save must not hide independent training failure');
+ const live=storage.get('guandan-game');storage.bad.clear();
+ h.click('quick-guide');h.click('school-tactics');h.click('tactic-scenario-0');
+ assert.equal(h.node('save-warning').hidden,true);assert.equal(storage.get('guandan-game'),live);
+});
+test('a failed archive settlement checkpoint retries atomically without duplicate replay records',()=>{
+ class Faulty extends Map{set(k,v){if(this.fail&&k==='guandan-game')throw Error('quota');return super.set(k,v)}}
+ const s=engine.createGame({seed:'archive-failure'});while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+ const storage=new Faulty([['guandan-game',JSON.stringify({schema:2,state:s,mode:'classic',roundSaved:false,stats:{rounds:0,wins:0},match:{levels:[2,2],level:2}})]]);
+ storage.fail=true;const h=harness(storage);assert.match(h.node('save-warning').textContent,/存储不可用/);assert.equal(h.sandbox.inspect().stats.journey.records.length,1);
+ storage.fail=false;h.events.pagehide();assert.equal(h.node('save-warning').hidden,true);
+ const restored=harness(storage);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().stats.journey.records.length,1);assert.ok(restored.sandbox.inspect().stats.journey.records[0].replay);
+});

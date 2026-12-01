@@ -7,7 +7,8 @@ export function computeHandLayout(count, width, height, large = false) {
   const minExposure = large ? 27 : 23;
   const available = Math.max(240, width - 24);
   const capacity = Math.max(1, 1 + Math.floor((available - cardWidth) / minExposure));
-  const rows = Math.max(1, Math.min(landscape ? 1 : 2, Math.ceil(count / capacity)));
+  // In Android multi-window, a square/short portrait also needs one scrollable row.
+  const rows = Math.max(1, Math.min(landscape || height <= 420 ? 1 : 2, Math.ceil(count / capacity)));
   const perRow = Math.max(1, Math.ceil(count / rows));
   const step = perRow === 1 ? cardWidth : Math.max(minExposure, Math.min(cardWidth + 4, (available - cardWidth) / (perRow - 1)));
   const rowWidth = count ? cardWidth + (Math.min(perRow,count)-1)*step : available;

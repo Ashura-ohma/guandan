@@ -4,6 +4,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const E=await import('../engine.js');let fixture,ending;
  for(let seed=1;seed<=200&&!fixture;seed++){
   const s=E.createGame({seed:'replay-touch-'+seed,level:7});
+  const explicit=E.getLegalMoves(s).find(m=>{const defaultCombo=E.classifyAll(m.cards,s.level)[0];return m.combo.wildUsed>0&&defaultCombo&&(defaultCombo.type!==m.combo.type||defaultCombo.key!==m.combo.key||defaultCombo.pairRank!==m.combo.pairRank||defaultCombo.suit!==m.combo.suit)});
+  if(!explicit)continue;
+  E.play(s,0,explicit.ids,explicit.combo);
   while(!s.result){
    const m=E.chooseMove(s,s.turn),candidate=s.turn===0&&s.hands[0].length===1?structuredClone(s):null;
    if(m)E.play(s,s.turn,m.ids,m.combo);else E.pass(s,s.turn);
@@ -21,7 +24,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    await tap('result-journal');await tap('replay-highlights');assert.match(await page.locator('#modal').innerText(),/仅公开牌况/);
    await tap('replay-begin');assert.deepEqual(await page.locator('.replay-seat b').allTextContents(),['27 张','27 张','27 张','27 张']);
    assert.equal(await page.locator('.replay-card').count(),0);await tap('replay-next');
-   assert.deepEqual(await page.locator('.replay-card').allTextContents(),ending.history[0].cards.map(E.cardLabel));assert.match(await page.locator('.replay-explanation').innerText(),/自由领出/);
+   assert.deepEqual(await page.locator('.replay-card').allTextContents(),ending.history[0].cards.map(E.cardLabel));const explanation=await page.locator('.replay-explanation').innerText();assert.match(explanation,/自由领出/);assert.match(explanation,/本手声明：百搭/);
+   const original=ending.history[0].combo;assert.ok(original.wildUsed>0);const expectedAssignment=original.wildAssignments.map((w,i)=>'百搭'+(original.wildAssignments.length>1?String(i+1):'')+' → '+(original.suit?({S:'♠',H:'♥',D:'♦',C:'♣'})[w.suit]:'')+E.rankLabel(w.rank)).join(' · ');
+   assert.ok(explanation.includes(expectedAssignment),'the concrete R24 declaration must match the actual recorded choice');
    await page.locator('#replay-position').focus();await page.locator('#replay-position').press('End');assert.match(await page.locator('.replay-header').innerText(),/本局已结束/);await page.locator('#replay-prev').scrollIntoViewIfNeeded();await tap('replay-prev');
    fs.mkdirSync('qa/screenshots',{recursive:true});await page.screenshot({path:'qa/screenshots/replay-'+name+'.png'});
    await tap('replay-back');assert.match(await page.locator('#modal').innerText(),/整局出牌记录/);await tap('modal-close');await page.locator('#back-lobby').waitFor({state:'visible'});await tap('back-lobby');await page.reload();

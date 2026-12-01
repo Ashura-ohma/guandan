@@ -2,7 +2,8 @@ import {beginTribute,getTributeChoices,submitTribute,tributePending,validTribute
 import {arrangeHand,computeHandLayout,assessSelection,sameDeclaration} from './hand-layout.js';
 import {createGameAudio,createLocalMusic} from './audio.js';
 const $=s=>document.querySelector(s), names=['你','小岚','阿曜 · 搭档','星野'], icons=['♠','☾','✦','◇'];
-let storageNotice='',storageWriteFailed=false;
+let storageNotice='';
+const failedStorageWrites=new Set(), storageWriteNotice='本机存储不可用或已满，本局仍可玩，但新进度可能无法保存。';
 let settings=normalizeSettings(read('settings',{})), stats=normalizeStats(read('stats',{})), match=normalizeMatch(read('match',{})), state=null,mode='classic',selected=new Set(),timer=null,resultTimer=null,resultEpoch=0,toastTimer=null,hintIndex=0,auto=false,paused=false,roundSaved=false,reviewIndex=0,landscapeLocked=false,selectionMove=null,selectionHistory=[],pickerOpen=false,legalCache=null,nativePaused=false,pageAway=false;
 const audio=createGameAudio(settings);
 const localMusic=typeof createLocalMusic==='function'?createLocalMusic():{hasTrack:()=>false,sync(){},select:()=>false,clear(){},trackName:()=>''};
@@ -129,11 +130,11 @@ function restoreCheckpoint(){
  if(!validHistory(state.lastAction))state.lastAction=state.history.at(-1)||null;
  settleRound();
 }
-function paintStorageNotice(){const el=$('#save-warning');if(el){el.hidden=!storageNotice;el.textContent=storageNotice}}
+function paintStorageNotice(){const notice=failedStorageWrites.size?storageWriteNotice:storageNotice;const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}}
 function read(key,fallback){try{return JSON.parse(localStorage.getItem('guandan-'+key))??fallback}catch{if(!storageNotice)storageNotice='本机记录暂时无法读取，已使用安全默认值。';return fallback}}
 function save(key,data){
- try{localStorage.setItem('guandan-'+key,JSON.stringify(data));return true}catch{
-  const warn=!storageWriteFailed;storageWriteFailed=true;storageNotice='本机存储不可用或已满，本局仍可玩，但新进度可能无法保存。';paintStorageNotice();if(warn)toast(storageNotice);return false;
+ try{localStorage.setItem('guandan-'+key,JSON.stringify(data));if(failedStorageWrites.delete(key))paintStorageNotice();return true}catch{
+  const warn=failedStorageWrites.size===0;failedStorageWrites.add(key);paintStorageNotice();if(warn)toast(storageWriteNotice);return false;
  }
 }
 function persist(){
