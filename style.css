@@ -88,3 +88,6 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 }
 
 .tribute-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}.tribute-options button{min-height:44px;padding:8px 4px;border-radius:8px}
+
+/* Local checkpoint warnings stay readable without requiring the brief toast. */
+.save-warning{margin:12px 0;padding:10px 12px;font-size:12px;line-height:1.55;color:#ffe1aa;border:1px solid #d8ac6766;border-radius:9px;background:#322917}

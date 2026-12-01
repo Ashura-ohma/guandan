@@ -41,7 +41,7 @@ test('final play settles stats and classic upgrade before the result timer, surv
  assert.equal(restored.sandbox.inspect().state.level,5);assert.equal(restored.sandbox.inspect().stats.rounds,1);
 });
 test('legacy unsettled completed save is credited once on load',()=>{
- const h=harness();completeFixture(h);const saved=JSON.parse(h.storage.get('guandan-game'));saved.roundSaved=false;
+ const h=harness();completeFixture(h);const saved=JSON.parse(h.storage.get('guandan-game'));delete saved.schema;delete saved.stats;delete saved.match;saved.roundSaved=false;
  h.storage.set('guandan-game',JSON.stringify(saved));h.storage.set('guandan-stats',JSON.stringify({rounds:0,wins:0}));
  h.storage.set('guandan-match',JSON.stringify({levels:[2,2],level:2}));
  const restored=harness(h.storage);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,5);
@@ -234,4 +234,60 @@ test('tribute toggle persists but never changes the current hand or practice rul
  h.click('modal-close');h.click('home');h.click('mode:quick');h.click('restart');assert.equal(h.sandbox.inspect().state.tribute,undefined);
  const conf=new Map([['guandan-settings',JSON.stringify({tributeEnabled:true})],['guandan-match',JSON.stringify({levels:[5,2],level:5,lastOrder:[2,0,1,3]})]]);
  const replay=harness(conf);replay.click('mode:classic');assert.equal(replay.sandbox.inspect().state.tribute.double,true);
+});
+
+test('malformed saved states are not loaded or silently overwritten on backgrounding',()=>{
+ const raw=create=>{const h=harness();h.click('mode:classic');const saved=JSON.parse(h.storage.get('guandan-game'));create(saved.state,saved);return JSON.stringify(saved)};
+ for(const mutate of [
+  s=>s.hands[0]=null,s=>s.turn=4,s=>s.hands[1].push(s.hands[0][0]),
+  s=>s.hands[0][0].id='" bad card',s=>delete s.finished,s=>s.level=99,s=>s.history={},
+  s=>s.trick={seat:1,cards:[]},s=>s.result={winnerTeam:1},(_,r)=>r.mode='bogus'
+ ]){
+  const payload=raw(mutate),storage=new Map([['guandan-game',payload],['guandan-stats','{"rounds":6,"wins":3}'],['guandan-match','{"levels":[2,2],"level":2}']]),h=harness(storage);
+  assert.equal(h.sandbox.inspect().state,null);assert.equal(h.node('resume-table').hidden,true);
+  assert.match(h.node('save-warning').textContent,/无法安全继续/);
+  h.events.pagehide();assert.equal(storage.get('guandan-game'),payload);
+  h.events.pageshow();h.click('mode:classic');assert.equal(h.sandbox.inspect().state.hands[0].length,27);
+ }
+ const storage=new Map([['guandan-game','{"truncated"']]),h=harness(storage);
+ assert.match(h.node('save-warning').textContent,/无法读取/);h.events.pagehide();assert.equal(storage.get('guandan-game'),'{"truncated"');
+});
+test('settings and old counters with bad types use safe defaults/clamped values',()=>{
+ const storage=new Map([['guandan-settings',JSON.stringify({difficulty:'unknown',speed:null,cardSize:'huge',handOrder:'invalid',effectsEnabled:'true',musicVolume:5,effectsVolume:-2})],['guandan-stats',JSON.stringify({rounds:'bad',wins:20})],['guandan-match',JSON.stringify({level:50,levels:[1,100]})]]),h=harness(storage);
+ assert.equal(h.sandbox.inspect().stats.rounds,0);assert.equal(h.node('stat-rate').textContent,'—');h.click('mode:classic');
+ assert.equal(h.sandbox.inspect().state.level,2);assert.equal(h.sandbox.inspect().state.difficulty,'normal');assert.match(h.node('sort').textContent,/点数排序/);
+ assert.equal(h.audioState.settings.effectsEnabled,false);assert.equal(h.audioState.settings.musicVolume,1);assert.equal(h.audioState.settings.effectsVolume,0);
+});
+test('versioned settlement survives partial mirror writes exactly once',()=>{
+ class Interrupted extends Map{set(k,v){if(this.fail&&['guandan-stats','guandan-match'].includes(k))throw new Error('disk failure');return super.set(k,v)}}
+ const storage=new Interrupted(),h=harness(storage);storage.fail=true;
+ completeFixture(h);assert.match(h.node('save-warning').textContent,/存储不可用或已满/);
+ assert.equal(storage.get('guandan-stats'),undefined);assert.equal(JSON.parse(storage.get('guandan-game')).stats.wins,1);
+ storage.fail=false;const restored=harness(storage);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,5);
+ restored.click('mode:classic');assert.equal(restored.sandbox.inspect().state.level,5);assert.equal(harness(storage).sandbox.inspect().stats.wins,1);
+});
+test('interrupt after final move before credit rewrites pending checkpoint and settles once',()=>{
+ class Interrupted extends Map{set(k,v){if(this.fail&&k==='guandan-game'&&JSON.parse(v).roundSaved)throw new Error('disk failure');return super.set(k,v)}}
+ const storage=new Interrupted(),h=harness(storage);storage.fail=true;
+ completeFixture(h);const pending=JSON.parse(storage.get('guandan-game'));assert.equal(pending.roundSaved,false);assert.ok(pending.state.result);assert.equal(pending.stats.rounds,0);
+ storage.fail=false;const restored=harness(storage);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,5);
+ const settled=JSON.parse(storage.get('guandan-game'));assert.equal(settled.roundSaved,true);assert.equal(settled.stats.wins,1);
+ assert.equal(harness(storage).sandbox.inspect().stats.rounds,1);
+});
+test('completed-null checkpoint clears table but persists credited progress even with absent mirrors',()=>{
+ const h=harness();completeFixture(h);h.tick();h.click('back-lobby');
+ assert.equal(JSON.parse(h.storage.get('guandan-game')).state,null);
+ h.storage.delete('guandan-stats');h.storage.delete('guandan-match');const restored=harness(h.storage);
+ assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,5);assert.equal(restored.node('resume-table').hidden,true);
+});
+test('every checkpoint of a complete real seeded AI round can be loaded without losing its hand',()=>{
+ for(const seed of ['first','second','third']){
+  const s=engine.createGame({seed}),stats={rounds:0,wins:0},match={levels:[2,2],level:2};let count=0;
+  while(!s.result&&count++<500){
+   const move=engine.chooseMove(s,s.turn);if(move)engine.play(s,s.turn,move.ids,move.combo);else engine.pass(s,s.turn);
+   if(!s.result&&count%4===1){const h=harness(new Map([['guandan-game',JSON.stringify({schema:2,state:s,mode:'classic',roundSaved:false,stats,match})]]));assert.deepEqual(JSON.parse(JSON.stringify(h.sandbox.inspect().state)),JSON.parse(JSON.stringify(s)),seed+' move '+count)}
+  }
+  const h=harness(new Map([['guandan-game',JSON.stringify({schema:2,state:s,mode:'classic',roundSaved:false,stats,match})]]));
+  assert.ok(s.result);assert.equal(h.sandbox.inspect().stats.rounds,1);assert.ok(h.sandbox.inspect().state?.result);
+ }
 });
