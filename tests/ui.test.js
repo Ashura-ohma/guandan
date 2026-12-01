@@ -542,13 +542,13 @@ test('R55 school selections preview actual legality and declaration identity bef
 
 test('R56 practice laboratory generates varying physically possible engine-valid tasks',()=>{
  const h=harness(),sets=new Set();
- for(let i=0;i<1248;i++){
+ for(let i=0;i<2496;i++){
   const l=h.sandbox.schoolLabLesson(i);sets.add(l.scene+'|'+l.hand.map(engine.cardLabel).join(','));
   const all=[...l.hand,...l.table];assert.equal(new Set(all.map(c=>c.id)).size,all.length);const faces=new Map();
   for(const c of all){const k=engine.cardLabel(c);faces.set(k,(faces.get(k)||0)+1)}assert.ok(Math.max(...faces.values())<=2);
   let solutions=0;
   for(let mask=0;mask<2**l.hand.length;mask++){const ids=new Set(l.hand.flatMap((_,j)=>mask&(1<<j)?[j]:[]));if(h.sandbox.gradeSchool(l,ids,false).kind==='success')solutions++}
-  assert.equal(solutions,1,l.scene);
+  assert.equal(solutions,l.passSuccess?0:1,l.scene);if(l.passSuccess)assert.equal(h.sandbox.gradeSchool(l,new Set(),true).kind,'success');
  }
  assert.ok(sets.size>=60);
  h.click('quick-guide');h.click('school-lab');assert.match(h.node('modal-content').innerHTML,/规则实验室/);
@@ -712,4 +712,13 @@ test('R105 classroom exact declaration choices can satisfy a lower valid meaning
  const index=a.choices.findIndex(c=>c.type==='fullHouse'&&c.rank===4&&c.pairRank===8);
  assert.equal(h.node('school-declaration').hidden,false);h.node('school-declaration').onchange({target:{value:String(index)}});h.click('school-submit');assert.match(h.node('school-response').textContent,/这一手过关/);
  assert.equal(h.storage.get('guandan-school-v1'),undefined);
+});
+
+test('R106 advanced rule laboratory covers low-A straight, principal triple, six-bomb power, and a true no-follow case',()=>{
+ const h=harness(),[low,house,bomb,none]=[4,5,6,7].map(i=>h.sandbox.schoolLabLesson(i));
+ assert.equal(low.goalCombo[0],'straight');assert.equal(low.goalCombo[1],5);assert.deepEqual(Array.from(low.hand.slice(0,5),c=>c.rank),[14,2,3,4,5]);
+ assert.equal(house.goalCombo[0],'fullHouse');const a=engine.classify(house.table,house.level);assert.equal(a.type,'fullHouse');
+ assert.equal(bomb.goalCombo[0],'bomb');assert.equal(engine.classify(bomb.table,bomb.level).type,'straightFlush');assert.equal(engine.classify(bomb.hand.slice(0,6),bomb.level).size,6);
+ assert.equal(none.passSuccess,true);assert.equal(h.sandbox.gradeSchool(none,new Set(),true).kind,'success');
+ for(let mask=1;mask<2**none.hand.length;mask++)assert.equal(h.sandbox.gradeSchool(none,new Set(none.hand.flatMap((_,i)=>mask&(1<<i)?[i]:[])),false).kind,'rule');
 });

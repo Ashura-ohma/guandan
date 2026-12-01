@@ -1034,16 +1034,22 @@ const schoolLessons = [
 ];
 // Repeatable rule variations: deterministic index, real two-deck faces, no daily pressure.
 function schoolLabLesson(index){
- const n=Math.max(0,Math.min(9999,Number.isInteger(index)?index:0)),variant=n%4,k=Math.floor(n/4),level=2+k%13;
+ const n=Math.max(0,Math.min(9999,Number.isInteger(index)?index:0)),variant=n%8,k=Math.floor(n/8),level=2+k%13;
  const ordinary=Array.from({length:13},(_,i)=>i+2).filter(r=>r!==level);
  const start=(k*7)%8, [low,mid,high]=ordinary.slice(start,start+3),suits=['S','H','C','D'],a=suits[k%4],b=suits[(k+1)%4],c=suits[(k+2)%4];
  let detail;
- if(variant===0)detail={name:'刚好接住同型',scene:'对手出一对 '+rank(low)+'。你有一对 '+rank(mid)+'、一对 '+rank(high)+'。',goal:'节省大牌：用最小的合法对子跟牌。',table:[[low,a],[low,b]],hand:[[high,c],[mid,a],[high,a],[mid,b]],goalCombo:['pair',mid],hint:'先比较普通点数，不要把更大对子用掉。',explain:'一对 '+rank(mid)+' 刚好够接，留下 '+rank(high)+' 对。'};
- else if(variant===1)detail={name:'级牌和王牌力',scene:'打 '+rank(level)+'，对手出 A（若打 A，则对手出 K）。',goal:'找普通花色级牌跟上，不动王。',table:[[level===14?13:14,a]],hand:[[ordinary[(k+3)%ordinary.length],b],[level,'S'],[16,'J'],[15,'J']],goalCombo:['single',level],hint:'除王以外，当前级牌单张最大。',explain:rank(level)+' 是这一局的级牌，王仍留在手里。'};
+ if(variant===0)detail={topic:'economy',name:'刚好接住同型',scene:'对手出一对 '+rank(low)+'。你有一对 '+rank(mid)+'、一对 '+rank(high)+'。',goal:'节省大牌：用最小的合法对子跟牌。',table:[[low,a],[low,b]],hand:[[high,c],[mid,a],[high,a],[mid,b]],goalCombo:['pair',mid],hint:'先比较普通点数，不要把更大对子用掉。',explain:'一对 '+rank(mid)+' 刚好够接，留下 '+rank(high)+' 对。'};
+ else if(variant===1)detail={topic:'level',name:'级牌和王牌力',scene:'打 '+rank(level)+'，对手出 A（若打 A，则对手出 K）。',goal:'找普通花色级牌跟上，不动王。',table:[[level===14?13:14,a]],hand:[[ordinary[(k+3)%ordinary.length],b],[level,'S'],[16,'J'],[15,'J']],goalCombo:['single',level],hint:'除王以外，当前级牌单张最大。',explain:rank(level)+' 是这一局的级牌，王仍留在手里。'};
  else if(variant===2){
   const first=3+k%8,seq=Array.from({length:5},(_,i)=>first+i),wildLevel=seq.includes(2)?14:2;
-  return labCards({key:'lab-'+n,name:'百搭补缺口',scene:'打 '+rank(wildLevel)+'。四张自然牌的顺子中间缺 '+rank(first+2)+'。',goal:'用红桃级牌补中间缺口，出五张顺子。',owner:'',level:wildLevel,table:[],hand:[[first,a],[first+1,b],[first+3,c],[first+4,a],[wildLevel,'H']],goalCombo:['straight',first+4],hint:'自然点数连续五张，红桃级牌可当空缺的普通点数。',explain:'用红桃级牌补成 '+rank(first+2)+'，完成五张顺子。'});
- }else detail={name:'同花顺的火力',scene:'对手出五张 '+rank(low)+' 的炸弹。',goal:'选择完整五张同花顺压过。',table:[[low,'S'],[low,'H'],[low,'C'],[low,'D'],[low,'C']],hand:Array.from({length:5},(_,i)=>[3+k%8+i,k%2?'D':'S']),goalCombo:['straightFlush',7+k%8],hint:'同花顺比五张炸弹更大。同花顺需要同花色连续五张。',explain:'同花顺可以压五张炸弹；六张炸弹又大于同花顺。'};
+  return labCards({key:'lab-'+n,topic:'wild',name:'百搭补缺口',scene:'打 '+rank(wildLevel)+'。四张自然牌的顺子中间缺 '+rank(first+2)+'。',goal:'用红桃级牌补中间缺口，出五张顺子。',owner:'',level:wildLevel,table:[],hand:[[first,a],[first+1,b],[first+3,c],[first+4,a],[wildLevel,'H']],goalCombo:['straight',first+4],hint:'自然点数连续五张，红桃级牌可当空缺的普通点数。',explain:'用红桃级牌补成 '+rank(first+2)+'，完成五张顺子。'});
+ }else if(variant===3)detail={topic:'power',name:'同花顺的火力',scene:'对手出五张 '+rank(low)+' 的炸弹。',goal:'选择完整五张同花顺压过。',table:[[low,'S'],[low,'H'],[low,'C'],[low,'D'],[low,'C']],hand:Array.from({length:5},(_,i)=>[3+k%8+i,k%2?'D':'S']),goalCombo:['straightFlush',7+k%8],hint:'同花顺比五张炸弹更大。同花顺需要同花色连续五张。',explain:'同花顺可以压五张炸弹；六张炸弹又大于同花顺。'};
+ else if(variant===4)detail={topic:'sequence',name:'A 的低位顺子',level:9+k%5,owner:'',scene:'自由领出，有 A、2、3、4、5 和另一张高牌。',goal:'使用 A 作自然低端，组成 A–5 顺子。',table:[],hand:[[14,'C'],[2,'D'],[3,'S'],[4,'H'],[5,'C'],[13,'D']],goalCombo:['straight',5],hint:'A 可在 A–5 或 10–A 的顺子端点，但不能绕回。',explain:'A 在这手顺子中当低端，顺子比较点数为 5。'};
+ else if(variant===5)detail={topic:'house',name:'三带二先比较三张',scene:'对手三张 '+rank(low)+' 带一对 A。你可以用三张 '+rank(mid)+' 带更小对子。',goal:'选择主牌更大的三带二，大小不看附带对子。',table:[[low,'S'],[low,'C'],[low,'D'],[14,'S'],[14,'C']],hand:[[mid,'S'],[mid,'C'],[mid,'D'],[low,'S'],[low,'H'],[14,'D']],goalCombo:['fullHouse',mid,low],hint:'只比较三张主牌的点数；对子仅作附带。',explain:'三张 '+rank(mid)+' 大于 '+rank(low)+'，因此即使附带对子较小也能接。'};
+ else if(variant===6){
+  const r=8+k%6;
+  detail={topic:'power',name:'六炸压同花顺',level:2,scene:'桌面是黑桃 3–7 同花顺。你有六张 '+rank(r)+' 和一张小牌。',goal:'用完整六炸压过同花顺。',table:[[3,'S'],[4,'S'],[5,'S'],[6,'S'],[7,'S']],hand:[[r,'S'],[r,'S'],[r,'C'],[r,'C'],[r,'D'],[r,'D'],[3,'H']],goalCombo:['bomb',r],hint:'五炸仍比同花顺小，至少六张同点牌才够。',explain:'六张同点数炸弹的火力级别高于同花顺。'};
+ }else detail={topic:'joker',name:'不能跟牌时不出',scene:'对手一对小王。你只有一张大王、红桃级牌和两张普通牌。',goal:'检查是否真有合法跟法，再决定。',table:[[15,'J'],[15,'J']],hand:[[16,'J'],[level,'H'],[8,'S'],[10,'C']],passSuccess:true,hint:'百搭不能补王；一张大王不能压一对小王，手里也没有炸弹。',explain:'没有任何合法跟牌，选择不出。'};
  return labCards({key:'lab-'+n,level,owner:'对手',...detail});
 }
 function labCards(l){
