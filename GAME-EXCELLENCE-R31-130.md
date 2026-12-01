@@ -154,3 +154,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R76 — ignore stale native dialog-close event after rapid reopen（候选）
 真实三窗原生close事件重开后污染新picker，保持真正打开状态，不让旧事件取消新设置试听。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。
+
+## R77 — preserve full table in ultra-small split windows（候选）
+240×320/280×280/400×220/600×240，滚动后真实触控/键盘可见，展开牌操作不意外出牌。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。
