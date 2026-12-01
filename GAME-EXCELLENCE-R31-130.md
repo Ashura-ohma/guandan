@@ -280,3 +280,6 @@ Actual ordered integrated source: ℹ tests 240; ℹ pass 240; ℹ fail 0. Indep
 
 ## R116 — truthful zero-volume audio state (candidate)
 Actual ordered integrated source: ℹ tests 240; ℹ pass 240; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R117 — reconstruct closed audio context without stale promise ownership (candidate)
+Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

@@ -785,3 +785,28 @@ test('R115 new hand terminates old result and effect voices but keeps the ambien
  assert.deepEqual([...f.timers.keys()],[clock]);assert.equal(f.audio.getState().musicPlaying,true);
  assert.ok(f.audio.playEffect('deal'));await f.audio.destroy();
 });
+
+
+test('R117 a permanently closed graph is replaced only on explicit eligible unlock',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true});await f.audio.unlock();
+ const old=f.context;await old.close();old.emit('statechange');
+ assert.equal(f.contexts.length,1);assert.equal(f.timers.size,0);
+ f.audio.setActive(false);f.audio.setActive(true);
+ assert.equal(f.contexts.length,1);
+ assert.equal(await f.audio.unlock(),true);
+ assert.equal(f.contexts.length,2);assert.equal(old.listenerCount(),0);
+ assert.ok(old.nodes.every(n=>n.disconnected));
+ assert.equal(f.audio.settings.effectsEnabled,true);assert.equal(f.timers.size,1);
+ old.emit('statechange');assert.equal(f.timers.size,1);
+ await f.audio.destroy();
+});
+
+test('R117 delayed stale resume resolution cannot cancel or replace the new context clock',async()=>{
+ const f=fixture({musicEnabled:true},{deferTransitions:true});
+ const obsolete=f.audio.unlock(),old=f.context;await old.close();
+ const fresh=f.audio.unlock();assert.equal(f.contexts.length,2);
+ const latest=f.contexts[1];latest.settle();assert.equal(await fresh,true);
+ old.settle();assert.equal(await obsolete,false);await flush();
+ assert.equal(f.timers.size,1);assert.equal(f.audio.getState().running,true);
+ await f.audio.destroy();
+});

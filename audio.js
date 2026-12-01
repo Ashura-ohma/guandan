@@ -148,7 +148,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   let visible = !document?.hidden;
   let timer = null, generation = 0, step = 0, nextTime = 0, musicPlaying = false;
   let unlockPromise = null, transition = null, resumeBlocked = false, lastError = null;
-  let closePromise = null;
+  let closePromise = null, contextEpoch=0, removeContextListener=null;
   const voices = new Set(), listeners = [], effectTimes = new Map();
   const musicAudible = () => settings.musicEnabled && settings.musicVolume > 0;
   const effectsAudible = () => settings.effectsEnabled && settings.effectsVolume > 0;
@@ -165,7 +165,8 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function listen(target, event, callback) {
     if (!target?.addEventListener) return;
     target.addEventListener(event, callback);
-    listeners.push(() => target.removeEventListener?.(event, callback));
+    const remove=()=>target.removeEventListener?.(event,callback);
+    listeners.push(remove);return remove;
   }
 
   function cleanVoice(voice, stop = false) {
@@ -230,6 +231,22 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     return kind === 'cadence' ? cadenceBus : kind === 'preview' ? previewBus : kind === 'music' ? (layerBuses.get(musicLayer) || musicBus) : (effectRoute || effectsBus);
   }
 
+  function releaseGraph() {
+    ++contextEpoch;
+    if(removeContextListener){
+      try{removeContextListener()}catch{}
+      const i=listeners.indexOf(removeContextListener);if(i>=0)listeners.splice(i,1);
+      removeContextListener=null;
+    }
+    stopMusic();stopVoices();
+    for(const bus of [musicBus,effectsBus,musicFader,previewBus,cadenceBus,...layerBuses.values(),...seatBuses.values()]){
+      try{bus?.disconnect()}catch{}
+    }
+    toneCache.clear();layerBuses.clear();seatBuses.clear();noiseBuffer=null;effectTimes.clear();
+    context=musicBus=effectsBus=musicFader=previewBus=cadenceBus=null;
+    unlocked=false;unlockPromise=null;transition=null;resumeBlocked=false;
+  }
+
   function ensureContext() {
     if (context) return true;
     if (destroyed || typeof Context !== 'function') return false;
@@ -244,6 +261,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       fader.connect(candidate.destination);
       effects.connect(candidate.destination);
       context = candidate;
+      const ownerEpoch=++contextEpoch;
       musicBus = music;
       effectsBus = effects;
       musicFader = fader;
@@ -267,11 +285,12 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       }
       previewBus=candidate.createGain();previewBus.gain.value=0;previewBus.connect(candidate.destination);
       cadenceBus=candidate.createGain();cadenceBus.gain.value=0;cadenceBus.connect(candidate.destination);
-      listen(context, 'statechange', () => {
-        if (destroyed) return;
-        if (context.state !== 'running') {
+      removeContextListener=listen(candidate, 'statechange', () => {
+        if (destroyed||context!==candidate||contextEpoch!==ownerEpoch) return;
+        if (candidate.state !== 'running') {
           stopMusic();
           stopVoices();
+          if(candidate.state==='closed'&&previewMode)clearPreview();
         } else if (!transition && !unlockPromise) reconcile();
       });
       updateGains();
@@ -279,8 +298,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } catch (reason) {
       error(reason);
       try { Promise.resolve(candidate?.close()).catch(() => {}); } catch { /* No viable context. */ }
-      layerBuses.clear(); seatBuses.clear();
-      context = musicBus = effectsBus = musicFader = previewBus = cadenceBus = null;
+      releaseGraph();
       return false;
     }
   }
@@ -501,7 +519,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function reconcile() {
-    if (destroyed || !context) return;
+    if (destroyed || !context || context.state==='closed') return;
     updateGains();
     if (!lifecycleActive()&&previewMode) clearPreview();
     if (!musicAudible() || !tableAudio()) {stopMusic();stopVoices('cadence');}
@@ -521,13 +539,16 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function changeContextState(method) {
     // AudioContext transitions are serialized. A later pause always wins over
     // an in-flight resume, and a rapid resume cannot leave the context suspended.
+    const owner=context,ownerEpoch=contextEpoch;
     let result;
-    try { result = context[method](); }
+    try { result = owner[method](); }
     catch (reason) { error(reason); resumeBlocked = true; return; }
     transition = Promise.resolve(result).then(() => {
+      if(context!==owner||contextEpoch!==ownerEpoch)return;
       transition = null;
       if (!destroyed) reconcile();
     }, reason => {
+      if(context!==owner||contextEpoch!==ownerEpoch)return;
       transition = null;
       resumeBlocked = true;
       error(reason);
@@ -537,14 +558,21 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function unlock() {
-    if (destroyed || !outputAvailable || !ensureContext() || context.state==='closed') return Promise.resolve(false);
+    if(destroyed||!outputAvailable)return Promise.resolve(false);
+    // Platform may permanently close a Web Audio graph during resource
+    // reclamation. Only a later explicit unlock may allocate a replacement.
+    // An old close/resume promise never owns the new graph's state.
+    if(context?.state==='closed')releaseGraph();
+    if(!ensureContext())return Promise.resolve(false);
     if (unlockPromise) return unlockPromise;
+    const owner=context,ownerEpoch=contextEpoch;
     if(unlocked&&!transition&&context.state==='running')return Promise.resolve(true);
     // A previously gesture-unlocked context may still be suspending. Do not
     // race a second native resume against it or play during that transition.
     // Initial unlock never takes this branch, so first gesture stays direct.
     if (transition) {
       unlockPromise = transition.then(() => {
+        if(context!==owner||contextEpoch!==ownerEpoch)return false;
         unlockPromise = null;
         return destroyed ? false : unlock();
       });
@@ -557,6 +585,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       result = context.state === 'running' ? undefined : context.resume();
     } catch (reason) { error(reason); return Promise.resolve(false); }
     unlockPromise = Promise.resolve(result).then(() => {
+      if(context!==owner||contextEpoch!==ownerEpoch)return false;
       unlockPromise = null;
       if (destroyed || context.state !== 'running') return false;
       unlocked = true;
@@ -564,6 +593,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       reconcile();
       return true;
     }, reason => {
+      if(context!==owner||contextEpoch!==ownerEpoch)return false;
       unlockPromise = null;
       resumeBlocked = true;
       error(reason);
@@ -757,7 +787,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
 
   function destroy() {
     if (destroyed) return closePromise || Promise.resolve();
-    destroyed = true;
+    destroyed = true;++contextEpoch;
     clearPreview();
     stopMusic();
     stopVoices();
