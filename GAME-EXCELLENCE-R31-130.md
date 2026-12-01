@@ -178,3 +178,6 @@ Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Indep
 
 ## R82 — keep actual tactical decisions and cards first-screen accessible; 5 cases × 3 viewports (candidate)
 Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R83 — make replay transport stable and scroll evidence independently (candidate)
+Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

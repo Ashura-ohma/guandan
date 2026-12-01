@@ -734,3 +734,48 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 @media(orientation:portrait) and (max-height:600px){
  .tactics .tactic-hand:has(>button:nth-child(7)){flex-wrap:wrap;max-height:120px;overflow:auto}
 }
+
+/* R83 — The replay timeline is a workspace, with its transport independent
+   of public evidence's length. Native controls remain in the existing tab order. */
+#modal:not(.picker-modal):has(.public-replay){overflow:hidden}
+#modal-content>.public-replay{display:flex;flex-direction:column;max-height:calc(92dvh - 58px);min-height:0;gap:5px}
+.public-replay>.replay-header{flex:none;min-height:21px}
+.public-replay>.replay-body{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior:contain;scroll-padding-block:4px}
+.public-replay .replay-highlights{display:flex;flex-wrap:wrap;margin:4px 0 8px}
+.public-replay .replay-highlights button{min-height:44px;min-width:44px}
+.public-replay>.replay-controls{flex:none;padding:3px 1px 2px;border-top:1px solid #c8b47a66}
+.replay-controls>.replay-slider-row{display:flex;gap:10px;align-items:center;min-width:0}
+.replay-slider-row .replay-seek-label{flex:none;max-width:90px;line-height:1.25}
+.public-replay .replay-slider-row .replay-seek{min-height:44px;height:44px;min-width:44px;width:auto;flex:1;margin:0}
+.public-replay .replay-controls .replay-jumps{margin:4px 0 5px;gap:5px}
+.public-replay .replay-controls .replay-actions{gap:5px}
+.public-replay .replay-controls button{min-height:44px;min-width:44px;line-height:1.2}
+@media(orientation:portrait) and (max-height:600px){
+ #modal:not(.picker-modal):has(.public-replay){width:calc(100% - 20px);padding:13px 12px}
+ #modal-content>.public-replay{max-height:calc(92dvh - 28px);gap:3px}
+ .public-replay>h2{font-size:20px;line-height:1.25;margin:4px 39px 1px 0}
+ .public-replay>.replay-header{font-size:11px}
+ .public-replay .replay-highlights{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:3px;gap:4px}
+ .public-replay .replay-highlights button{flex:0 0 auto;white-space:nowrap;padding:3px 8px}
+ .public-replay .replay-seat{padding:5px;font-size:11px}
+ .public-replay .replay-event{padding:7px}
+ .public-replay .replay-explanation{min-height:0;margin:5px 0;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #modal-content>.public-replay{max-height:calc(94dvh - 26px)}
+ .public-replay>.replay-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:2px}
+ .public-replay .replay-slider-row{grid-column:1/-1}
+ .public-replay .replay-controls .replay-jumps{margin:0}
+ .public-replay .replay-seek-label{max-width:120px}
+ .public-replay .replay-highlights{margin:2px 0 6px}
+}
+@media(orientation:portrait) and (max-height:600px){
+ #modal-content .public-replay>h2{font-size:20px;line-height:1.2;margin:4px 39px 3px 0}
+ .public-replay .replay-table{display:flex;flex-direction:column}
+ .public-replay .replay-event{order:-1;gap:3px;line-height:1.3}
+ .public-replay .replay-cards:empty{min-height:0}
+ .public-replay .replay-seat{padding:4px;line-height:1.25}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #modal-content .public-replay>h2{font-size:23px;line-height:1.2;margin:4px 36px 4px 0}
+}
