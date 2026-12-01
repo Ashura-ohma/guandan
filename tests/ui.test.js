@@ -148,7 +148,7 @@ test('coach final play requeues settlement after feedback closes',()=>{
 
 test('deal and seat feedback only animate real actions, not resume/resize/selection',()=>{
  const h=harness(),runs=[],row={animate:(frames,opt)=>runs.push({name:'row',frames,opt})};
- h.node('hand').querySelectorAll=()=>[row,row];
+ h.node('hand').querySelectorAll=sel=>sel==='.hand-row,.hand-groups'?[row,row]:[];
  for(let i=0;i<4;i++)h.node('play-seat-'+i).querySelector=sel=>({animate:(frames,opt)=>runs.push({name:sel,frames,opt})});
  h.click('mode:classic');assert.equal(runs.length,2);
  h.events.resize();h.click('home');h.click('resume-table');h.click('hint');assert.equal(runs.length,2);

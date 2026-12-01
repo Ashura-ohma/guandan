@@ -70,3 +70,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R45 — preserve selected cards and declaration return viewport（候选）
 三窗口初始选中牌可见，取消或确认声明后精确恢复滚动锚点与焦点。 集成：ℹ tests 174；ℹ pass 174；ℹ fail 0；CI真实入口专项已加入。
+
+## R46 — 主动展示建议与隐去选择（候选）
+三种紧凑窗口 Hint 目标旧0/3可见→3/3，手动滚开选择仍在，动态查看已选；组合测发现旧测试桩不尊重querySelectorAll选择器，把无dataset的动画行误交数据牌查询，改真实选择器行为，保留原动画断言。集成全量绿，CI专项加入。

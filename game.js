@@ -352,6 +352,35 @@ function renderHand(){
  }
 }
 
+function visibleHandSelection(){
+ const hand=$('#hand'),cards=[...(hand.querySelectorAll?.('[data-card]')||[])].filter(c=>selected.has(c.dataset.card));
+ return {hand,cards};
+}
+function paintHiddenSelection(){
+ const hand=$('#hand'),button=$('#expand-hand');let hidden=0;
+ if(selected.size&&hand.dataset.scrollable==='true'){
+  const {cards}=visibleHandSelection(),box=hand.getBoundingClientRect();
+  hidden=cards.filter(c=>{const x=c.getBoundingClientRect().left+7;return x<box.left||x>box.right}).length;
+ }
+ const next=hidden?'查看已选':'展开选牌',label=hidden?`展开大牌查看已选 ${selected.size} 张，其中 ${hidden} 张当前不在视窗内`:'展开选牌';
+ if(button.textContent!==next)button.textContent=next;
+ if(button.getAttribute?.('aria-label')!==label)button.setAttribute('aria-label',label);
+}
+function revealHintSelection(){
+ const {hand,cards}=visibleHandSelection();
+ if(!cards.length||hand.dataset.scrollable!=='true'){paintHiddenSelection();return}
+ const box=hand.getBoundingClientRect(),rects=cards.map(c=>c.getBoundingClientRect()),
+  left=Math.min(...rects.map(r=>r.left)),right=Math.max(...rects.map(r=>Math.min(r.right,r.left+25)));
+ // Only an explicit hint changes the hand viewport. Keep browsing/manual
+ // selection stable. If the selected spread doesn't fit, show its first card.
+ const room=box.right-box.left-10;let dx=0;
+ if(right-left>room)dx=left-box.left-5;
+ else if(left<box.left+5)dx=left-box.left-5;
+ else if(right>box.right-5)dx=right-box.right+5;
+ if(dx)hand.scrollLeft+=dx;
+ paintHiddenSelection();
+}
+$('#hand').addEventListener('scroll',paintHiddenSelection);
 function selectionAssessment(){return assessSelection(state.hands[0].filter(c=>selected.has(c.id)),state.level,state.trick?.combo,selectionMove?.combo)}
 function selectionLabel(){
  if(!state)return;if(tributePending(state)){setDeclarationControl('#choose-declaration',0);return tributeControls()}const a=selectionAssessment(),mine=state.turn===0&&!state.result&&!auto,n=selected.size,el=$('#selection-status');
@@ -363,7 +392,7 @@ function selectionLabel(){
    a.reason==='wrong-pattern'?'需'+comboLabel(state.trick.combo):a.reason==='need-power'?'需更强火力':a.reason==='too-small'?'压不过桌面':'暂不成牌';
   el.textContent=verdict+(a.combo?' · '+(a.choices.length>1?declarationTitle(a.combo):comboLabel(a.combo)):'')+' · '+n+' 张';
  }
- el.title=el.textContent;$('#play').title=el.textContent;return a;
+ el.title=el.textContent;$('#play').title=el.textContent;paintHiddenSelection();return a;
 }
 function declarationTitle(c){
  const label=comboLabel(c),safeRank=r=>Number.isInteger(r)&&r>=2&&r<=16?rank(r):'?',suit=({S:'黑桃',H:'红桃',D:'方块',C:'梅花'})[c.suit]||'';
@@ -493,9 +522,9 @@ function showTributeChoice(){
  choices.forEach((c,i)=>{$('#tribute-choice-'+i).onclick=()=>{if(!tributePending(state)||state.turn!==0||auto)return;commitTribute(0,c.id);closeModal()}});
 }
 
-function showCoachAdvice(){const a=coachAdvice(state,0);if(!a)return;sound('hint');modal(`<div class="modal-eyebrow">教练 · ${a.lesson}</div><h2>${a.move?comboLabel(a.move.combo):'建议不出'}</h2><p>${a.reason}</p><div class="coach-cards">${a.move?a.move.cards.map(cardLabel).join(' '):'保留手牌'}</div><p class="coach-note">仅依据公开信息与当前手牌，建议不保证最佳。你仍然决定怎么打。</p><button class="play-button wide" id="coach-select">${a.move?'选中这些牌':'返回牌桌'}</button>`);$('#coach-select').onclick=()=>{if(a.move&&state.turn===0&&!state.result&&!auto){rememberSelection();selected=new Set(a.move.ids);selectionMove=a.move;hintIndex=0}closeModal()}}
+function showCoachAdvice(){const a=coachAdvice(state,0);if(!a)return;sound('hint');modal(`<div class="modal-eyebrow">教练 · ${a.lesson}</div><h2>${a.move?comboLabel(a.move.combo):'建议不出'}</h2><p>${a.reason}</p><div class="coach-cards">${a.move?a.move.cards.map(cardLabel).join(' '):'保留手牌'}</div><p class="coach-note">仅依据公开信息与当前手牌，建议不保证最佳。你仍然决定怎么打。</p><button class="play-button wide" id="coach-select">${a.move?'选中这些牌':'返回牌桌'}</button>`);$('#coach-select').onclick=()=>{const applied=!!a.move&&state.turn===0&&!state.result&&!auto;if(applied){rememberSelection();selected=new Set(a.move.ids);selectionMove=a.move;hintIndex=0}closeModal();if(applied)revealHintSelection()}}
 function showCoachFeedback(f){if(!f)return;modal(`<div class="modal-eyebrow">教练 · ${f.lesson}</div><h2>${f.title}</h2><p>${f.explanation}</p><div class="coach-card"><b>教练原建议</b><p>${f.suggested}</p><small>${f.recommendation}</small></div><p class="coach-note">这是教学建议，不按胜负倒推判断，也不读取对手暗牌。</p><button class="play-button wide" id="coach-continue">继续牌局</button>`);$('#coach-continue').onclick=closeModal}
-$('#hint').onclick=()=>{userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=legalMoves();if(!moves.length)return toast('没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);syncSelectedButtons();selectionLabel();$('#hint').textContent='换个提示';sound('hint')};
+$('#hint').onclick=()=>{userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=legalMoves();if(!moves.length)return toast('没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);syncSelectedButtons();selectionLabel();revealHintSelection();$('#hint').textContent='换个提示';sound('hint')};
 $('#sort').onclick=()=>{const orders=['rank','group','suit'];settings.handOrder=orders[(orders.indexOf(settings.handOrder)+1)%orders.length];save('settings',settings);renderHand();selectionLabel()};
 $('#auto').onclick=()=>{abortRange(true);userGesture();auto=!auto;selected.clear();clearSelectionHistory();render();schedule();toast(auto?'已托管，再点一次就能接手':'已接手，轮到你时可出牌')};
 $('#home').onclick=()=>{abortRange(true);cancelAI();cancelResult();persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()};
