@@ -1,4 +1,4 @@
-name: Build offline coach preview
+name: Build offline club preview
 on:
   pull_request:
     branches: [main]
@@ -22,11 +22,14 @@ jobs:
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager "build-tools;35.0.0"
-      - run: bash android/build-coach-preview.sh
+      - name: Build and verify club preview
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash android/build-club-preview.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: guandan-coach-preview-apk
-          path: android/build/coach-preview/
+          name: guandan-club-preview-apk
+          path: android/build/club-preview/
           if-no-files-found: error
           retention-days: 14
 
@@ -54,6 +57,7 @@ jobs:
           node qa/school-smoke.cjs
           node qa/tribute-smoke.cjs
           node qa/stability-smoke.cjs
+          node qa/polish-qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

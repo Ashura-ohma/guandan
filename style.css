@@ -91,3 +91,49 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 
 /* Local checkpoint warnings stay readable without requiring the brief toast. */
 .save-warning{margin:12px 0;padding:10px 12px;font-size:12px;line-height:1.55;color:#ffe1aa;border:1px solid #d8ac6766;border-radius:9px;background:#322917}
+/* R10 — Brass plaque and parchment: final HUD / modal accessibility pass.
+   No game rules, selectors/IDs, input events or WebView asset requests change. */
+#modal{border-color:#bda06b;box-shadow:0 0 0 3px #09231d,0 0 0 4px #bba27555,0 23px 65px #0009;scrollbar-width:thin;scrollbar-color:#917a53 #15392d;overscroll-behavior:contain;color:#fff2d7}
+#modal:not(.picker-modal){background:radial-gradient(ellipse at 50% 0%,#395943 0,transparent 58%),linear-gradient(155deg,#203f32,#122f25 75%)}
+#modal:not(.picker-modal)>.modal-close{position:sticky;top:0;float:right;right:auto;margin:-14px -12px -36px 0;z-index:12;width:36px;height:36px;min-height:36px;color:#fff1c8;border:1px solid #cfb88080;background:#203e31;box-shadow:0 2px 8px #091f1966;font-size:24px;border-radius:50%;padding:0}
+#modal-content>.modal-eyebrow,#modal-content .school>.modal-eyebrow{letter-spacing:2px;font-size:11px;color:#f4d88e;font-weight:750}
+#modal-content h2{font-family:"Noto Serif CJK SC","Noto Serif SC","Songti SC",serif;letter-spacing:.045em;color:#fff0cc;font-size:clamp(21px,5.4vw,27px);line-height:1.4;margin-bottom:16px}
+#modal-content h3{font-weight:700;color:#efe6c9;font-size:15px}
+#modal-content p,#modal-content li{color:#d1dfc8;line-height:1.72;font-size:14px;overflow-wrap:break-word}
+#modal-content .coach-note,#modal-content .picker-tip{color:#b9cfbe;font-size:12px}
+#modal-content .settings-row{border-bottom:1px solid #d8c79d29;gap:14px;min-height:58px;color:#fff0d1;font-size:14px;font-weight:600;padding:10px 0}
+#modal-content .settings-row>span,#modal-content .settings-row>label{min-width:0;flex:1;overflow-wrap:anywhere}
+#modal-content .settings-row small{font-size:12px;color:#bdd0b7;line-height:1.5;font-weight:400}
+#modal-content .settings-row select,#modal-content .settings-row .toggle{min-height:42px;min-width:97px;padding:8px 12px;font-size:13px;line-height:1.2;border:1px solid #aab49a61;flex-shrink:0;font-weight:600;color:#e4e9cd;background:linear-gradient(160deg,#3c5943,#234536);box-shadow:0 2px 4px #112b1c75}
+#modal-content .settings-row select{color:#f3e9c8;appearance:auto}#modal-content .settings-row select option{background:#213f32;color:#f5e6c6}
+#modal-content .settings-row .toggle{border-radius:24px;min-width:80px;padding-left:11px;padding-right:11px;display:flex;align-items:center;justify-content:center;gap:7px}
+#modal-content .settings-row .toggle:before{content:"";display:block;width:9px;height:9px;border-radius:100%;border:1px solid #becab1;background:#162f25;flex-shrink:0}
+#modal-content .settings-row .toggle.on{background:linear-gradient(130deg,#f8dfa3,#cd9c5b);color:#152f24;border-color:#ffe0a1}
+#modal-content .settings-row .toggle.on:before{background:#36503a;border-color:#203f2a;box-shadow:inset 0 0 0 2px #e4c47e}
+#modal-content .volume-row{font-size:12px;color:#d0ddc5;gap:10px;margin:6px 0 9px;padding:4px 9px;border-radius:9px;background:#071f1966}
+#modal-content .volume-row label{flex-shrink:0}#modal-content .volume-row input{min-width:0;height:44px;min-height:44px}#modal-content .volume-row output{min-width:35px;text-align:right;color:#f5d99a;font-variant-numeric:tabular-nums}
+#modal-content .coach-cards,#modal-content .coach-card,.school .school-board{background:linear-gradient(130deg,#385d46,#1e4132);border-color:#cfb67b81;box-shadow:inset 0 0 0 2px #d4bb7730;color:#ffe3a5}
+#modal-content .coach-card p{font-size:15px;color:#ffe6b4;margin:5px 0}#modal-content .coach-card small{color:#d2dfc9;font-size:12px;line-height:1.6}
+/* Round-end panel is an earned badge, with readable ranks rather than an emoji-only outcome. */
+#modal-content>.result-icon{display:grid;place-items:center;width:86px;height:86px;margin:15px auto 2px;font-family:Georgia,"DejaVu Serif",serif;font-size:41px;line-height:1;color:#4a472c;border:2px solid #ffe0a0;border-radius:50%;background:radial-gradient(circle at 33% 23%,#fff1bc,#edcb84 55%,#ad7840 100%);box-shadow:inset 0 0 0 5px #9e713656,inset 0 0 0 7px #f6d992b3,0 4px 0 #805e34,0 10px 20px #091c16a6;position:relative}
+#modal-content>.result-icon:before,#modal-content>.result-icon:after{content:"";width:24px;height:57px;position:absolute;top:18px;pointer-events:none;border-radius:50%;border:1px solid #e7c88480;transform:rotate(24deg);left:-22px;clip-path:polygon(0 0,100% 15%,100% 85%,15% 100%,38% 50%);background:repeating-linear-gradient(0deg,#d5b47780 0 4px,transparent 4px 9px)}
+#modal-content>.result-icon:after{left:auto;right:-22px;transform:scaleX(-1) rotate(24deg)}
+#modal-content>.result-title{font-size:30px;line-height:1.28;margin:14px 0 4px;text-shadow:0 2px 0 #0e2a20;color:#ffedbc}
+#modal-content>.result-title+p{margin:5px 0 20px;color:#f2ddb1;font-size:14px;letter-spacing:.025em}
+#modal-content>.result-ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0;padding:1px}
+#modal-content>.result-ranks>div{display:flex;align-items:center;min-width:0;gap:7px;padding:12px 9px;border-radius:9px;border:1px solid #b9b99b45;background:#102d219e;color:#e3ead4;font-size:13px;font-weight:550;line-height:1.4;overflow-wrap:anywhere}
+#modal-content>.result-ranks>div>b{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:34px;padding:4px 3px;margin:0;border:1px solid #d0b8846b;color:#f4d696;border-radius:5px;background:#89815322;font-size:11px}
+#modal-content>.result-ranks>div:first-child{border-color:#e6c58386;background:linear-gradient(145deg,#5960434d,#45624633)}
+#modal-content>.result-ranks>div:first-child>b{background:linear-gradient(130deg,#f8db91,#d0a05f);color:#302f1c;border-color:#ffe3a4}
+#modal-content>.result-ranks+p{font-size:12px;color:#bdceb4;margin:15px 0 18px;padding-top:11px;border-top:1px solid #c2aa7155}
+#modal-content>#next-round,#modal-content>#back-lobby{min-height:46px;font-size:15px;font-weight:700}
+/* Keep the same hit target locations and table geometry while emphasizing game state. */
+#game .seat-name{font-weight:650;letter-spacing:.01em;color:#fff0d1}#game .seat-name small{color:#c0d2b8}#game .seat-top .seat-name small{color:#f1d29a}#game .remaining{font-weight:700;color:#ffdfa1}#game .remaining.finish-badge{border-color:#e1ce9170;color:#f6e6b7;background:#445833}
+#game .team-score{align-items:center;gap:5px;font-size:10px;font-weight:600;color:#d8e4c6}
+#game .team-score span{background:#112f24df;border:1px solid #bda57859;border-radius:6px;min-width:51px;padding:2px 6px;line-height:1.2;white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:4px}
+#game .team-score span:first-child{border-color:#e6be76a8;background:#42633d95;color:#f9d79c}#game .team-score b{margin:0;color:#fff0af;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+#game .turn-banner{color:#d0ddc6;font-weight:600}#game.your-turn .turn-banner{color:#ffe3a1;letter-spacing:.035em}#game .selection-status{color:#c4d5c1}#game .selection-status.valid{color:#f6edc4}#game .selection-status.invalid{color:#ffc2af}#game #hand-count{color:#d4dfc6;font-weight:600}#game .table .play-combo{color:#d8e5c8}#game .table .play-combo.feel-power{color:#ffe3a1}
+@media(max-width:560px) and (orientation:portrait){#modal:not(.picker-modal){padding:23px 19px}#modal:not(.picker-modal)>.modal-close{margin-top:-13px;margin-right:-9px}#modal-content>.result-ranks>div{padding:12px 6px;gap:6px}#game .team-score{gap:2px}#game .team-score span{padding:1px 5px;font-size:9px;min-width:51px}#game .team-score b{font-size:12px}#game .seat-play .play-owner{font-size:11px}#game .table .play-combo{font-size:9px}#game #table-status{font-size:11px}#game #hand-count{font-size:11px}}
+@media(orientation:landscape) and (max-height:480px){#modal:not(.picker-modal):has(#modal-content>.result-ranks){max-width:680px;padding:17px 26px}#modal-content:has(>.result-ranks){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.23fr);align-items:center;gap:5px 18px}#modal-content>.result-icon{width:64px;height:64px;font-size:29px;grid-area:2/1;margin:5px auto}#modal-content>.result-icon:before,#modal-content>.result-icon:after{height:39px;width:17px;top:14px;left:-16px}#modal-content>.result-icon:after{left:auto;right:-16px}#modal-content>.modal-eyebrow:has(+.result-icon){grid-area:1/1;margin-right:0;text-align:center}#modal-content>.result-title{grid-area:3/1;margin:5px 0 0;font-size:24px}#modal-content>.result-title+p{grid-area:4/1;margin:2px 0 5px;font-size:12px}#modal-content>.result-ranks{grid-area:2/2/5;margin-top:5px;gap:9px}#modal-content>.result-ranks+p{grid-area:5/1/6/3;margin:3px 0 0;padding-top:7px}#modal-content>#next-round{grid-area:6/1/7/2;margin-top:5px}#modal-content>#back-lobby{grid-area:6/2/7/3;margin-top:5px}#game .team-score span{padding:1px 5px;font-size:9px;min-width:50px}}
+@media(orientation:landscape) and (max-height:360px){#game .team-score span{font-size:8px;padding:0 4px}#game .team-score b{font-size:10px}}
+#modal-content .settings-row:has(input[type=file]){display:grid;grid-template-columns:minmax(0,1fr);gap:7px}#modal-content input[type=file]{width:100%;min-width:0;color:#e5dfc0;font-size:12px;padding:7px 0;line-height:1.5}#modal-content input[type=file]::file-selector-button{margin-right:7px;padding:8px 11px;color:#f9e5b0;border:1px solid #d4be826e;background:#24493a;border-radius:7px;font:inherit;font-weight:700}
