@@ -184,3 +184,6 @@ Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Indep
 
 ## R84 — fit fresh and saved lobby primary actions; 12 actual state captures (candidate)
 Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R85 — chapter-aware learning catalog with accessible route links (candidate)
+Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

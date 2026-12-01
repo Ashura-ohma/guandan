@@ -860,3 +860,34 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
  #lobby .modes:has(#resume-table:not([hidden])) .stats{order:2}
  #lobby .modes:has(#resume-table:not([hidden])) .rules-note{order:3}
 }
+
+/* R85 — First-class curriculum pathways, not three buttons at the bottom of a wall of lessons. */
+.school-curriculum .school-routes,.school-curriculum .school-chapter-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 7px}
+.school-curriculum .school-routes button,.school-curriculum .school-chapter-nav button{min-height:44px;min-width:0;line-height:1.2;margin:0;padding:6px 5px;font-size:12px}
+.school-curriculum .school-routes button{color:#f4e5bc;border:1px solid #bba86d7a;border-radius:9px;background:#173d2e}
+.school-curriculum .school-chapter-nav button{display:flex;justify-content:center;align-items:center;gap:7px;border:1px solid #c0a36d55;border-radius:7px;color:#e6d8b4;background:#102c24}
+.school-curriculum .school-chapter-nav button[aria-pressed=true]{background:#e1c183;color:#203b28;border-color:#ffdfa0;font-weight:700}
+.school-curriculum .school-chapter-nav small{font-size:11px;opacity:1;color:inherit;font-variant-numeric:tabular-nums}
+.school-curriculum .school-list{grid-template-columns:1fr;margin:8px 0}
+.school-curriculum .school-row{min-height:48px}
+.school-curriculum .school-list>.school-chapter[hidden]{display:none!important}
+@media(min-width:650px){
+ .school-curriculum .school-chapter{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .school-curriculum .school-chapter h3{grid-column:1/-1}
+ .school-curriculum .school-row{flex-wrap:nowrap;min-height:48px}
+ .school-curriculum .school-row small{flex-basis:auto;margin-left:auto}
+}
+@media(orientation:portrait) and (max-height:600px){
+ #modal:not(.picker-modal):has(.school-curriculum){padding:15px 13px;width:calc(100% - 20px)}
+ #modal-content .school-curriculum>h2{font-size:20px;line-height:1.25;margin:6px 38px 6px 0}
+ #modal-content .school-curriculum>p{font-size:12px;line-height:1.4;margin:6px 0}
+ .school-curriculum #school-recommended{min-height:44px;margin:5px 0;padding:6px;font-size:14px}
+ .school-curriculum .school-routes,.school-curriculum .school-chapter-nav{margin:6px 0;gap:5px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #modal:not(.picker-modal):has(.school-curriculum){padding:12px 20px}
+ #modal-content .school-curriculum>h2{font-size:22px;line-height:1.2;margin:3px 40px 5px 0}
+ #modal-content .school-curriculum>p{font-size:12px;line-height:1.35;margin:5px 0}
+ .school-curriculum #school-recommended{min-height:44px;margin:4px 0;padding:5px;font-size:14px}
+ .school-curriculum .school-routes,.school-curriculum .school-chapter-nav{margin:5px 0;gap:6px}
+}
