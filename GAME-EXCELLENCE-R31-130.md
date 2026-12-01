@@ -157,3 +157,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R77 — preserve full table in ultra-small split windows（候选）
 240×320/280×280/400×220/600×240，滚动后真实触控/键盘可见，展开牌操作不意外出牌。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。
+
+## R78 — 5.0 independent release evidence (candidate)
+新身份 io.neonguandan.heritagepreview, 5.0.0-heritage-preview/code81；Android8+，不覆盖4.0或其他旧版，不添加权限。全量编译条目及整个 detached bundle-index校验每个证据SHA/size，49项synthetic verifier回归（含旧证书、竹院、截断或篡改sidecar）。CI build输出分别pin APK/index/certificate，原生job下载后独立核对，不能自己从未验证包声明信任；原生runner继续保留真实readiness与ANR严格 gate。待SDK实际CI。

@@ -1,4 +1,4 @@
-name: Build offline collectors preview
+name: Build offline heritage preview
 on:
   pull_request:
     branches: [main]
@@ -8,6 +8,10 @@ jobs:
   android-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      apk_sha: ${{ steps.pin.outputs.apk_sha }}
+      index_sha: ${{ steps.pin.outputs.index_sha }}
+      cert_sha: ${{ steps.pin.outputs.cert_sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,14 +36,30 @@ jobs:
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager "build-tools;35.0.0"
-      - name: Build and verify collectors preview
+      - name: Build and verify heritage preview
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash android/build-collectors-preview.sh
+        run: bash android/build-heritage-preview.sh
+      - name: Pin verified release output independently
+        id: pin
+        run: |
+          python3 - <<'PY_PIN'
+          import hashlib, json, os, re
+          from pathlib import Path
+          bundle=Path('android/build/heritage-preview')
+          release=json.loads((bundle/'release.json').read_text())
+          apk=hashlib.sha256((bundle/release['apk']).read_bytes()).hexdigest()
+          assert apk==release['sha256']
+          index=hashlib.sha256((bundle/'bundle-index.json').read_bytes()).hexdigest()
+          cert=release['signing_certificate_sha256']
+          assert re.fullmatch('[0-9a-f]{64}',cert)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print(f'apk_sha={apk}\nindex_sha={index}\ncert_sha={cert}',file=out)
+          PY_PIN
       - uses: actions/upload-artifact@v4
         with:
-          name: guandan-collectors-preview-apk
-          path: android/build/collectors-preview/
+          name: guandan-heritage-preview-apk
+          path: android/build/heritage-preview/
           if-no-files-found: error
           retention-days: 14
 
@@ -122,7 +142,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Optional official SDK native smoke, intended only on the final 4.0 candidate.
+  # Official emulator smoke: artifact identity is pinned independently from build output.
   android-emulator-qa:
     needs: android-preview
     runs-on: ubuntu-24.04
@@ -131,14 +151,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: guandan-collectors-preview-apk
-          path: android/build/collectors-preview/
+          name: guandan-heritage-preview-apk
+          path: android/build/heritage-preview/
       - name: Verify downloaded artifact before native launch
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 android/verify-collectors-preview.py android/build/collectors-preview --expected-head "$PR_HEAD_SHA"
+          EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
+          EXPECTED_INDEX_SHA: ${{ needs.android-preview.outputs.index_sha }}
+          EXPECTED_CERT_SHA: ${{ needs.android-preview.outputs.cert_sha }}
+        run: python3 android/verify-heritage-preview.py android/build/heritage-preview --expected-head "$PR_HEAD_SHA" --expected-apk-sha256 "$EXPECTED_APK_SHA" --expected-bundle-index-sha256 "$EXPECTED_INDEX_SHA" --expected-certificate "$EXPECTED_CERT_SHA"
       - name: Native Android emulator test (reports NOT_RUN if KVM unavailable)
-        run: bash android/run-emulator-ci.sh android/build/collectors-preview/neon-guandan-collectors-preview-4.0.0.apk android-emulator-evidence
+        env:
+          EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
+        run: bash android/run-emulator-ci.sh android/build/heritage-preview/neon-guandan-heritage-preview-5.0.0.apk android-emulator-evidence io.neonguandan.heritagepreview "$EXPECTED_APK_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

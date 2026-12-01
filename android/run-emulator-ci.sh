@@ -4,6 +4,8 @@
 set -euo pipefail
 APK="${1:?APK path required}"
 OUT="${2:-android-emulator-evidence}"
+PKG="${3:-io.neonguandan.collectorspreview}"
+EXPECTED_APK_SHA256="${4:-}"
 mkdir -p "$OUT"
 printf '{"status":"NOT_RUN","reason":"Emulator provisioning did not complete","emulator_verified":false,"native_device_verified":false}\n' > "$OUT/emulator-result.json"
 if [[ ! -c /dev/kvm ]]; then
@@ -112,7 +114,21 @@ if ! bash android/wait-emulator-ready.sh emulator-5554 "$OUT"; then
   record_system_anr
   native_failure 'Android UI did not become ready after boot'
 fi
-if ! python3 android/emulator-smoke.py "$APK" "$OUT" --serial emulator-5554; then
+# The workflow has independently verified the artifact before this native run.
+# Pin the same release digest, not merely the filename.
+if [[ -z "$EXPECTED_APK_SHA256" && -f "$(dirname "$APK")/release.json" ]]; then
+  EXPECTED_APK_SHA256="$(python3 - "$APK" "$PKG" <<'PY_RELEASE'
+import json,sys,re
+from pathlib import Path
+apk=Path(sys.argv[1])
+m=json.loads((apk.parent/'release.json').read_text())
+assert m['package']==sys.argv[2] and m['apk']==apk.name and re.fullmatch('[0-9a-f]{64}',m['sha256']), 'APK release pin does not identify this package'
+print(m['sha256'])
+PY_RELEASE
+)"
+fi
+if [[ -z "$EXPECTED_APK_SHA256" ]]; then EXPECTED_APK_SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"; fi
+if ! python3 android/emulator-smoke.py "$APK" "$OUT" --serial emulator-5554 --package "$PKG" --expected-apk-sha256 "$EXPECTED_APK_SHA256"; then
   record_system_anr
   exit 1
 fi
