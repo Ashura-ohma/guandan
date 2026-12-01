@@ -588,3 +588,16 @@ test('R60 tactical undo restores the exact last human turn and all subsequent AI
  assert.deepEqual(restored.sessions.defend,[]);assert.match(h.node('modal-content').innerHTML,/已回到上次决策/);
  assert.equal(h.sandbox.previousTacticDecision([]),null);assert.deepEqual(Array.from(h.sandbox.previousTacticDecision([[0],[1],[0],[2]]),a=>Array.from(a)),[[0],[1]]);
 });
+
+test('R61 replay navigation jumps only to actual own-seat actions and bounds its public timeline',()=>{
+ const h=harness(),s=engine.createGame({seed:'r61-navigation'});
+ while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+ const model=h.sandbox.replayModel(h.sandbox.publicReplay(s));
+ for(let i=0;i<model.frames.length;i++)for(const dir of [-1,1]){
+  const actual=h.sandbox.replayOwnStep(model.frames,i,dir);
+  const steps=model.frames.map((f,j)=>f.action?.seat===0?j:-1).filter(n=>n>=0),expected=dir>0?steps.find(j=>j>i):steps.filter(j=>j<i).at(-1);
+  assert.equal(actual,expected??null);
+ }
+ h.sandbox.showPublicReplay(model.replay,()=>{});h.click('replay-begin');h.click('replay-own-next');
+ assert.match(h.node('modal-content').innerHTML,/本步/);
+});

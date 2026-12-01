@@ -106,3 +106,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R60 — enable real previous-decision tactical replay（候选）
 真引擎回退上一决策，公开后果及非胜负反馈，恢复状态精确。 集成：ℹ tests 192；ℹ pass 192；ℹ fail 0。
+
+## R61 — add continuous public replay and own-action navigation（候选）
+公开回放连续播放/本人动作导航，拖动停止、焦点恢复，未揭示暗牌不进回放。 集成：ℹ tests 193；ℹ pass 193；ℹ fail 0。

@@ -605,18 +605,39 @@ function replayModel(raw){
   return {replay:{version:1,level:raw.level,actions},frames,highlights,result:shadow.result};
  }catch{return null}
 }
+function replayOwnStep(frames,at,dir){
+ for(let i=at+dir;i>=0&&i<frames.length;i+=dir)if(frames[i].action?.seat===0)return i;
+ return null;
+}
 function showPublicReplay(raw,back){
  const model=replayModel(raw);if(!model){toast('这局没有可验证的完整回放');return}
- const last=model.frames.length-1;
- function renderReplayAt(requested){
+ const last=model.frames.length-1;let playback=null,playing=false;
+ function stopPlayback(){playing=false;clearTimeout(playback);playback=null}
+ function schedulePlayback(at){
+  const control=$('#replay-play');
+  playback=setTimeout(()=>{
+   if(!playing||!$('#modal').open||document.hidden||paused||$('#replay-play')!==control){stopPlayback();if($('#replay-play')===control){control.textContent='▶ 连续播放';control.setAttribute('aria-pressed','false')}return}
+   if(at>=last){stopPlayback();renderReplayAt(last);return}
+   renderReplayAt(at+1);
+  },800);
+ }
+ function renderReplayAt(requested,focusId=null){
   const at=Math.min(last,Math.max(0,requested)),f=model.frames[at],a=f.action,prior=f.previous,after=f.trick;
   const owner=names[a?.seat]||'开局',next=f.turn===null?'本局已结束':names[f.turn]+' 下一手';
+  const ownPrev=replayOwnStep(model.frames,at,-1),ownNext=replayOwnStep(model.frames,at,1);
+  if(at===last)stopPlayback();
   const cards=a?.type==='play'?a.cards.map(c=>`<span class="replay-card ${['H','D'].includes(c.suit)||c.rank===16?'red':''}">${cardLabel(c)}</span>`).join(''):'';
-  modal(`<section class="public-replay"><div class="modal-eyebrow">星曜回放 · 仅公开牌况</div><h2>关键回合复盘</h2><div class="replay-header"><span>打 ${rank(raw.level)} · ${at}/${last} 步</span><b>${next}</b></div><div class="replay-highlights"><button class="text-button" id="replay-begin">开局</button>${model.highlights.map((h,i)=>`<button class="text-button" id="replay-highlight-${i}" aria-pressed="${at===h.step}">${h.title}</button>`).join('')}</div><div class="replay-table"><div class="replay-seats">${[2,1,3,0].map(seat=>`<div class="replay-seat ${a?.seat===seat?'acted':''}"><span>${names[seat]}</span><b>${f.remaining[seat]} 张</b>${f.finished.includes(seat)?'<small>已出完</small>':''}</div>`).join('')}</div><div class="replay-event"><small>${owner}${a?' · 本步':''}</small><strong>${a?.type==='pass'?'不出':a?.combo?publicComboLabel(a.combo):'未出牌'}</strong><div class="replay-cards">${cards}</div><div class="replay-trick">${prior?'上一步牌权：'+names[prior.seat]+' · '+publicComboLabel(prior.combo):'自由领出'}<br>${after?'当前最大：'+names[after.seat]+' · '+publicComboLabel(after.combo):'当前无跟牌目标'}</div></div></div><p class="replay-explanation" role="status">${f.explanation}</p><label class="replay-seek-label" for="replay-position">跳转至第 ${at} 步</label><input id="replay-position" class="replay-seek" type="range" min="0" max="${last}" value="${at}"><div class="replay-actions"><button class="secondary" id="replay-prev" ${at===0?'disabled':''}>‹ 上一步</button><button class="secondary" id="replay-back">返回记录</button><button class="play-button" id="replay-next" ${at===last?'disabled':''}>下一步 ›</button></div></section>`);
-  $('#replay-begin').onclick=()=>renderReplayAt(0);
-  model.highlights.forEach((h,i)=>$('#replay-highlight-'+i).onclick=()=>renderReplayAt(h.step));
-  $('#replay-prev').onclick=()=>renderReplayAt(at-1);$('#replay-next').onclick=()=>renderReplayAt(at+1);
-  $('#replay-position').onchange=e=>renderReplayAt(Number(e.target.value));$('#replay-back').onclick=back;
+  modal(`<section class="public-replay"><div class="modal-eyebrow">星曜回放 · 仅公开牌况</div><h2>关键回合复盘</h2><div class="replay-header"><span>打 ${rank(raw.level)} · ${at}/${last} 步</span><b>${next}</b></div><div class="replay-highlights"><button class="text-button" id="replay-begin">开局</button>${model.highlights.map((h,i)=>`<button class="text-button" id="replay-highlight-${i}" aria-pressed="${at===h.step}">${h.title}</button>`).join('')}</div><div class="replay-table"><div class="replay-seats">${[2,1,3,0].map(seat=>`<div class="replay-seat ${a?.seat===seat?'acted':''}"><span>${names[seat]}</span><b>${f.remaining[seat]} 张</b>${f.finished.includes(seat)?'<small>已出完</small>':''}</div>`).join('')}</div><div class="replay-event"><small>${owner}${a?' · 本步':''}</small><strong>${a?.type==='pass'?'不出':a?.combo?publicComboLabel(a.combo):'未出牌'}</strong><div class="replay-cards">${cards}</div><div class="replay-trick">${prior?'上一步牌权：'+names[prior.seat]+' · '+publicComboLabel(prior.combo):'自由领出'}<br>${after?'当前最大：'+names[after.seat]+' · '+publicComboLabel(after.combo):'当前无跟牌目标'}</div></div></div><p class="replay-explanation" role="status">${f.explanation}</p><label class="replay-seek-label" for="replay-position">跳转至第 ${at} 步</label><input id="replay-position" class="replay-seek" type="range" min="0" max="${last}" value="${at}"><div class="replay-jumps"><button class="secondary" id="replay-own-prev" ${ownPrev===null?'disabled':''}>‹ 我的上一步</button><button class="secondary" id="replay-play" aria-pressed="${playing}" ${at===last?'disabled':''}>${playing?'Ⅱ 暂停':'▶ 连续播放'}</button><button class="secondary" id="replay-own-next" ${ownNext===null?'disabled':''}>我的下一步 ›</button></div><div class="replay-actions"><button class="secondary" id="replay-prev" ${at===0?'disabled':''}>‹ 上一步</button><button class="secondary" id="replay-back">返回记录</button><button class="play-button" id="replay-next" ${at===last?'disabled':''}>下一步 ›</button></div></section>`);
+  const jump=(step,id)=>{stopPlayback();renderReplayAt(step,id)};
+  $('#replay-begin').onclick=()=>jump(0,'replay-begin');
+  model.highlights.forEach((h,i)=>$('#replay-highlight-'+i).onclick=()=>jump(h.step,'replay-highlight-'+i));
+  $('#replay-prev').onclick=()=>jump(at-1,'replay-prev');$('#replay-next').onclick=()=>jump(at+1,'replay-next');
+  $('#replay-own-prev').onclick=()=>{if(ownPrev!==null)jump(ownPrev,'replay-own-prev')};
+  $('#replay-own-next').onclick=()=>{if(ownNext!==null)jump(ownNext,'replay-own-next')};
+  $('#replay-play').onclick=()=>{if(playing)stopPlayback();else playing=true;renderReplayAt(at,'replay-play')};
+  $('#replay-position').onchange=e=>jump(Number(e.target.value),'replay-position');$('#replay-back').onclick=()=>{stopPlayback();back()};
+  if(focusId){const el=$('#'+focusId);if(!el.disabled)el.focus?.({preventScroll:true})}
+  if(playing)schedulePlayback(at);
  }
  renderReplayAt(model.highlights[0]?.step??0);
 }
