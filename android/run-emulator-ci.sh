@@ -54,7 +54,7 @@ from pathlib import Path
 Path(sys.argv[1]).write_text(json.dumps({'status':'NOT_RUN','reason':sys.argv[2],'emulator_verified':False,'native_device_verified':False})+'\n')
 PY_STATUS
   echo "Native emulator NOT RUN: $reason" >&2
-  for log in avd-create.log avd-list.log emulator.log adb-devices.log; do
+  for log in avd-create.log avd-list.log emulator.log adb-devices.log boot-readiness.log system-anr.log; do
     if [[ -s "$OUT/$log" ]]; then echo "--- $log ---" >&2; tail -n 60 "$OUT/$log" >&2; fi
   done
   exit 1
@@ -73,7 +73,7 @@ adb devices > "$OUT/adb-devices.log" 2>&1
 # The process must remain alive throughout startup. Distinguish an immediate
 # emulator exit from a genuine delayed Android boot; dump evidence into the
 # action log as well as the downloadable artifact.
-"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > "$OUT/emulator.log" 2>&1 &
+"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu swiftshader_indirect -accel on > "$OUT/emulator.log" 2>&1 &
 EMU=$!
 deadline=$((SECONDS+240))
 connected=false
@@ -100,4 +100,19 @@ adb -s emulator-5554 shell input keyevent 82
 adb -s emulator-5554 shell settings put global window_animation_scale 0
 adb -s emulator-5554 shell settings put global transition_animation_scale 0
 adb -s emulator-5554 shell settings put global animator_duration_scale 0
-python3 android/emulator-smoke.py "$APK" "$OUT" --serial emulator-5554
+# A real CI boot reached sys.boot_completed but the newly started system
+# Quickstep launcher later showed an ANR over our game. Require a stable
+# resumed/focused HOME before installing; never dismiss an ANR to claim pass.
+record_system_anr() {
+  timeout 25 adb -s emulator-5554 logcat -d -b events -s am_anr > "$OUT/system-anr.log" 2>&1 || true
+  timeout 25 adb -s emulator-5554 shell dumpsys activity lastanr >> "$OUT/system-anr.log" 2>&1 || true
+  if [[ -s "$OUT/system-anr.log" ]]; then tail -n 100 "$OUT/system-anr.log" >&2; fi
+}
+if ! bash android/wait-emulator-ready.sh emulator-5554 "$OUT"; then
+  record_system_anr
+  native_failure 'Android UI did not become ready after boot'
+fi
+if ! python3 android/emulator-smoke.py "$APK" "$OUT" --serial emulator-5554; then
+  record_system_anr
+  exit 1
+fi

@@ -24,6 +24,8 @@ jobs:
           python3 android/test-avd-home.py
           python3 android/test-emulator-smoke.py
           python3 android/test-emulator-onboarding.py
+          python3 android/test-emulator-ready.py
+          python3 qa/test-browser-ci.py
       - name: Verify Android SDK components
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
@@ -48,8 +50,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Install and launch Chromium with bounded dependency retries
+        run: bash qa/install-browser-ci.sh
       - name: Mobile browser smoke tests
         run: |
           python3 android/prepare-assets.py
