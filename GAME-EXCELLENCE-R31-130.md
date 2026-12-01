@@ -58,3 +58,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R41 — offer opt-in exact rank group selection（候选）
 真实三屏同点补齐/取消，仅显式同点选择不推断百搭不代打，Undo可恢复。 集成：ℹ tests 172；ℹ pass 172；ℹ fail 0；CI真实入口专项已加入。
+
+## R42 — restore nested modal focus（候选）
+真实键盘初开、三层嵌套dialog焦点0/9→9/9，Esc仍返回原按钮。 集成：ℹ tests 172；ℹ pass 172；ℹ fail 0；CI真实入口专项已加入。

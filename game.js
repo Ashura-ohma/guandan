@@ -148,7 +148,21 @@ function persist(){
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),2300)}
 function cancelAI(){clearTimeout(timer);timer=null;aiEpoch++}
 function cancelResult(){clearTimeout(resultTimer);resultTimer=null;resultEpoch++}
-function modal(html){abortRange(true);pickerOpen=false;$('#modal').classList.remove('picker-modal');cancelAI();cancelResult();$('#modal-content').innerHTML=html;const title=$('#modal-content').querySelector?.('h2');if(title)$('#modal').setAttribute('aria-label',title.textContent);if(!$('#modal').open)$('#modal').showModal()}
+function modal(html){
+ abortRange(true);pickerOpen=false;const dialog=$('#modal'),content=$('#modal-content');
+ const wasOpen=dialog.open,oldTitle=content.querySelector?.('h2')?.textContent,oldFocus=document.activeElement?.id;
+ dialog.classList.remove('picker-modal');cancelAI();cancelResult();content.innerHTML=html;
+ const title=content.querySelector?.('h2');if(title)dialog.setAttribute('aria-label',title.textContent);
+ if(!wasOpen)dialog.showModal();
+ // The native dialog remains open between nested screens. If its old button
+ // disappeared, focus the new heading rather than an orphaned body focus.
+ // Same-screen redraws preserve an enabled control (e.g. replay arrows).
+ if(title){
+  const same=wasOpen&&oldTitle===title.textContent&&oldFocus?document.getElementById?.(oldFocus):null;
+  if(same&&dialog.contains?.(same)&&!same.disabled&&!same.hidden)same.focus?.({preventScroll:true});
+  else{dialog.scrollTop=0;title.tabIndex=-1;title.focus?.({preventScroll:true})}
+ }
+}
 function closeModal(){pickerOpen=false;$('#modal').classList.remove('picker-modal');$('#modal').close();if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()}
 $('#modal-close').onclick=closeModal;$('#modal').addEventListener('close',()=>{pickerOpen=false;$('#modal').classList.remove('picker-modal');if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()});
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});
