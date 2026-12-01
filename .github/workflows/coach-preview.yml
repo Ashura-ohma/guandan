@@ -65,6 +65,7 @@ jobs:
           node qa/audio-browser.cjs
           node qa/commercial-device-audit.cjs
           QA_CONTRAST_GATE=1 node qa/contrast-audit.cjs
+          node qa/table-layout.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

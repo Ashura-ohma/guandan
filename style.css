@@ -230,3 +230,135 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 /* R19: measured legibility on light gold action tiles and textured seat art. */
 .mode.primary p{opacity:1}
 #game .seat-name{background:rgba(10,40,31,.96);border-radius:6px;padding:1px 3px}
+/* R21 — Four distinct places at the table. Explicit layout tracks separate chairs,
+   plays and utility controls. Artwork never catches pointer events. */
+#game .table .seat{box-sizing:border-box;min-width:0}
+#game .table .seat-name{background:#0b2d25eb;border:1px solid #bca46b60;border-radius:7px;padding:3px 6px;line-height:1.25;color:#fcf1d6}
+#game .table .seat-name small{margin-top:2px;color:#d3e0cc}
+#game .table .seat-top .seat-name{border-color:#cba96b98;background:linear-gradient(120deg,#325441,#15392c)}
+#game .table .seat .remaining{margin-top:3px;min-width:0;padding:2px 5px;background:#143b2c;border:1px solid #bda47763;line-height:1.15}
+#game .table .seat.active .seat-name{border-color:#ffdc88;background:#3c5436;box-shadow:0 0 9px #eecf7452}
+#game .table .avatar{flex:none;border-radius:24%;outline:1px solid #4a341c47;outline-offset:1px}
+#game .table .seat-play{width:auto;max-width:none;min-height:0;border:1px solid transparent;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px 4px}
+#game .table .seat-play .mini-hand{width:100%;min-width:0}
+#game .table .seat-play .play-owner{max-width:100%;width:100%;font-weight:650;white-space:normal;line-height:1.25}
+#game .table .seat-play .play-combo{font-weight:550;line-height:1.2;margin-top:2px;text-align:center}
+#game .table .seat-play.winning{border-color:#f1cc80bc;background:#3e533749;box-shadow:inset 0 0 0 1px #e8c77929}
+#game .table .seat-play.waiting-turn:not(.winning){border-style:dashed;border-color:#dccc8580;background:#183c2b70}
+#game .table .seat-play:has(.empty-play):not(:has(.pass-badge)):not(.waiting-turn):not(:has(.finish-badge)) .empty-play{opacity:.73}
+#game .table .seat-play .empty-play{line-height:1.3;height:auto;min-height:17px;color:#bfcfb7}
+#game .table .trick-center{opacity:1;gap:2px;justify-content:center;z-index:1;white-space:nowrap;color:#e0d0a9;letter-spacing:.02em;text-shadow:0 1px #09221a}
+#game .table .trick-number{font-size:11px;letter-spacing:.08em;font-weight:600;color:#c8d6b9}
+#game .table .trick-phase{font-size:13px;font-weight:750;color:#ffe0a0}
+#game .table .watermark{opacity:.35;pointer-events:none}
+#game .table .team-score{align-self:center;justify-self:start;max-width:100%;z-index:4}
+#game .table .table-utilities{align-self:center;justify-self:end;max-width:100%;z-index:4}
+#game .table .history-button{flex-shrink:0}
+/* Tall portrait is a real cross-table composition with the opposite partner,
+   left/right opponents in distinct rows, and own recent play below them. */
+@media (orientation:portrait) and (min-height:730px){
+ #game .table{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:62px minmax(65px,1fr) 66px minmax(60px,1fr) minmax(66px,1fr) 31px;gap:3px;padding:11px 11px 7px;margin-top:8px;width:calc(100% - 16px);border-radius:43px}
+ #game .table .seat,#game .table .seat-play,#game .table .trick-center,#game .table .team-score,#game .table .table-utilities{position:relative;inset:auto;transform:none;width:auto}
+ #game .table .seat-top{grid-row:1;grid-column:2/6;justify-self:center;flex-direction:row;gap:7px}
+ #game .table .seat-top .avatar{width:57px;height:57px}
+ #game .table .seat-top .seat-name{font-size:13px;display:flex;align-items:center;gap:5px;padding:4px 6px}.seat-top .seat-name small{display:none}
+ #game .table .seat-left{grid-row:3;grid-column:1/3;justify-self:start;flex-direction:row;gap:4px}
+ #game .table .seat-right{grid-row:3;grid-column:5/7;justify-self:end;flex-direction:row-reverse;gap:4px}
+ #game .table .seat-left .avatar,#game .table .seat-right .avatar{width:45px;height:45px}
+ #game .table .seat-left .seat-name,#game .table .seat-right .seat-name{font-size:11px;text-align:center;padding:3px 5px}
+ #game .table .seat-left .seat-name small,#game .table .seat-right .seat-name small{display:none}
+ #game .table .play-top{grid-row:2;grid-column:2/6}
+ #game .table .play-left{grid-row:4;grid-column:1/4}
+ #game .table .play-right{grid-row:4;grid-column:4/7}
+ #game .table .play-bottom{grid-row:5;grid-column:2/6}
+ #game .table .trick-center{display:flex;grid-row:3;grid-column:3/5;align-self:center;justify-self:center;min-width:75px;padding:7px 5px;border:1px solid #bca76f83;background:#142f20d9;border-radius:11px}
+ #game .table .team-score{grid-row:6;grid-column:1/3;flex-direction:row;gap:3px;bottom:auto;left:auto}
+ #game .table .team-score span{min-width:43px;padding:2px 4px}
+ #game .table .table-utilities{grid-row:6;grid-column:3/7;gap:3px;bottom:auto;right:auto}
+ #game .table .table-utilities .history-button{min-height:30px}
+ #game .table .play-owner{font-size:11px}.table .mini-hand .card{height:41px}.table .play-combo{font-size:10px}
+}
+/* Compact portrait uses a three-opponent gallery above their play docks.
+   One fixed utility strip replaces the old overlapping avatar/count/score zone. */
+@media (orientation:portrait) and (max-height:729px){
+ #game .table{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:46px minmax(54px,1fr) minmax(58px,1fr) 31px;gap:3px;padding:7px 8px 5px;margin-top:8px;width:calc(100% - 16px);border-radius:29px}
+ #game .table .seat,#game .table .seat-play,#game .table .trick-center,#game .table .team-score,#game .table .table-utilities{position:relative;inset:auto;transform:none;width:auto}
+ #game .table .seat-left{grid-row:1;grid-column:1/3}
+ #game .table .seat-top{grid-row:1;grid-column:3/5}
+ #game .table .seat-right{grid-row:1;grid-column:5/7}
+ #game .table .seat{flex-direction:row;justify-self:center;align-items:center;gap:3px;min-width:0}
+ #game .table .avatar{width:35px;height:35px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{display:flex;flex-direction:column;justify-content:center;gap:1px;font-size:10px;padding:2px 4px;white-space:nowrap;min-width:0}
+ #game .table .seat-name small{display:none}
+ #game .table .seat .remaining{font-size:9px;margin:0;padding:1px 4px}
+ #game .table .play-left{grid-row:2;grid-column:1/3}
+ #game .table .play-top{grid-row:2;grid-column:3/5}
+ #game .table .play-right{grid-row:2;grid-column:5/7}
+ #game .table .play-bottom{grid-row:3;grid-column:2/6}
+ #game .table .trick-center{display:none}
+ #game .table .team-score{grid-row:4;grid-column:1/3;flex-direction:row;gap:2px;min-width:0}
+ #game .table .team-score span{min-width:0;padding:1px 3px;font-size:9px;gap:3px}
+ #game .table .table-utilities{grid-row:4;grid-column:3/7;gap:2px}
+ #game .table .table-utilities .history-button{min-height:28px;padding:3px 6px}
+ #game .table .seat-play .mini-hand .card{height:34px;min-width:14px}
+ #game .table .seat-play .play-owner{font-size:9px;gap:3px}
+ #game .table .seat-play .play-combo{font-size:9px;line-height:1.1}
+}
+@media(orientation:portrait) and (max-height:575px){
+ #game .table{grid-template-rows:32px minmax(40px,1fr) minmax(36px,1fr) 27px;gap:2px;padding:5px 6px 4px;border-radius:25px}
+ #game .table .avatar{width:26px;height:26px;border-width:1px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{font-size:9px;padding:1px 2px}
+ #game .table .seat .remaining{font-size:8px;padding:1px 2px}
+ #game .table .seat-play{padding:1px 2px;border-radius:6px}
+ #game .table .seat-play .mini-hand .card{height:23px;min-width:12px}
+ #game .table .seat-play .mini-hand .card .suit{font-size:8px}
+ #game .table .seat-play .play-owner{font-size:8px}
+ #game .table .seat-play .play-combo{font-size:8px;margin-top:1px}
+ #game .table .team-score b{font-size:10px}
+ #game .table .table-utilities .history-button{min-height:25px;font-size:9px;padding:3px 5px}
+}
+/* Shallow landscape is deliberately four horizontal play lanes, each topped
+   by the matching portrait/name rather than floating avatars above another seat. */
+@media(orientation:landscape) and (max-height:519px){
+ #game .table{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:32px minmax(38px,1fr) 27px;gap:2px;padding:5px 9px 4px;width:calc(100% - 16px);border-radius:28px;margin-top:7px}
+ #game .table .seat,#game .table .seat-play,#game .table .trick-center,#game .table .team-score,#game .table .table-utilities{position:relative;inset:auto;transform:none;width:auto}
+ #game .table .seat-left{grid-row:1;grid-column:1}
+ #game .table .seat-top{grid-row:1;grid-column:2}
+ #game .table .seat-right{grid-row:1;grid-column:4}
+ #game .table .seat{flex-direction:row;gap:4px;justify-self:center;align-items:center}
+ #game .table .avatar{width:29px;height:29px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{display:flex;align-items:center;gap:4px;font-size:10px;padding:2px 5px;line-height:1.1;min-width:0}
+ #game .table .seat-name small{display:none}#game .table .seat .remaining{font-size:9px;margin:0;padding:1px 3px}
+ #game .table .play-left{grid-row:2;grid-column:1}#game .table .play-top{grid-row:2;grid-column:2}#game .table .play-bottom{grid-row:2;grid-column:3}#game .table .play-right{grid-row:2;grid-column:4}
+ #game .table .trick-center{grid-row:1;grid-column:3;display:flex;flex-direction:row;gap:4px;align-self:center;justify-self:center;color:#f2dfb5}
+ #game .table .trick-center .trick-phase{font-size:11px}#game .table .trick-center .trick-number{font-size:9px}
+ #game .table .team-score{grid-row:3;grid-column:1/3;gap:4px}
+ #game .table .table-utilities{grid-row:3;grid-column:3/5}
+ #game .table .table-utilities .history-button{min-height:24px}
+ #game .table .seat-play .mini-hand .card{height:31px}
+ #game .table .play-owner{font-size:10px}#game .table .play-combo{font-size:9px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #game .table{grid-template-rows:24px minmax(24px,1fr) 15px;gap:1px;padding:3px 6px 3px;border-radius:19px}
+ #game .table .avatar{width:22px;height:22px;border-width:1px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{font-size:9px;padding:1px 2px;gap:2px}
+ #game .table .seat .remaining{font-size:8px;padding:1px 2px}
+ #game .table .seat-play{padding:1px 2px;border-radius:5px}#game .table .seat-play .mini-hand .card{height:21px;min-width:11px}
+ #game .table .seat-play .play-owner,#game .table .seat-play .play-combo{font-size:8px;line-height:1.1;margin-top:0}
+ #game .table .team-score span{padding:0 3px;line-height:1.1;min-width:40px}
+ #game .table .trick-center .trick-phase{font-size:10px}
+}
+/* Spacious tablet/desktop: real cross-table positions with non-overlapping play docks. */
+@media(orientation:landscape) and (min-height:520px){
+ #game .table{display:grid;grid-template-columns:minmax(58px,10%) repeat(3,minmax(0,1fr)) minmax(58px,10%);grid-template-rows:58px minmax(59px,1fr) minmax(59px,1fr) 31px;gap:4px;padding:9px 18px 6px;border-radius:44px}
+ #game .table .seat,#game .table .seat-play,#game .table .trick-center,#game .table .team-score,#game .table .table-utilities{position:relative;inset:auto;transform:none;width:auto}
+ #game .table .seat-top{grid-row:1;grid-column:3;justify-self:center;gap:6px}
+ #game .table .seat .avatar{width:53px;height:53px}
+ #game .table .seat-left{grid-row:2;grid-column:1;justify-self:center;align-self:center}#game .table .seat-right{grid-row:2;grid-column:5;justify-self:center;align-self:center}
+ #game .table .seat-left .seat-name,#game .table .seat-right .seat-name{font-size:12px;min-width:50px}
+ #game .table .seat-top .seat-name{display:flex;gap:5px;align-items:center}.seat-top .seat-name small{display:none}
+ #game .table .play-top{grid-row:2;grid-column:3}#game .table .play-left{grid-row:2;grid-column:2}#game .table .play-right{grid-row:2;grid-column:4}#game .table .play-bottom{grid-row:3;grid-column:3}
+ #game .table .trick-center{display:flex;grid-row:3;grid-column:2;align-self:center;justify-self:end;padding:10px 13px;border:1px solid #c4ad7575;background:#142f20cf;border-radius:10px}
+ #game .table .team-score{grid-row:4;grid-column:1/3}#game .table .table-utilities{grid-row:4;grid-column:4/6}
+}
+/* End R21 */
