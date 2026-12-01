@@ -12,3 +12,13 @@ test('gift choice and recommendation use publicly selected gift identity, not hi
 });
 
 test('qualified hard auto-return uses advice; easy and standard keep the old legal baseline',()=>{const s=returnState(),low=e.sortHand(e.getTributeChoices(s),s.level).at(-1);assert.equal(e.chooseTributeCard(s).id,e.tributeRecommendation(s).card.id);for(const level of ['normal','easy']){s.difficulty=level;assert.equal(e.chooseTributeCard(s).id,low.id);}});
+
+function countPotentialFlushes(hand,level){const wild=hand.filter(c=>e.isWild(c,level)).length;let n=0;for(const suit of e.SUITS)for(let start=1;start<=10;start++){let missing=0;for(let x=start;x<start+5;x++){const r=x===1?14:x;if(!hand.some(c=>!e.isWild(c,level)&&c.suit===suit&&c.rank===r))missing++;}if(missing<=wild)n++;}return n;}
+test('same-maximum tribute recommendations preserve genuine suited-run options without lowering the required rank',()=>{
+ const s=e.createGame({seed:'stage2-tribute-audit/10',level:12,difficulty:'hard'});e.beginTribute(s,{order:[0,2,1,3]});while(s.tribute.phase==='offer'&&s.turn!==3)e.submitTribute(s,s.turn,e.getTributeChoices(s)[0].id);
+ const choices=e.getTributeChoices(s),a=e.tributeRecommendation(s,3),h=s.hands[3];assert(choices.length>1);assert(a);assert.equal(a.kind,'offer');assert(choices.some(c=>c.id===a.card.id));assert.notEqual(a.card.id,choices[0].id);
+ const after=c=>countPotentialFlushes(h.filter(x=>x.id!==c.id),s.level);assert(after(a.card)>after(choices[0]));assert.match(a.reason,/同花顺/);
+ s.hands=s.hands.map((cards,i)=>i===3?cards:new Proxy(cards,{get(t,k){if(k==='length')return t.length;throw Error('hidden offer read');}}));assert.deepEqual(e.tributeRecommendation(s,3),a);
+});
+
+test('unqualified offer AI experiment is not loaded even when human advice picks another equal maximum',()=>{const s=e.createGame({seed:'stage2-tribute-audit/10',level:12,difficulty:'hard'});e.beginTribute(s,{order:[0,2,1,3]});while(s.tribute.phase==='offer'&&s.turn!==3)e.submitTribute(s,s.turn,e.getTributeChoices(s)[0].id);assert.equal(e.chooseTributeCard(s).id,e.getTributeChoices(s)[0].id);assert.notEqual(e.tributeRecommendation(s).card.id,e.chooseTributeCard(s).id);});

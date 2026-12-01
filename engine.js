@@ -306,11 +306,24 @@ export function getTributeChoices(s,seat=s?.turn) {
   const gift=receivedTribute(s,seat);
   return gift?permittedReturns([...s.hands[seat],gift],s.level):[];
 }
+/** Count distinct legal same-suit run shapes, not disjoint groups. */
+function potentialFlushWindows(hand,level){
+  const wilds=hand.filter(c=>isWild(c,level)).length,bySuit=Object.fromEntries(SUITS.map(suit=>[suit,new Set()]));
+  for(const c of hand)if(!isWild(c,level)&&bySuit[c.suit])bySuit[c.suit].add(c.rank);
+  let total=0;for(const suit of SUITS)for(const run of RUNS[5])if(run.ranks.filter(rank=>!bySuit[suit].has(rank)).length<=wilds)total++;
+  return total;
+}
 /** Optional legal return advice. Rank-group preservation is a structural
  * heuristic, not a guarantee of better strategy. Only own + incoming public gift. */
 export function tributeRecommendation(state,seat=state?.turn){
-  if(state?.tribute?.phase!=='return'||seat!==state.turn)return null;
-  const choices=getTributeChoices(state,seat),gift=receivedTribute(state,seat);if(!choices.length||!gift)return null;
+  if(!tributePending(state)||seat!==state.turn)return null;
+  const choices=getTributeChoices(state,seat);if(!choices.length)return null;
+  if(state.tribute.phase==='offer'){
+    const hand=state.hands[seat],level=state.level;const windows=c=>potentialFlushWindows(hand.filter(x=>x.id!==c.id),level);
+    let card=choices[0],best=windows(card);for(const option of choices.slice(1)){const n=windows(option);if(n>best){best=n;card=option;}}
+    return {card,kind:'offer',reason:best>windows(choices[0])?'同样是最大贡牌，这张可保留更多合法同花顺组合机会。':'按必须进最大牌的规则，比较同点实牌，尽量保留同花顺机会。'};
+  }
+  const gift=receivedTribute(state,seat);if(!gift)return null;
   const hand=[...state.hands[seat],gift],level=state.level;
   const count=c=>hand.filter(x=>x.rank===c.rank&&!isWild(x,level)).length;
   const score=c=>{const n=count(c);return rankStrength(c.rank,level)+(n>=4?40:n===3?18:n===2?8:0)+(isWild(c,level)?30:0);};

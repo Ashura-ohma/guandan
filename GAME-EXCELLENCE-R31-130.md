@@ -223,3 +223,6 @@ Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Indep
 
 ## R97 — preserve groups when returning tribute; paired hard policy 1280:1120 from 2400 actual simulations (candidate)
 Actual ordered integrated source: ℹ tests 213; ℹ pass 213; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R98 — human equal-high tribute suggestion preserves straight-flush potential; reject no-benefit auto strategy (candidate)
+Actual ordered integrated source: ℹ tests 215; ℹ pass 215; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

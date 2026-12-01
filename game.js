@@ -640,7 +640,7 @@ function commitTribute(seat,id){
 function showTributeChoice(){
  if(!canHumanTurn()||!tributePending(state))return;
  const t=state.tribute,offering=t.phase==='offer',choices=getTributeChoices(state),gift=receivedTribute(state,0),recommendation=tributeRecommendation(state,0);
- modal(`<div class="modal-eyebrow">局间贡还 · ${t.double?'双贡':'单贡'}</div><h2>${offering?'选一张进贡牌':'选一张还贡牌'}</h2><p>${offering?'必须选最大单牌（红桃级牌除外）。有相同大小时，你可以决定给哪张。':'收到 '+(gift?cardLabel(gift):'贡牌')+'。选牌力不超过 10 的牌；若全手都更大，则还最小牌。'}</p>${recommendation?`<p class="coach-note"><b>建议还 ${cardLabel(recommendation.card)}</b> · ${recommendation.reason} 你仍可任选合法牌。</p>`:''}<div class="tribute-options">${choices.map((c,i)=>`<button class="secondary" id="tribute-choice-${i}">${cardLabel(c)}${recommendation?.card.id===c.id?' · 推荐':''}</button>`).join('')}</div>`);
+ modal(`<div class="modal-eyebrow">局间贡还 · ${t.double?'双贡':'单贡'}</div><h2>${offering?'选一张进贡牌':'选一张还贡牌'}</h2><p>${offering?'必须选最大单牌（红桃级牌除外）。有相同大小时，你可以决定给哪张。':'收到 '+(gift?cardLabel(gift):'贡牌')+'。选牌力不超过 10 的牌；若全手都更大，则还最小牌。'}</p>${recommendation?`<p class="coach-note"><b>${recommendation.kind==='offer'?'建议贡':'建议还'} ${cardLabel(recommendation.card)}</b> · ${recommendation.reason} 你仍可任选合法牌。</p>`:''}<div class="tribute-options">${choices.map((c,i)=>`<button class="secondary" id="tribute-choice-${i}">${cardLabel(c)}${recommendation?.card.id===c.id?' · 推荐':''}</button>`).join('')}</div>`);
  choices.forEach((c,i)=>{$('#tribute-choice-'+i).onclick=()=>{if(!canHumanTurn()||!tributePending(state))return;commitTribute(0,c.id);closeModal()}});
 }
 
