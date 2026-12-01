@@ -22,31 +22,39 @@ export const AUDIO_DEFAULTS = Object.freeze({
   effectsVolume: 0.6,
 });
 
-const TEMPO = 92;
+// Original "竹影开桌" (Bamboo on Felt): 16 bars, 4/4, D-gong pentatonic.
+// Rows are [sixteenth offset, MIDI pitch, length in sixteenths]. The rests,
+// four-bar question/answer and brief high-register bridge are part of the score.
+const TEMPO = 96;
 const STEP_SECONDS = 60 / TEMPO / 4;
 const LOOKAHEAD_SECONDS = 0.18;
 const PUMP_MS = 40;
 const MAX_VOICES = 96;
 const MIDI = note => 440 * 2 ** ((note - 69) / 12);
-
-// Eight bars: Dmaj9 / F#m9 / Bm9 / Aadd9, then a gentler answering phrase.
-// Each row contains the bass and four warmly voiced chord tones.
-const HARMONY = [
-  [38, 54, 57, 61, 64], [42, 57, 61, 64, 68],
-  [35, 50, 57, 61, 66], [33, 52, 57, 59, 64],
-  [38, 54, 57, 61, 64], [42, 57, 61, 64, 68],
-  [35, 50, 57, 61, 66], [33, 52, 57, 59, 64],
+const PHRASES = [
+  [[0,69,2],[3,74,2],[6,76,1],[9,78,3],[14,76,1]],
+  [[1,74,3],[7,69,2],[10,71,1],[12,66,2]],
+  [[0,69,1],[2,71,1],[5,74,3],[11,78,1],[13,81,2]],
+  [[2,78,2],[6,76,3],[12,74,3]],
+  [[0,66,2],[3,69,2],[7,71,3],[12,69,1],[14,66,1]],
+  [[2,64,3],[8,66,1],[10,69,2],[14,71,1]],
+  [[0,74,3],[6,71,1],[9,69,2],[12,64,2]],
+  [[2,66,2],[7,64,2],[10,62,4]],
+  [[1,78,2],[5,81,2],[8,83,3],[14,81,1]],
+  [[0,78,3],[6,76,2],[10,74,3]],
+  [[1,76,2],[4,78,2],[8,81,1],[11,83,2],[14,86,1]],
+  [[2,81,3],[8,78,2],[12,76,3]],
+  [[0,69,2],[3,74,2],[6,76,1],[10,78,2],[13,76,1]],
+  [[1,74,2],[5,71,3],[11,69,2]],
+  [[0,66,2],[4,69,1],[7,71,1],[10,69,2],[13,64,1]],
+  [[0,66,2],[4,64,2],[8,62,5]],
 ];
-// Original syncopated pentatonic-led line. Missing steps deliberately breathe.
-const MELODY = [
-  { 2: 73, 6: 76, 10: 78, 13: 76 },
-  { 1: 73, 7: 69, 11: 68 },
-  { 2: 69, 5: 73, 10: 78, 14: 76 },
-  { 3: 71, 8: 69, 12: 64 },
-  { 2: 66, 6: 69, 10: 73, 13: 76 },
-  { 1: 73, 5: 71, 10: 68, 14: 69 },
-  { 2: 73, 6: 78, 11: 76 },
-  { 1: 71, 6: 69, 10: 66, 13: 64 },
+const ROOTS = [38,45,47,38,42,40,45,38,47,45,40,45,38,47,45,38];
+const FIGURES = [
+  [54,57,64],[52,57,62],[54,59,64],[54,57,62],
+  [54,57,64],[52,59,64],[52,57,64],[50,57,62],
+  [54,59,66],[52,57,64],[52,59,66],[52,57,64],
+  [54,57,64],[54,59,64],[52,57,62],[50,57,62],
 ];
 
 function cleanSettings(previous, patch = {}) {
@@ -72,7 +80,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   const later = injected('setTimeout', globalThis.setTimeout.bind(globalThis));
   const cancel = injected('clearTimeout', globalThis.clearTimeout.bind(globalThis));
   let settings = cleanSettings(AUDIO_DEFAULTS, initialSettings);
-  let context = null, musicBus = null, effectsBus = null, noiseBuffer = null;
+  let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null;
   let unlocked = false, destroyed = false, active = true, pageVisible = true, platformActive = true;
   let visible = !document?.hidden;
   let timer = null, generation = 0, step = 0, nextTime = 0, musicPlaying = false;
@@ -111,6 +119,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function stopMusic() {
+    resetDuck();
     generation++;
     if (timer !== null) cancel(timer);
     timer = null;
@@ -138,11 +147,15 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       candidate = new Context({ latencyHint: 'interactive' });
       const music = candidate.createGain(), effects = candidate.createGain();
       music.gain.value = effects.gain.value = 0;
-      music.connect(candidate.destination);
+      const fader = candidate.createGain();
+      fader.gain.value = 1;
+      music.connect(fader);
+      fader.connect(candidate.destination);
       effects.connect(candidate.destination);
       context = candidate;
       musicBus = music;
       effectsBus = effects;
+      musicFader = fader;
       listen(context, 'statechange', () => {
         if (destroyed) return;
         if (context.state !== 'running') {
@@ -155,7 +168,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } catch (reason) {
       error(reason);
       try { Promise.resolve(candidate?.close()).catch(() => {}); } catch { /* No viable context. */ }
-      context = musicBus = effectsBus = null;
+      context = musicBus = effectsBus = musicFader = null;
       return false;
     }
   }
@@ -174,18 +187,23 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     }
   }
 
-  function envelope(gain, when, duration, volume, attack = 0.008) {
+  function envelope(gain, when, duration, volume, attack = 0.008, body = null) {
     gain.gain.setValueAtTime(0.0001, when);
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), when + attack);
+    if (body !== null && duration * 0.66 > attack) {
+      // Retain a resonant body, then decay gently to silence. One exponential
+      // all the way to silence made long notes sound like short notification pips.
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume * body), when + duration * 0.66);
+    }
     gain.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(attack + 0.01, duration));
   }
 
-  function tone(kind, frequency, when, duration, volume, type = 'sine', endFrequency = null, attack = 0.008) {
+  function tone(kind, frequency, when, duration, volume, type = 'sine', endFrequency = null, attack = 0.008, body = null) {
     const oscillator = context.createOscillator(), gain = context.createGain();
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency, when);
     if (endFrequency !== null) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, when + duration);
-    envelope(gain, when, duration, volume, attack);
+    envelope(gain, when, duration, volume, attack, body);
     oscillator.connect(gain);
     gain.connect(kind === 'music' ? musicBus : effectsBus);
     track(oscillator, [oscillator, gain], kind, when, duration);
@@ -217,23 +235,71 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     tone(kind, MIDI(note + 12), when, duration * 0.36, volume * 0.16);
   }
 
+  // Fast brightness decay reads as a picked string without an audio sample.
+  function string(kind, note, when, length, level) {
+    tone(kind, MIDI(note), when, length, level, 'triangle', null, 0.003, 0.30);
+    tone(kind, MIDI(note) * 2.996, when, Math.min(0.13, length * 0.42),
+      level * 0.22, 'sine', null, 0.002);
+  }
+
+  function wood(kind, when, frequency, level) {
+    tone(kind, frequency, when, 0.067, level, 'sine', frequency * 0.81, 0.003);
+    tone(kind, frequency * 1.72, when, 0.032, level * 0.35, 'sine', null, 0.002);
+  }
+
+  function reed(note, when, length, level) {
+    const hz = MIDI(note);
+    tone('music', hz * 0.994, when, length, level, 'sine', hz, 0.038, 0.74);
+    tone('music', hz * 2, when + 0.015, length * 0.75, level * 0.16, 'sine', null, 0.05, 0.51);
+    noise('music', when, 0.045, level * 0.15, 3200);
+  }
+
+  // This is a separate fader, never a rewrite of the user's volume preference.
+  // Lashed to AudioContext time rather than JS timers; pausing clears both the
+  // attenuation and release so they cannot spill over into the next table.
+  function resetDuck() {
+    if (!musicFader) return;
+    const t = context.currentTime;
+    musicFader.gain.cancelScheduledValues(t);
+    musicFader.gain.setValueAtTime(1, t);
+  }
+  function duck(amount, hold) {
+    if (!musicPlaying || !musicFader) return;
+    const t = context.currentTime, gain = musicFader.gain;
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(t);
+    else gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(amount, t, 0.02);
+    gain.setTargetAtTime(1, t + hold, 0.11);
+  }
+
   function scheduleStep(index, when) {
-    const bar = Math.floor(index / 16) % 8, beat = index % 16;
-    const chord = HARMONY[bar];
-    if (beat === 0) {
-      for (let i = 1; i < chord.length; i++) {
-        // Rolled soft triangles leave room for the cards and the melody.
-        tone('music', MIDI(chord[i]), when + (i - 1) * 0.017, STEP_SECONDS * 14, 0.026, 'triangle', null, 0.12);
+    const bar = Math.floor(index / 16) % PHRASES.length, beat = index % 16;
+    const root = ROOTS[bar], fig = FIGURES[bar], bridge = bar >= 8 && bar < 12;
+    const lift = bar % 4 === 3;
+    if (beat === 0 || (beat === 8 && !lift)) {
+      const bass = beat === 0 ? root : root + (bar % 2 ? 12 : 7);
+      tone('music', MIDI(bass), when, 0.49, 0.17, 'sine', null, 0.009, 0.30);
+      tone('music', MIDI(bass + 12), when, 0.14, 0.025, 'triangle', null, 0.004);
+    }
+    const position = [0,6,10,14].indexOf(beat);
+    if (position >= 0 && !(lift && beat >= 10)) {
+      const n = fig[[0,2,1,2][position]];
+      string('music', n, when + (position % 2 ? 0.014 : 0.006), 0.29, position ? 0.083 : 0.105);
+    }
+    if (beat === 0 || beat === 4 || (beat === 12 && !lift)) {
+      wood('music', when + 0.008, beat ? 1070 : 710, beat ? 0.044 : 0.052);
+    }
+    if (beat === 7 && (bar % 2 === 0)) noise('music', when + 0.012, 0.052, 0.029, 4100);
+    const entry = PHRASES[bar].find(row => row[0] === beat);
+    if (entry) {
+      const [,n,len] = entry, length = len * STEP_SECONDS;
+      if (bridge || (lift && len >= 3)) {
+        reed(n, when, length, 0.165);
+      } else {
+        string('music', n, when, length + 0.09, 0.225);
+        if (len >= 3 && !lift) string('music', n, when + STEP_SECONDS * 0.65, 0.21, 0.039);
       }
     }
-    if (beat === 0 || beat === 7 || beat === 10) {
-      const note = chord[0] + (beat === 10 ? 12 : 0);
-      tone('music', MIDI(note), when, beat === 7 ? 0.32 : 0.65, 0.14, 'sine', null, 0.012);
-    }
-    if (beat === 0 || beat === 8) tone('music', 125, when, 0.19, 0.105, 'sine', 45);
-    if (beat === 4 || beat === 12) noise('music', when, 0.085, 0.027, 1900);
-    if (beat % 2 === 0) noise('music', when + (beat % 4 ? 0.013 : 0), 0.04, beat % 4 ? 0.018 : 0.012, 6500);
-    if (MELODY[bar][beat] !== undefined) bell('music', MELODY[bar][beat], when, 0.085, 0.72);
   }
 
   function startMusic() {
@@ -249,7 +315,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
         if (nextTime < context.currentTime) nextTime = context.currentTime + 0.025;
         while (nextTime < context.currentTime + LOOKAHEAD_SECONDS) {
           scheduleStep(step, nextTime);
-          step = (step + 1) % 128;
+          step = (step + 1) % (PHRASES.length * 16);
           nextTime += STEP_SECONDS;
         }
         timer = later(pump, PUMP_MS);
@@ -265,7 +331,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     if (destroyed || !context) return;
     updateGains();
     if (!musicAudible() || !wantsAudio()) stopMusic();
-    if (!effectsAudible() || !wantsAudio()) stopVoices('effects');
+    if (!effectsAudible() || !wantsAudio()) { stopVoices('effects'); resetDuck(); }
     if (transition || unlockPromise) return;
     if (!wantsAudio()) {
       if (context.state === 'running') changeContextState('suspend');
@@ -330,25 +396,36 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     const when = now + 0.008;
     try {
       if (name === 'select') {
-        bell('effects', 81, when, 0.075, 0.09);
+        // A short wooden index click: no sparkling tail during rapid selection.
+        wood('effects', when, 1270, 0.14);
       } else if (name === 'deal') {
-        for (let i = 0; i < 6; i++) noise('effects', when + i * 0.046, 0.035, 0.09, 1600);
-        bell('effects', 73, when + 0.27, 0.07, 0.22);
+        // Four riffles moving around the four seats; the last card settles.
+        [0,0.062,0.121,0.177].forEach((dt, i) => {
+          noise('effects', when + dt, 0.049, 0.11 - i * 0.006, 1400 + i * 330);
+          wood('effects', when + dt + 0.021, 560 + 37 * i, 0.057);
+        });
+        string('effects', 74, when + 0.235, 0.23, 0.10);
       } else if (name === 'play') {
-        noise('effects', when, 0.035, 0.09, 1300);
-        bell('effects', 69, when, 0.13, 0.19);
-        bell('effects', 76, when + 0.055, 0.07, 0.24);
+        noise('effects', when, 0.061, 0.14, 1450);
+        wood('effects', when + 0.013, 430, 0.15);
+        string('effects', 69, when + 0.035, 0.14, 0.075);
       } else if (name === 'pass') {
         tone('effects', MIDI(66), when, 0.12, 0.1, 'sine', MIDI(61));
       } else if (name === 'bomb') {
-        tone('effects', 170, when, 0.42, 0.28, 'sine', 42);
-        noise('effects', when, 0.2, 0.17, 650);
-        for (let i = 0; i < 3; i++) bell('effects', 62 + i * 7, when + 0.055 * i, 0.11, 0.38);
+        duck(0.52, 0.39);
+        // Drum, paper fan, then a short ascending three-string flourish.
+        tone('effects', 172, when, 0.35, 0.29, 'sine', 57, 0.004);
+        noise('effects', when + 0.005, 0.14, 0.13, 920);
+        [62,69,76].forEach((n,i)=>string('effects',n,when + 0.055 + 0.052*i,0.32,0.14));
       } else if (name === 'win') {
-        [66, 69, 73, 78].forEach((note, i) => bell('effects', note, when + i * 0.13, 0.18, 0.7));
-        [54, 61, 66].forEach(note => tone('effects', MIDI(note), when + 0.39, 1.05, 0.07, 'triangle'));
+        duck(0.42, 0.77);
+        [69,74,78,81].forEach((n,i)=>string('effects',n,when+[0,0.085,0.19,0.365][i],0.46,0.19));
+        [50,57,62].forEach((n,i)=>string('effects',n,when + 0.38 + i * 0.025,0.64,0.10));
+        bell('effects', 86, when + 0.47, 0.08, 0.52);
       } else if (name === 'lose') {
-        [73, 69, 66].forEach((note, i) => bell('effects', note, when + i * 0.17, 0.12, 0.55));
+        duck(0.65, 0.55);
+        // A neutral cadence, not a buzzer: return to the table after a loss.
+        [71,69,62].forEach((n,i)=>string('effects',n,when+[0,0.16,0.34][i],0.42,0.14));
       } else if (name === 'error') {
         tone('effects', MIDI(57), when, 0.11, 0.12, 'triangle');
         tone('effects', MIDI(56), when + 0.13, 0.13, 0.09, 'triangle');
@@ -380,7 +457,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     stopMusic();
     stopVoices();
     for (const remove of listeners.splice(0)) remove();
-    for (const bus of [musicBus, effectsBus]) {
+    for (const bus of [musicBus, effectsBus, musicFader]) {
       try { bus?.disconnect(); } catch { /* A closed context is already silent. */ }
     }
     noiseBuffer = null;

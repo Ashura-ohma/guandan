@@ -3,9 +3,9 @@
 目标：离线单机手机游戏的完成度，保持可读性、规则正确与旧记录兼容。基线：3cd7c4079227081ca7b1219b148746319ae56ae4。每轮只计入实际实现、回归和 CI 通过的版本；浏览器截图不等同于真机测试。
 
 ## 设计参考（只借鉴方法，不直接复制源码或素材）
-- [game-ui-skill](https://github.com/maitrithanh/game-ui-skill)：游戏 HUD、界面层次、按钮状态与手机布局。
-- [web-game-development-skills](https://github.com/agioracle/web-game-development-skills)：渲染与规则隔离、响应式 UI、游戏验证。
-- [open-game-skills](https://github.com/jammyfu/open-game-skills)：动作反馈、可控的短动画及游戏手感。未引入任何外部可执行脚本。
+- [game-ui-skill](https://github.com/maitrithanh/game-ui-skill)（MIT）：游戏 HUD、界面层次、按钮状态与手机布局。
+- [web-game-development-skills](https://github.com/agioracle/web-game-development-skills)（MIT）：渲染与规则隔离、响应式 UI、游戏验证。
+- [open-game-skills](https://github.com/jammyfu/open-game-skills)（MIT）：动作反馈、可控的短动画及游戏手感。未引入任何外部可执行脚本。
 
 ## 迭代路线
 1. 视觉基调、主场景和操作层级
@@ -32,5 +32,8 @@ CI [46644681476](https://github.com/Ashura-ohma/guandan/actions/runs/46644681476
 ## 03 — 入席与出牌反馈（通过）
 一次开局行级轻量入场、按座位方向出牌入场、强牌炸弹/同花顺/四王额外落点和静态标签；动画只响应真实操作，不阻塞 AI、保存、规则或重绘，尊重系统减少动画设置。非关键 AI 过牌不再用 toast 覆盖手牌，收墩提示转到回合栏。86 项 Node 通过，三尺寸真实触控/滚动与精确存档恢复通过，三次旋转与生命周期模拟通过；人工目视打包后一轮截图，toast 遮挡已修复。CI [46646311125](https://github.com/Ashura-ohma/guandan/actions/runs/46646311125) 两个 job 均通过。
 
-## 04 — 手机选牌手感（候选）
-在可完全展示的单排上按住横划连选/取消，松手一次提交选择，撤销以整个手势为单位；窄屏仍保持系统横向浏览、不拦截滚动；取消触摸不改变实际选择，也不会自动出牌，修复相邻牌角标遮挡。86 Node 项通过。390×844、844×390、360×640 常规离线触控及旋转/暂停/恢复通过；390×844、844×390、320×640 真 Chromium CDP touch 三尺寸专项通过（实际炸弹出牌、减少动画、取消和撤销、窄屏滑动）。人工目视炸弹与窄屏截图。等待 CI。
+## 04 — 手机选牌手感（通过）
+在可完全展示的单排上按住横划连选/取消，松手一次提交选择，撤销以整个手势为单位；窄屏仍保持系统横向浏览、不拦截滚动；取消触摸不改变实际选择，也不会自动出牌，修复相邻牌角标遮挡。86 Node 项通过。390×844、844×390、360×640 常规离线触控及旋转/暂停/恢复通过；390×844、844×390、320×640 真 Chromium CDP touch 三尺寸专项通过（实际炸弹出牌、减少动画、取消和撤销、窄屏滑动）。人工目视炸弹与窄屏截图。CI [46646588268](https://github.com/Ashura-ohma/guandan/actions/runs/46646588268) 两个 job 均通过。
+
+## 05 — 原创国风配乐（候选）
+《竹影开桌》十六小节、96 BPM、40 秒循环，五声调式拨弦和笛音问答；发牌、出牌、过牌、炸弹、胜负、错误各有独立层次，重点音效自动短暂压低背景音乐，不改用户音量；默认静音、无联网、未使用未授权《欢沁》。89 Node 通过。真实 PCM 测试 12 组通过：满音量混合峰值 0.2963，八种音效同时触发峰值 0.45708，无削波，暂停尾段静音。真人听感与 Android 实机暂未验收。等待 CI。

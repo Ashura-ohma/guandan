@@ -131,7 +131,7 @@ test('gesture unlock schedules one clock-driven music loop and independent effec
   assert.equal(f.context.resumeCalls, 1);
   assert.equal(f.audio.getState().musicPlaying, true);
   assert.equal(f.timers.size, 1);
-  assert.ok(f.context.sources.length >= 7, 'harmony, bass, kick and hat are scheduled');
+  assert.ok(f.context.sources.length >= 7, 'plucks, bass and woodblock onset are scheduled');
   assert.ok(f.context.sources.every(source => source.startTime >= 0.035));
   assert.equal(f.audio.playEffect('play'), true);
   assert.equal(f.context.nodes[0].gain.value, 0.34 * 0.58);
@@ -427,4 +427,56 @@ test('local music source is explicit, offline, lifecycle-controlled and revoked 
  assert.deepEqual(revoked,['blob:fixture-1']);assert.equal(players[1].paused,true);
  local.sync({isActive:true});assert.equal(players[1].paused,false);
  local.clear();assert.equal(players[1].paused,true);assert.deepEqual(revoked,['blob:fixture-1','blob:fixture-2']);assert.equal(local.hasTrack(),false);
+});
+
+
+test('the 16-bar score has a contrasting bridge and returns on the exact loop grid', async () => {
+  const f = fixture({musicEnabled:true});
+  await f.audio.unlock();
+  for(let n=0;n<1065;n++) f.tick();
+  function firstBar(start) {
+    return f.context.sources.filter(x => x.startTime >= start-0.00001 && x.startTime < start+2.5-0.00001)
+      .map(x=>[+(x.startTime-start).toFixed(5) || 0,x.nodeType,x.type ?? null,
+        Math.round(x.frequency.events.find(e=>e.method==='setValueAtTime')?.value || 0)]);
+  }
+  const first=firstBar(.035), bridge=firstBar(20.035), next=firstBar(40.035);
+  assert.ok(first.length>20);
+  assert.notDeepEqual(first,bridge,'bridge must not just repeat the opening bar');
+  assert.deepEqual(next,first,'exactly sixteen bars at 96 BPM before restarting');
+  await f.audio.destroy();
+});
+
+test('deal creates four staggered seat riffles; a tap or ordinary play never ducks the score', async () => {
+  const f=fixture({musicEnabled:true,effectsEnabled:true});
+  await f.audio.unlock();
+  const start=f.context.sources.length;
+  assert.equal(f.audio.playEffect('deal'),true);
+  const papers=f.context.sources.slice(start).filter(s=>s.nodeType==='buffer-source');
+  assert.deepEqual(papers.map(s=>Math.round((s.startTime-papers[0].startTime)*1000)),[0,62,121,177]);
+  const duckGain=f.context.nodes[0].destination.gain;
+  f.audio.playEffect('select'); f.audio.playEffect('play');
+  assert.equal(duckGain.events.filter(e=>e.method==='setTargetAtTime').length,0);
+  await f.audio.destroy();
+});
+
+test('settlement and bomb duck only the music fader; muting effects or pausing cancels the tail', async () => {
+  const f=fixture({musicEnabled:true,effectsEnabled:true,musicVolume:.7});
+  await f.audio.unlock();
+  const music=f.context.nodes[0], fader=music.destination.gain;
+  for(const [name,hold] of [['bomb',.39],['win',.77],['lose',.55]]){
+    assert.equal(f.audio.playEffect(name),true);
+    const [attack,release]=fader.events.slice(-2);
+    assert.ok(attack.value>0 && attack.value<1);
+    assert.equal(release.value,1);
+    assert.ok(Math.abs((release.when-attack.when)-hold)<1e-6);
+  }
+  assert.equal(music.gain.value,.7*.58);
+  assert.equal(f.audio.settings.musicVolume,.7);
+  f.audio.configure({effectsEnabled:false});
+  assert.deepEqual(fader.events.slice(-2).map(e=>[e.method,e.when]),
+    [['cancelScheduledValues',f.context.currentTime],['setValueAtTime',f.context.currentTime]]);
+  assert.equal(fader.value,1);
+  f.audio.setActive(false);
+  assert.equal(fader.value,1);
+  await f.audio.destroy();
 });
