@@ -22,6 +22,7 @@ const origin=process.env.QA_ORIGIN||'http://127.0.0.1:8765';
   await page.locator('#music').tap();
   await page.waitForFunction(()=>audioProbe.length===1&&audioProbe[0].state==='running');
   await page.locator('#game-settings').tap();
+ await page.locator('#settings-jump-audio').tap();
   await page.locator('#sound').tap();
   await page.locator('#modal-close').tap();
   await page.locator('#hint').tap();

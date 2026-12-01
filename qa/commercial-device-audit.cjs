@@ -24,7 +24,7 @@ const ids=(page,selector)=>page.locator(selector).evaluateAll(els=>els.map(e=>e.
    if(process.env.QA_HIGH_CONTRAST==='1')await page.addInitScript(()=>localStorage.setItem('guandan-settings',JSON.stringify({highContrastUI:true})));
    await page.goto(ORIGIN);
    const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');assert.match(csp,/connect-src 'none'/);
-   await page.locator('#settings').tap();await page.locator('#card-size').selectOption('large');
+   await page.locator('#settings').tap();await page.locator('#settings-jump-display').tap();await page.locator('#card-size').selectOption('large');
    assert.ok(await page.locator('#modal').getAttribute('aria-label'),'dialog accessible name missing');
    await page.keyboard.press('Escape');assert.equal(await page.locator('#modal').isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'settings');
    await page.locator('[data-mode=classic]').tap();

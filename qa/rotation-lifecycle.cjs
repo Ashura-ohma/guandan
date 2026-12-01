@@ -11,7 +11,7 @@ const snapshot=page=>page.locator('#hand [data-card][aria-pressed=true]').evalua
  await page.goto(process.env.QA_ORIGIN||'http://127.0.0.1:8765');
  const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');assert.match(csp,/connect-src 'none'/);
  // Enable fast AI in the product's own settings. Real input, not a bypassed handler.
- await page.locator('#settings').tap();await page.locator('#speed').selectOption('fast');await page.locator('#modal-close').tap();
+ await page.locator('#settings').tap();await page.locator('#settings-jump-display').tap();await page.locator('#speed').selectOption('fast');await page.locator('#modal-close').tap();
  await page.locator('[data-mode=classic]').tap();await page.locator('#hint').tap();
  const selected=await snapshot(page);assert.ok(selected.length>0);const opening=await read(page);
  for (const viewport of [{width:844,height:390},{width:360,height:640},{width:390,height:844}]) {

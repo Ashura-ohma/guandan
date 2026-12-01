@@ -7,7 +7,7 @@ const selected=p=>p.locator('#hand [aria-pressed=true]').evaluateAll(nodes=>node
 (async()=>{fs.mkdirSync(out,{recursive:true});const b=await chromium.launch(),observed=[];try{
  const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'zh-CN'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
  await p.addInitScript(()=>{let n=0x53504c49;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)});
- await p.goto(origin);await p.locator('#settings').tap();await p.locator('#card-size').selectOption('large');await p.locator('#speed').selectOption('fast');await p.locator('#modal-close').tap();await p.locator('[data-mode=classic]').tap();
+ await p.goto(origin);await p.locator('#settings').tap();await p.locator('#settings-jump-display').tap();await p.locator('#card-size').selectOption('large');await p.locator('#speed').selectOption('fast');await p.locator('#modal-close').tap();await p.locator('[data-mode=classic]').tap();
  const unchanged=await save(p);await p.locator('#expand-hand').tap();const card=p.locator('#picker-grid [data-card]').first();await card.focus();await p.keyboard.press('Space');await p.locator('#picker-done').tap();const chosen=await selected(p);assert.equal(chosen.length,1);
  const allFailures=[];
  for(const [name,width,height] of sizes){

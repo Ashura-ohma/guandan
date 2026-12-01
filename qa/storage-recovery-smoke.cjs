@@ -6,16 +6,16 @@ const URL=process.env.QA_ORIGIN||'http://127.0.0.1:8765',OUT=process.env.QA_SCRE
   const c=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{window.qaBlockedKeys=new Set();const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(window.qaBlockedKeys.has(key))throw new DOMException('storage temporarily full','QuotaExceededError');return original.call(this,key,value)}});
   await p.goto(URL);await p.evaluate(()=>window.qaBlockedKeys.add('guandan-game'));
-  await p.locator('[data-mode=classic]').tap();await p.locator('#game-settings').tap();await p.locator('#speed').selectOption('fast');await p.locator('#modal-close').tap();await p.locator('#home').tap();
+  await p.locator('[data-mode=classic]').tap();await p.locator('#game-settings').tap();await p.locator('#settings-jump-display').tap();await p.locator('#speed').selectOption('fast');await p.locator('#modal-close').tap();await p.locator('#home').tap();
   assert.match(await p.locator('#save-warning').innerText(),/新进度可能无法保存/,'game failure must not clear on unrelated settings write');
   await p.screenshot({path:path.join(OUT,'storage-'+name+'-blocked.png')});
   await p.evaluate(()=>window.qaBlockedKeys.delete('guandan-game'));await p.locator('#resume-table').tap();await p.locator('#home').tap();
   assert.equal(await p.locator('#save-warning').isVisible(),false,'successful retry of failed game key must clear outage warning');
   const checkpoint=await p.evaluate(()=>JSON.parse(localStorage.getItem('guandan-game')));assert.equal(checkpoint.schema,2);assert.equal(checkpoint.state.hands[0].length,27);
-  await p.evaluate(()=>window.qaBlockedKeys.add('guandan-settings'));await p.locator('#settings').tap();await p.locator('#speed').selectOption('slow');await p.locator('#modal-close').tap();
+  await p.evaluate(()=>window.qaBlockedKeys.add('guandan-settings'));await p.locator('#settings').tap();await p.locator('#settings-jump-display').tap();await p.locator('#speed').selectOption('slow');await p.locator('#modal-close').tap();
   assert.equal(await p.locator('#save-warning').isVisible(),true,'new outage must be visible after complete recovery');
   await p.locator('#resume-table').tap();await p.locator('#home').tap();assert.equal(await p.locator('#save-warning').isVisible(),true,'game write cannot hide unsaved settings');
-  await p.evaluate(()=>window.qaBlockedKeys.delete('guandan-settings'));await p.locator('#settings').tap();await p.locator('#speed').selectOption('normal');await p.locator('#modal-close').tap();
+  await p.evaluate(()=>window.qaBlockedKeys.delete('guandan-settings'));await p.locator('#settings').tap();await p.locator('#settings-jump-display').tap();await p.locator('#speed').selectOption('normal');await p.locator('#modal-close').tap();
   assert.equal(await p.locator('#save-warning').isVisible(),false,'successful retry of settings key must clear its outage');
   // R26 writes an independent practice key, not the normal game checkpoint.
   await p.evaluate(()=>window.qaBlockedKeys.add('guandan-tactics-state-v1'));

@@ -928,3 +928,40 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
  #modal-content:has(#plan-back)>.history-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px}
  #modal-content:has(#plan-back) .plan-row{min-width:0;padding:8px;border:1px solid #c5b07555;border-radius:8px;background:#123226}
 }
+
+/* R87 — One real category at a time; a long audio panel can scroll without
+   hiding the category row or the dialog close target. All original controls remain native. */
+#modal:not(.picker-modal):has(.settings-pane-body){overflow:hidden}
+#modal-content:has(>.settings-pane-body){display:flex;flex-direction:column;gap:5px;max-height:calc(92dvh - 58px)}
+#modal-content:has(>.settings-pane-body)>.settings-nav{flex:none;margin:0 0 5px;gap:6px}
+#modal-content .settings-nav button[aria-pressed=true]{background:#e4c585;color:#1b392c;border-color:#ffe2a0;font-weight:750}
+#modal-content .settings-nav button[aria-pressed=true]:before{background:#355438}
+#modal-content>.settings-pane-body{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior:contain;scroll-padding-block:8px}
+#modal-content>.settings-pane-body>.settings-group{border-bottom:0;padding:0 2px 8px;margin:0;min-width:0}
+#modal-content>.settings-pane-body>.settings-group[hidden]{display:none!important}
+#modal-content>.settings-pane-body>.settings-disclaimer{border-top:1px solid #c8b47a55;padding:7px 2px 4px;margin:0}
+@media(orientation:portrait) and (max-height:600px){
+ #modal:not(.picker-modal):has(.settings-pane-body){width:calc(100% - 20px);padding:13px 12px}
+ #modal-content:has(>.settings-pane-body){max-height:calc(92dvh - 28px);gap:4px}
+ #modal-content:has(>.settings-pane-body)>h2{font-size:20px;line-height:1.25;margin:5px 36px 4px 0}
+ #modal-content .settings-pane-body .settings-group>h3{margin:4px 0}
+ #modal-content .settings-pane-body .settings-group .settings-row{min-height:50px;padding:6px 0}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:650px){
+ #modal:not(.picker-modal):has(.settings-pane-body){max-width:min(94vw,820px);width:94vw;padding:12px 20px}
+ #modal-content:has(>.settings-pane-body){max-height:calc(94dvh - 26px);gap:4px}
+ #modal-content:has(>.settings-pane-body)>h2{font-size:23px;line-height:1.2;margin:3px 38px 4px 0}
+ #modal-content>.settings-pane-body>#settings-rules,#modal-content>.settings-pane-body>#settings-display{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
+ #modal-content>.settings-pane-body .settings-group>h3{grid-column:1/-1;margin:4px 0 1px}
+ #modal-content>.settings-pane-body .settings-group .settings-row{padding:7px 0;min-height:56px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:650px){
+ #modal-content>.settings-pane-body>#settings-audio>.settings-row:has(#music-toggle){grid-area:2/1}
+ #modal-content>.settings-pane-body>#settings-audio>.volume-row:has(#music-volume){grid-area:3/1}
+ #modal-content>.settings-pane-body>#settings-audio>#music-preview{grid-area:4/1}
+ #modal-content>.settings-pane-body>#settings-audio>.settings-row:has(#sound){grid-area:2/2}
+ #modal-content>.settings-pane-body>#settings-audio>.volume-row:has(#effect-volume){grid-area:3/2}
+ #modal-content>.settings-pane-body>#settings-audio>#effects-preview{grid-area:4/2}
+ #modal-content>.settings-pane-body>#settings-audio>.settings-row:has(#quiet-table),#modal-content>.settings-pane-body>#settings-audio>#audio-preview-status,#modal-content>.settings-pane-body>#settings-audio>#audio-restore{grid-column:1/-1}
+ #modal-content>.settings-pane-body>#settings-audio>#music-preview,#modal-content>.settings-pane-body>#settings-audio>#effects-preview{margin:4px 0}
+}

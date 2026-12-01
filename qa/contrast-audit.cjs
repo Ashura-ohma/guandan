@@ -32,7 +32,7 @@ async function sample(page,selector){
   await page.locator('[data-mode=classic]').tap();await page.locator('#hint').tap();
   await check('table',['#table-status','#selection-status','#hint','#play','#hand-count','.seat-name','.seat-name small','.remaining','.card:not(.joker)']);
   await page.locator('#game-settings').tap();
-  await check('settings',['#modal h2','.settings-row span','.settings-row small','#coach-toggle','.volume-row label']);
+  await check('settings',['#modal h2','.settings-row span','.settings-row small','#coach-toggle']);await page.locator('#settings-jump-audio').tap();await check('settings-audio',['.volume-row label','#settings-audio .settings-row span']);
   report.push({name,width,height,rows});await context.close();
  }
 }finally{await browser.close();fs.writeFileSync(path.join(out,'contrast-audit.json'),JSON.stringify({method:'rendered background beneath changed glyph pixels; conservative 5th percentile; opacity accounted for; sampled visible direct text only',viewports:report},null,2))}

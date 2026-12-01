@@ -9,7 +9,7 @@ async function swipe(cdp,w,h,up){
 }
 (async()=>{fs.mkdirSync(OUT,{recursive:true});const b=await chromium.launch();try{
  const failures=[];for(const [name,width,height] of [['narrow-portrait',240,320],['square-multiwindow',280,280],['short-landscape',400,220],['wide-short',600,240]]){
-  const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),p=await ctx.newPage();const cdp=await ctx.newCDPSession(p);await p.goto(url);await p.locator('#settings').tap();await p.locator('#card-size').selectOption('large');await p.locator('#modal-close').tap();await p.locator('[data-mode=classic]').tap();const before=await p.evaluate(()=>localStorage.getItem('guandan-game'));
+  const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),p=await ctx.newPage();const cdp=await ctx.newCDPSession(p);await p.goto(url);await p.locator('#settings').tap();await p.locator('#settings-jump-display').tap();await p.locator('#card-size').selectOption('large');await p.locator('#modal-close').tap();await p.locator('[data-mode=classic]').tap();const before=await p.evaluate(()=>localStorage.getItem('guandan-game'));
   await p.setViewportSize({width,height});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   await p.screenshot({path:path.join(OUT,name+'-top.png')});const scrollBefore=await p.evaluate(()=>document.scrollingElement.scrollTop),tableHeight=await p.locator('.table').evaluate(e=>e.getBoundingClientRect().height);
   await swipe(cdp,width,height,true);await p.waitForTimeout(320);await swipe(cdp,width,height,true);await p.waitForTimeout(300);
