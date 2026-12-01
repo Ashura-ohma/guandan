@@ -722,3 +722,13 @@ test('R106 advanced rule laboratory covers low-A straight, principal triple, six
  assert.equal(none.passSuccess,true);assert.equal(h.sandbox.gradeSchool(none,new Set(),true).kind,'success');
  for(let mask=1;mask<2**none.hand.length;mask++)assert.equal(h.sandbox.gradeSchool(none,new Set(none.hand.flatMap((_,i)=>mask&(1<<i)?[i]:[])),false).kind,'rule');
 });
+
+test('R107 learning evidence distinguishes submitted legality, goal fit, hints and independent success',()=>{
+ const h=harness();h.click('quick-guide');h.click('school-lesson-0');h.click('school-submit');
+ h.click('school-card-3');h.click('school-card-4');h.click('school-submit');h.click('school-hint');h.click('school-hint');
+ for(const i of [3,4,1,2])h.click('school-card-'+i);h.click('school-submit');
+ const raw=JSON.parse(h.storage.get('guandan-school-evidence-v1'));assert.deepEqual(raw.economy,{submits:3,rule:1,goal:1,solo:0,helped:1,hints:1});
+ const restored=harness(h.storage);restored.click('quick-guide');restored.click('school-evidence');assert.match(restored.node('modal-content').innerHTML,/规则或操作提醒 1/);
+ assert.equal(h.storage.get('guandan-game'),undefined);
+ assert.deepEqual(JSON.parse(JSON.stringify(h.sandbox.normalizeSchoolEvidence({economy:{submits:1,rule:99,goal:0,solo:0,helped:0,hints:0},unknown:raw.economy}))),{});
+});

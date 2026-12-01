@@ -250,3 +250,6 @@ Actual ordered integrated source: ℹ tests 231; ℹ pass 231; ℹ fail 0. Indep
 
 ## R106 — four additional rules-lab classes; 10000 deterministic indices and 460000 subset checks in combined assessment (candidate)
 Actual ordered integrated source: ℹ tests 232; ℹ pass 232; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R107 — store objective learning evidence, separate kinds of error and help (candidate)
+Actual ordered integrated source: ℹ tests 233; ℹ pass 233; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

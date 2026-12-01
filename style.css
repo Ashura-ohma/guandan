@@ -1024,3 +1024,10 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 .school .school-commands{flex-wrap:wrap}
 .school-declaration{width:100%;flex:0 0 100%;min-height:44px;max-width:100%;background:#163327;color:#fae7bc;border:1px solid #d0b57487;border-radius:8px;padding:7px 10px}
 .school-declaration[hidden]{display:none}
+
+/* R107: readable plain factual learning evidence; no mastery score. */
+.school-evidence-list{display:grid;gap:9px}
+.school-evidence-list article{border:1px solid #d2b87a55;padding:10px;border-radius:10px;background:#102e24}
+.school-evidence-list h3{margin:0;color:#ffe0a6}
+.school-evidence-list article p{margin:6px 0;font-size:13px}
+@media(orientation:landscape){dialog:has(.school-evidence){width:min(94vw,840px);max-width:94vw}.school-evidence-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
