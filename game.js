@@ -7,7 +7,7 @@ const failedStorageWrites=new Set(), storageWriteNotice='本机存储不可用�
 let aiEpoch=0;
 let settings=normalizeSettings(read('settings',{})), stats=normalizeStats(read('stats',{})), match=normalizeMatch(read('match',{})), state=null,mode='classic',selected=new Set(),timer=null,resultTimer=null,resultEpoch=0,toastTimer=null,hintIndex=0,auto=false,paused=false,roundSaved=false,reviewIndex=0,landscapeLocked=false,selectionMove=null,selectionHistory=[],pickerOpen=false,legalCache=null,nativePaused=false,pageAway=false;
 const audio=createGameAudio(settings);
-let announcedAudioRound=null;
+let announcedAudioRound=null,audioGestureEpoch=0;
 const localMusic=typeof createLocalMusic==='function'?createLocalMusic():{hasTrack:()=>false,sync(){},select:()=>false,clear(){},trackName:()=>''};
 const customMusicAvailable=window.location?.hostname!=='appassets.androidplatform.net';
 function syncAudio(){const audible=!paused&&!document.hidden&&!$('#game').hidden;audio.configure({...settings,musicEnabled:settings.musicEnabled&&!localMusic.hasTrack()});audio.setActive(audible);localMusic.sync({musicEnabled:settings.musicEnabled,musicVolume:settings.musicVolume,isActive:audible});$('#music').textContent=settings.musicEnabled?'♫ 开':'♫ 关';$('#music').setAttribute('aria-label',settings.musicEnabled?'关闭背景音乐':'开启背景音乐')}
@@ -44,10 +44,11 @@ function actionFeedback(action){
 function sound(kind='select',detail){return audio.playEffect(kind,detail)}
 // Resume during the initial click is asynchronous on some WebViews. Never
 // block dealing on sound, nor replay a cue after its table has changed.
-function cueAfterGesture(kind,ready){
- if(sound(kind)||!settings.effectsEnabled)return;
+function cueAfterGesture(kind,ready,detail){
+ const epoch=++audioGestureEpoch;
+ if(sound(kind,detail)||!settings.effectsEnabled)return;
  const target=state,turn=state?.moveNumber,started=Date.now();
- ready.then(ok=>{if(ok&&state===target&&state?.moveNumber===turn&&Date.now()-started<450&&!paused&&!document.hidden&&!$('#game').hidden)sound(kind)}).catch(()=>{});
+ ready.then(ok=>{if(ok&&epoch===audioGestureEpoch&&state===target&&state?.moveNumber===turn&&Date.now()-started<450&&!paused&&!document.hidden&&!$('#game').hidden)sound(kind,detail)}).catch(()=>{});
 }
 function syncMusicScene(){
  // Only visible counts and public game phase; no use of opponents' ranks.
@@ -274,9 +275,9 @@ function installHandStroke(hand){
   // A fast release may arrive before the last move. Never commit outside the row.
   const end=endpoint(g,e.clientX,e.clientY);preview(g,end);
   if(end>=0&&!blocked()){
-   userGesture();rememberSelection();selectionMove=null;
+   const ready=userGesture();rememberSelection();selectionMove=null;
    for(const node of g.preview){const id=node.dataset.card;if(g.add)selected.add(id);else selected.delete(id)}
-   syncSelectedButtons();selectionLabel();sound('select');
+   syncSelectedButtons();selectionLabel();cueAfterGesture('select',ready,{selected:g.add,count:g.preview.length});
   }
   abortRange();
  });
@@ -318,7 +319,7 @@ function installCardNavigation(container){
 installCardNavigation($('#hand'));
 installCardNavigation($('#modal-content'));
 
-function cardSelection(id){if(!state||state.result||auto||paused||document.hidden||$('#game').hidden||tributePending(state))return;userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();const assessment=selectionLabel();if(pickerOpen)pickerStatus(assessment);sound('select')}
+function cardSelection(id){if(!state||state.result||auto||paused||document.hidden||$('#game').hidden||tributePending(state))return;const ready=userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();const assessment=selectionLabel();if(pickerOpen)pickerStatus(assessment);cueAfterGesture('select',ready,{selected:selected.has(id)})}
 let handRenderState=null,handRenderKey='';
 function renderHand(){
  document.body?.classList.toggle('large-cards',settings.cardSize==='large');
@@ -503,7 +504,7 @@ $('#expand-hand').onclick=showPicker;
 function move(ids,declaration=null){try{const actor=state.turn;const advice=actor===0&&!auto&&settings.coachEnabled?coachAdvice(state,actor):null;play(state,state.turn,ids,declaration);sound(isPowerMove(state.lastAction?.combo)?state.lastAction.combo.type:'play',{seat:actor,count:state.lastAction?.cards?.length,combo:state.lastAction?.combo?.type});if(actor===0){selected.clear();clearSelectionHistory()}else{selectionMove=null;legalCache=null}hintIndex=0;render();actionFeedback(state.lastAction);persist();afterMove();if(advice)showCoachFeedback(coachFeedback(advice,state.lastAction))}catch(e){sound('error');toast(e.message||'这手牌暂时不能出')}}
 function passTurn(){try{const seat=state.turn;const advice=seat===0&&!auto&&settings.coachEnabled?coachAdvice(state,seat):null;pass(state,seat);sound('pass',{seat});if(state.lastAction?.trickClosed&&state.lastAction.partnerLead)sound('lead',{seat:state.turn});if(seat===0){selected.clear();clearSelectionHistory()}else{selectionMove=null;legalCache=null}hintIndex=0;render();actionFeedback(state.lastAction);if(state.lastAction?.trickClosed)$('#table-status').textContent=(state.lastAction.partnerLead?'接风领出':'本轮结束')+' · '+$('#table-status').textContent;persist();afterMove();if(advice)showCoachFeedback(coachFeedback(advice,state.lastAction))}catch(e){toast(e.message)}}
 function queueResult(){cancelResult();if(!state?.result||paused||document.hidden||$('#game').hidden||$('#modal').open)return;const completed=state,epoch=resultEpoch;resultTimer=setTimeout(()=>{if(epoch!==resultEpoch)return;resultTimer=null;if(state===completed&&!paused&&!document.hidden&&!$('#game').hidden&&!$('#modal').open)showResult()},600)}
-function afterMove(){if(state.result){cancelAI();settleRound();queueResult()}else schedule()}
+function afterMove(){if(state.result){cancelAI();settleRound();queueResult()}else{if(state.turn===0&&!auto&&state.lastAction?.seat!==0&&!state.lastAction?.partnerLead)sound('yourTurn');schedule()}}
 function schedule(){cancelAI();if(paused||document.hidden||$('#modal').open||$('#game').hidden||!state||state.result)return;if(state.turn===0&&!auto)return;
  const epoch=aiEpoch,expectedState=state,expectedTurn=state.turn,expectedMove=state.moveNumber;
  timer=setTimeout(()=>{if(epoch!==aiEpoch)return;timer=null;
@@ -1014,5 +1015,5 @@ function showCardCount(){const counts=publicCardCount(state,0);modal(`<div class
 function showHandPlan(){const plan=suggestHandPlan(state.hands[0],state.level);modal(`<div class="modal-eyebrow">HAND PLAN</div><h2>手牌拆解 · ${plan.exact?'最少':'约'} ${plan.estimatedPlays} 手</h2><p>${plan.exact?'十张以内已完整计算最少合法组数。':'手牌较多时生成一种快速合法拆法。'}未预测跟牌或对手动作，不代表实际几手出完，也不是最佳出牌顺序。</p><div class="history-list">${plan.groups.map((g,i)=>`<div class="plan-row"><div class="plan-caption"><b>${i+1}. ${comboLabel(g.combo)}</b><span>${g.cards.length} 张</span></div>${infoCardStrip(g.cards)}</div>`).join('')||'手牌已经出完。'}</div><button class="secondary wide" id="plan-back">返回出牌记录</button>`);$('#plan-back').onclick=()=>$('#history').onclick()}
 $('#history-top').onclick=()=>$('#history').onclick();
 $('#orientation').onclick=async()=>{landscapeLocked=!landscapeLocked;$('#orientation').textContent=landscapeLocked?'自动旋转':'横屏';if(window.location?.hostname==='appassets.androidplatform.net'){window.location.href='https://appassets.androidplatform.net/ui/'+(landscapeLocked?'landscape':'auto');return}try{if(landscapeLocked){await document.documentElement.requestFullscreen?.();if(window.screen?.orientation?.lock)await window.screen.orientation.lock('landscape');else toast('请将手机横放；此浏览器不支持锁定方向')}else{window.screen?.orientation?.unlock?.();if(document.fullscreenElement)await document.exitFullscreen?.()}}catch{toast('请开启手机自动旋转后横放，牌桌会自动适配')}};
-function syncLifecycle(){paused=nativePaused||pageAway||document.hidden;if(paused){abortRange(true);cancelAI();cancelResult();if(state)persist();syncAudio()}else{syncAudio();if(state?.result)queueResult();else schedule()}}
+function syncLifecycle(){paused=nativePaused||pageAway||document.hidden;if(paused){++audioGestureEpoch;abortRange(true);cancelAI();cancelResult();if(state)persist();syncAudio()}else{syncAudio();if(state?.result)queueResult();else schedule()}}
 document.addEventListener('visibilitychange',syncLifecycle);window.addEventListener('guandan-pause',()=>{nativePaused=true;syncLifecycle()});window.addEventListener('guandan-resume',()=>{nativePaused=false;syncLifecycle()});window.addEventListener('pagehide',()=>{pageAway=true;syncLifecycle()});window.addEventListener('pageshow',()=>{pageAway=false;syncLifecycle()});window.addEventListener('resize',()=>{if(state&&!$('#game').hidden){renderHand();selectionLabel()}});restoreCheckpoint();applyVenue();applyContrast();statsUI();syncAudio();

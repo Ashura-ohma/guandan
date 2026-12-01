@@ -127,3 +127,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R66 — add dedicated settlement music ownership（候选）
 音乐-only结算过渡、新开局不重播旧结果。 集成：ℹ tests 201；ℹ pass 201；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R67 — synchronize touch selection and turn feedback（候选）
+选/取消/批量划选与轮到你实际反馈，批量源≤6，不延迟出牌。 集成：ℹ tests 202；ℹ pass 202；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

@@ -679,3 +679,15 @@ test('music-only users hear a distinct cadence while effect-only users retain no
  assert.equal(fx.audio.finishRound(false),true);assert.equal(fx.timers.size,0);
  await fx.audio.destroy();
 });
+
+
+test('selection direction and a range gesture are distinct, bounded; turn handoff is its own short motif',async()=>{
+ const f=fixture({effectsEnabled:true});await f.audio.unlock();
+ function record(name,details){const before=f.context.sources.length,t=f.context.currentTime;assert.ok(f.audio.playEffect(name,details));const a=f.context.sources.slice(before).map(n=>[n.frequency.events[0]?.value||0,Math.round((n.startTime-t)*1000)]);f.context.advance(.4);return a}
+ const pick=record('select',{selected:true,count:1}),drop=record('select',{selected:false,count:1}),sweep=record('select',{selected:true,count:27});
+ assert.ok(pick[0][0]>drop[0][0]);
+ assert.equal(sweep.length,6);
+ assert.ok(sweep.some(v=>v[1]>30));assert.ok(sweep.length<27);
+ assert.notDeepEqual(record('yourTurn'),record('hint'));
+ await f.audio.destroy();
+});

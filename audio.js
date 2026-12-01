@@ -71,7 +71,7 @@ const SCENE_MIX = Object.freeze({
 });
 const LAYERS = ['lead','low','pulse','harmony'];
 const SEAT_PAN = [0,-0.24,0,0.24];
-const CUE_PRIORITY = {select:2,pass:2,play:3,deal:3,pairExchange:3,hint:3,lead:4,error:4,bomb:5,straightFlush:5,jokerBomb:6,win:6,lose:6};
+const CUE_PRIORITY = {select:2,pass:2,play:3,deal:3,pairExchange:3,hint:3,yourTurn:4,lead:4,error:4,bomb:5,straightFlush:5,jokerBomb:6,win:6,lose:6};
 // A tiny original acoustic-model sample bank. The tones are synthesized, not
 // recorded. Fixed sample rate makes the upper bound independent of device rate:
 // 24 notes × .96 s × 24 kHz × float32 = 2.11 MiB of PCM cache.
@@ -565,7 +565,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     const now = context.currentTime, previous = effectTimes.get(name);
     // Bound noisy repeated pointer events and duplicate result notifications.
     const cooldown = name === 'win' || name === 'lose' ? 0.8 :
-      name === 'lead' ? 0.16 : name === 'hint' ? 0.12 : 0.035;
+      name === 'lead' || name==='yourTurn' ? 0.16 : name === 'hint' ? 0.12 : 0.035;
     if (previous !== undefined && now - previous < cooldown) return false;
     effectTimes.set(name, now);
     const when = now + 0.008;
@@ -580,7 +580,11 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     try {
       if (name === 'select') {
         // A short wooden index click: no sparkling tail during rapid selection.
-        wood('effects', when, 1270*tune, 0.14);
+                const selecting=details?.selected!==false;
+        wood('effects', when, (selecting?1270:930)*tune, selecting?.14:.105);
+        // One sweep is one cue, not a pile of concurrent individual clicks.
+        if(count>1){wood('effects',when+.031,(selecting?1450:810)*tune,.076);
+          if(count>3)wood('effects',when+.058,(selecting?1590:710)*tune,.052);}
       } else if (name === 'deal') {
         // Four riffles moving around the four seats; the last card settles.
         [0,0.062,0.121,0.177].forEach((dt, i) => {
@@ -607,6 +611,10 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
         wood('effects',when,690*tune,.067);
         string('effects',74,when+.036,.24,.096);
         string('effects',78,when+.095,.19,.069);
+      } else if (name === 'yourTurn') {
+        wood('effects',when,630,.075);
+        bell('effects',71,when+.04,.062,.19);
+        bell('effects',76,when+.11,.047,.16);
       } else if (name === 'hint') {
         bell('effects',74,when,.095,.19);
         bell('effects',78,when+.073,.064,.22);
