@@ -163,3 +163,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R79 — Complete-round cross-module acceptance gate (candidate)
 真实Chromium 4×CPU两局完整真人混合触控/键盘（104步22次人工操作）及托管（80步），正常650ms AI计时，不加速虚拟时间，逐手实际引擎复演、108张守恒、暂停/旋转/恢复/重载、真实公开回放无隐藏牌、只结算一次、零pageerror。隔离整合预验收全部通过；该门加入正式CI，允许完整套件20min而非降低测试。相同设备顺序4×CPU A/B八样本触牌p50 112→113ms，提示139→137、发牌367→334；p95提示285→179、恢复448→312，展开尾部184→301值得继续关注，统计样本小，非实体手机性能。Root最终源208 Node通过，实际完整复测104+80动作、22明确真人操作、0异常，两局精确结算及牌组守恒均通过；冷启动400/368ms、发牌400/275ms、展开195/254ms，非手机实测。
+
+## R80 — Heritage release candidate: require real emulator evidence (pending CI)
+真实 readiness run46671152149 证据ZIP SHA26a4692cbf25866e84f9f84487d177730a4dba5fb7b155b37ce21afe804a9f0d：系统首次HOME解析为com.android.sdksetup/.DefaultActivity，随后却切换实际Quickstep，旧门一直等错误初始应用；改每轮实时解析正常化完整组件，拒绝setup/resolver/SystemUI，HOME变化重置6连续健康探测，严格实际前台和恢复组件及PM匹配，保留真实fixture与7项回归。最终CI强制实际PASS及独立APK pin、完整顺序检查、六张实机模拟器PNG哈希与真实纵横尺寸、恢复实体牌身份计数、无应用ANR；NOT_RUN不能算绿色发布。物理手机未测。5.0签名构建及下载复核通过后才交付。

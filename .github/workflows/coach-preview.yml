@@ -31,6 +31,7 @@ jobs:
           python3 android/test-emulator-ready.py
           python3 android/test-native-resume.py
           python3 android/test-cold-lifecycle.py
+          python3 android/test-native-evidence.py
           python3 qa/test-browser-ci.py
       - name: Verify Android SDK components
         run: |
@@ -165,6 +166,10 @@ jobs:
         env:
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
         run: bash android/run-emulator-ci.sh android/build/heritage-preview/neon-guandan-heritage-preview-5.0.0.apk android-emulator-evidence io.neonguandan.heritagepreview "$EXPECTED_APK_SHA"
+      - name: Require actual emulator gameplay and exact release evidence
+        env:
+          EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
+        run: python3 android/verify-native-evidence.py android-emulator-evidence --package io.neonguandan.heritagepreview --apk-sha256 "$EXPECTED_APK_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
