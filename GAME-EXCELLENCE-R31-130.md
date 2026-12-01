@@ -187,3 +187,6 @@ Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Indep
 
 ## R85 — chapter-aware learning catalog with accessible route links (candidate)
 Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R86 — visible 15-rank public count and legal plan workspace (candidate)
+Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

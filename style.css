@@ -891,3 +891,40 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
  .school-curriculum #school-recommended{min-height:44px;margin:4px 0;padding:5px;font-size:14px}
  .school-curriculum .school-routes,.school-curriculum .school-chapter-nav{margin:5px 0;gap:6px}
 }
+
+/* R86 — Card account: all 15 public ranks at once; hand plan: scroll the
+   actual groups, never strand the return action. Both keep truthful caveats. */
+#modal:not(.picker-modal):has(#card-count-back),#modal:not(.picker-modal):has(#plan-back){max-width:700px}
+#modal:not(.picker-modal):has(#plan-back){overflow:hidden}
+#modal-content:has(#plan-back){display:flex;flex-direction:column;gap:7px;max-height:calc(92dvh - 57px)}
+#modal-content:has(#plan-back)>.history-list{min-height:0;max-height:none;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding-bottom:4px}
+#modal-content:has(#plan-back)>#plan-back{flex:none;min-height:44px;margin:0;padding:9px}
+#modal-content:has(#plan-back)>p{margin:2px 0 5px;line-height:1.55}
+#modal-content:has(#card-count-back)>#card-count-back{min-height:44px;margin:9px 0 0;padding:9px}
+@media(orientation:portrait) and (max-height:600px){
+ #modal:not(.picker-modal):has(#card-count-back),#modal:not(.picker-modal):has(#plan-back){width:calc(100% - 20px);padding:13px 12px}
+ #modal-content:has(#card-count-back)>h2,#modal-content:has(#plan-back)>h2{font-size:19px;line-height:1.23;margin:5px 35px 5px 0}
+ #modal-content:has(#card-count-back)>p,#modal-content:has(#plan-back)>p{font-size:11px;line-height:1.4;margin:5px 0}
+ #modal-content:has(#card-count-back) .card-count-grid{gap:4px;margin:6px 0}
+ #modal-content:has(#card-count-back) .count-tile{padding:4px 5px;border-radius:6px}
+ #modal-content:has(#card-count-back) .count-title{margin-bottom:3px}
+ #modal-content:has(#card-count-back) .count-title b{font-size:14px}
+ #modal-content:has(#card-count-back) .count-title span{font-size:10px}
+ #modal-content:has(#card-count-back) .count-pips{gap:2px}
+ #modal-content:has(#card-count-back) .count-pips i{height:5px}
+ #modal-content:has(#card-count-back)>#card-count-back{margin-top:5px}
+ #modal-content:has(#plan-back){max-height:calc(92dvh - 28px);gap:5px}
+ #modal-content:has(#plan-back) .plan-row{padding:8px 3px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:650px){
+ #modal:not(.picker-modal):has(#card-count-back),#modal:not(.picker-modal):has(#plan-back){width:min(94vw,810px);max-width:94vw;padding:13px 20px}
+ #modal-content:has(#card-count-back)>h2,#modal-content:has(#plan-back)>h2{font-size:23px;line-height:1.2;margin:5px 40px 5px 0}
+ #modal-content:has(#card-count-back)>p,#modal-content:has(#plan-back)>p{font-size:12px;line-height:1.35;margin:5px 0}
+ #modal-content:has(#card-count-back) .card-count-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:7px 0}
+ #modal-content:has(#card-count-back) .count-tile{padding:5px 7px}
+ #modal-content:has(#card-count-back) .count-title{margin-bottom:4px}
+ #modal-content:has(#card-count-back)>#card-count-back{margin-top:5px}
+ #modal-content:has(#plan-back){max-height:calc(94dvh - 29px);gap:6px}
+ #modal-content:has(#plan-back)>.history-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px}
+ #modal-content:has(#plan-back) .plan-row{min-width:0;padding:8px;border:1px solid #c5b07555;border-radius:8px;background:#123226}
+}

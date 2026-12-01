@@ -137,6 +137,8 @@ jobs:
           node qa/checkpoint-history-smoke.cjs
           node qa/checkpoint-deck-smoke.cjs
           node qa/integrated-round-stress.cjs
+          node qa/info-contrast-r86.cjs
+          node qa/info-workspace-r86.cjs
           node qa/curriculum-nav-r85.cjs
           node qa/lobby-actionfit-r84.cjs
           node qa/replay-workspace-r83.cjs
