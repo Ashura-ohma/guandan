@@ -45,7 +45,7 @@ assert '++lifecycleGeneration' in resume and resume.index('web.resumeTimers()') 
 destroy = source.split('void onDestroy() {', 1)[1]
 assert '++lifecycleGeneration' in destroy, 'Destruction must invalidate outstanding pause callbacks'
 
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js'}
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'third_party/guandan-poker-platform.LICENSE'}
 for filename, variable in (('prepare-assets.py', 'files'), ('verify-package.py', 'asset_names')):
     tree = ast.parse((base / filename).read_text())
     value = next(node.value for node in tree.body if isinstance(node, ast.Assign)

@@ -67,3 +67,7 @@ WebView 使用被本地拦截的 HTTPS origin，并只读取六个固定 APK 内
 8. 另一应用正在播放音乐时启动本游戏；分别测试主动开启 / 关闭音乐、来电或通知打断、蓝牙切换及拔出耳机，记录厂商 / WebView 的实际音频焦点行为
 
 完整离线边界及音频验证限制见 [SECURITY.md](SECURITY.md)。
+
+## 独立教练体验包
+
+`build-coach-preview.sh` 通过 GitHub Actions 使用 SDK 35 和 JDK 21 生成独立安装包，包名 `io.neonguandan.coach`，可与旧版 `io.neonguandan.game` 并存，不共享旧存档。体验包使用独立临时证书（不会上传密钥），不能视作原版覆盖升级；重新构建的体验包也不保证能覆盖旧体验包。正式覆盖升级仍需原签名密钥。CI 产物包含 APK、SHA-256 和签名/manifest 验证结果，无网络权限。未进行真机安装测试。

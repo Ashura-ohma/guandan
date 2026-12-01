@@ -12,10 +12,10 @@ import sys
 base = Path(__file__).resolve().parent
 root = base.parent
 apk = Path(sys.argv[1]) if len(sys.argv) > 1 else base / 'build/guandan-1.2.0.apk'
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js'}
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'third_party/guandan-poker-platform.LICENSE'}
 checksums = json.loads((base / 'build/asset-checksums.json').read_text())
-assert set(checksums['source']) == asset_names, 'Source checksum asset set must match the exact six-file allowlist'
-assert set(checksums['bundled']) == asset_names, 'Bundled checksum asset set must match the exact six-file allowlist'
+assert set(checksums['source']) == asset_names, 'Source checksum asset set must match the exact six runtime files plus third-party license notice'
+assert set(checksums['bundled']) == asset_names, 'Bundled checksum asset set must match the exact six runtime files plus third-party license notice'
 with ZipFile(apk) as z:
     assert z.testzip() is None, 'ZIP integrity failed'
     assets = {name for name in z.namelist() if name.startswith('assets/')}
@@ -51,7 +51,7 @@ signature = subprocess.check_output(signer_command + ['verify', '--print-certs',
 certificate_hashes = re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$', signature, re.MULTILINE)
 expected_signer = (base / 'signer-certificate.sha256').read_text().strip()
 assert certificate_hashes == [expected_signer], 'APK must use the original 1.0.0 signing certificate'
-print('PASS: six exact offline assets (including generated audio and hand layout), current source checksums, no credentials, no Android permissions, release manifest, FULL_SENSOR, valid ZIP')
+print('PASS: six exact offline runtime assets plus license notice, current source checksums, no credentials, no Android permissions, release manifest, FULL_SENSOR, valid ZIP')
 print('PASS: APK signature matches the original 1.0.0 certificate')
 print('APK SHA-256:', hashlib.sha256(apk.read_bytes()).hexdigest())
 print('APK bytes:', apk.stat().st_size)
