@@ -383,3 +383,57 @@ test('live public counts drive opening, table, endgame and result music and rese
  ending.sandbox.startGame('quick');assert.equal(ending.audioState.scenes.at(-1),'opening');
  ending.click('home');assert.equal(ending.audioState.active,false);
 });
+
+test('finished real rounds archive only public cards and replay every action with genuine remaining counts and verdicts',()=>{
+ const h=harness();
+ for(const seed of ['replay-1','replay-2','replay-3']){
+  const s=engine.createGame({seed,level:7}),oracle=[];let count=0;
+  while(!s.result&&count++<500){
+   const m=engine.chooseMove(s,s.turn);if(m)engine.play(s,s.turn,m.ids,m.combo);else engine.pass(s,s.turn);
+   oracle.push({remaining:s.hands.map(a=>a.length),turn:s.turn,trick:s.trick?.seat??null});
+  }
+  const archive=h.sandbox.publicReplay(s),before=JSON.stringify(s);
+  assert.ok(archive);assert.equal(JSON.stringify(s),before);
+  const publicIds=new Set(s.history.filter(a=>a.type==='play').flatMap(a=>a.cards.map(c=>c.id)));
+  assert.deepEqual(new Set(archive.actions.flatMap(a=>a.cards||[]).map(c=>c.id)),publicIds);
+  for(const c of s.hands.flat())assert.ok(!JSON.stringify(archive).includes('"'+c.id+'"'),'unplayed cards must not be saved in replay');
+  const model=h.sandbox.replayModel(archive);assert.equal(model.frames.length,oracle.length+1);
+  for(let i=0;i<oracle.length;i++){
+   const f=model.frames[i+1];assert.deepEqual(JSON.parse(JSON.stringify(f.remaining)),oracle[i].remaining);assert.equal(f.turn,oracle[i].turn);assert.equal(f.trick?.seat??null,oracle[i].trick);assert.ok(f.explanation);
+  }
+  assert.equal(model.result.winnerTeam,s.result.winnerTeam);
+  assert.equal(h.sandbox.replayModel({...archive,actions:archive.actions.slice(0,-1)}),null,'incomplete archive rejected');
+  const forged=JSON.parse(JSON.stringify(archive));const play=forged.actions.find(a=>a.type==='play');play.declaration.key=-9;assert.equal(h.sandbox.replayModel(forged),null,'forged declaration rejected');
+ }
+});
+test('replay journal is bounded, backward-compatible and does not touch a live game',()=>{
+ const h=harness();h.click('mode:classic');h.click('hint');h.click('play');const live=JSON.stringify(h.sandbox.inspect().state);
+ const replayed=engine.createGame({seed:'stored-replay'});while(!replayed.result){const m=engine.chooseMove(replayed,replayed.turn);m?engine.play(replayed,replayed.turn,m.ids,m.combo):engine.pass(replayed,replayed.turn)}
+ let j={records:[],milestones:[]};for(let i=0;i<5;i++)j=h.sandbox.journeyAfterRound(j,replayed,'classic');
+ assert.equal(j.records.filter(r=>r.replay).length,3);
+ vm.runInContext('stats.journey='+JSON.stringify(j),h.sandbox);
+ h.click('home');h.click('journey-button');h.click('journey-replay-0');
+ assert.match(h.node('modal-content').innerHTML,/关键回合复盘/);assert.match(h.node('modal-content').innerHTML,/仅公开牌况/);
+ h.click('replay-next');assert.equal(JSON.stringify(h.sandbox.inspect().state),live);
+ h.click('replay-back');assert.match(h.node('modal-content').innerHTML,/我的牌艺/);
+});
+
+test('public replay preserves the actual non-default wildcard declaration and shows its concrete meaning',()=>{
+ const h=harness();let fixture,chosen;
+ for(let i=0;i<40&&!fixture;i++){
+  const s=engine.createGame({seed:'ambiguous-replay-'+i,level:2}),moves=engine.getLegalMoves(s);
+  for(const m of moves){
+   const all=engine.classifyAll(m.cards,s.level);
+   if(all.length<2||m.combo.wildUsed<1)continue;
+   const natural=all[0];if(natural.type!==m.combo.type||natural.key!==m.combo.key||natural.pairRank!==m.combo.pairRank||natural.suit!==m.combo.suit){fixture=s;chosen=m;break}
+  }
+ }
+ assert.ok(fixture&&chosen);
+ engine.play(fixture,0,chosen.ids,chosen.combo);const declared=fixture.lastAction.combo;
+ while(!fixture.result){const m=engine.chooseMove(fixture);m?engine.play(fixture,fixture.turn,m.ids,m.combo):engine.pass(fixture,fixture.turn)}
+ const model=h.sandbox.replayModel(h.sandbox.publicReplay(fixture)),frame=model.frames[1];
+ assert.deepEqual(JSON.parse(JSON.stringify(frame.action.combo)),declared);
+ assert.match(frame.explanation,/百搭/);
+ const detail=h.sandbox.declarationDetail(declared);
+ assert.ok(frame.explanation.includes(detail),'same explicit R24 assignment explanation appears in public replay');
+});

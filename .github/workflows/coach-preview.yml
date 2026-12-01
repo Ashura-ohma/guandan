@@ -69,6 +69,7 @@ jobs:
           node qa/brand-lobby.cjs
           node qa/feel-grouped.cjs
           node qa/feel-declaration.cjs
+          node qa/replay-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

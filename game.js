@@ -427,6 +427,82 @@ function aChallengeResultText(r){
  return notes.join('；');
 }
 function showResult(){if(!state?.result)return;settleRound();const r=state.result,win=r.winnerTeam===0;sound(win?'win':'lose');modal(`<div class="modal-eyebrow">ROUND COMPLETE</div><div class="result-icon">${win?'✦':'♠'}</div><h2 class="result-title">${win?'默契制胜！':'再来，下一局！'}</h2><p style="text-align:center">${win?'你与阿曜赢下本局':'小岚与星野赢下本局'} · ${aChallengeProgressLabel(r)}</p><div class="result-ranks">${r.order.map((s,i)=>`<div><b>${r.tiedLast?.includes(s)?'双下': ['头游','二游','三游','末游'][i]}</b>${names[s]}</div>`).join('')}</div><p>${mode==='classic'?`${r.matchWon?'打过 A，本场升级赛完成！下一场从 2 开始。':'下一局打 '+rank(r.nextLevel)+'。'}${aChallengeResultText(r)?aChallengeResultText(r)+'。':''}${settings.tributeEnabled?'已开启局间贡还。':'默认休闲模式不进贡、不还贡。'}`:'换副牌，再试试新的配合。'}</p>${journeyResultBlock(state,mode)}<button class="play-button wide" id="next-round">再来一局 ↗</button><button class="secondary wide" id="back-lobby">返回大厅</button>`);$('#result-journal').onclick=()=>$('#history').onclick();$('#result-journey').onclick=()=>showJourney(true);$('#next-round').onclick=()=>{closeModal();start(mode)};$('#back-lobby').onclick=()=>{closeModal();state=null;persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()}}
+// Public replay reconstruction: original played cards + rankless anonymous placeholders.
+// No original unplayed hand is serialized or used; the real engine validates every action.
+function publicReplay(s){
+ if(!s?.result||!Array.isArray(s.history)||!s.history.length||!s.history.every(validHistory))return null;
+ const actions=s.history.map(a=>a.type==='pass'?{type:'pass',seat:a.seat}:{
+  type:'play',seat:a.seat,cards:a.cards.map(({id,rank,suit})=>({id,rank,suit})),
+  declaration:{type:a.combo.type,key:a.combo.key,size:a.combo.size,...(a.combo.pairRank===undefined?{}:{pairRank:a.combo.pairRank}),...(a.combo.suit===undefined?{}:{suit:a.combo.suit})}
+ });
+ const raw={version:1,level:s.level,actions},model=replayModel(raw);
+ if(!model||model.result.order.some((seat,i)=>s.result.order[i]!==seat)||model.frames.at(-1).remaining.some((n,i)=>n!==s.hands[i].length))return null;
+ return model.replay;
+}
+function replayModel(raw){
+ if(raw?.version!==1||!levelValue(raw.level)||!Array.isArray(raw.actions)||raw.actions.length<1||raw.actions.length>500)return null;
+ try{
+  const publicHands=[[],[],[],[]],seen=new Set(),faceCounts=new Map(),actions=[];
+  for(const a of raw.actions){
+   if(!seatValue(a?.seat))return null;
+   if(a.type==='pass'){actions.push({type:'pass',seat:a.seat});continue}
+   if(a.type!=='play'||!storedCards(a.cards,1,10)||!objectRecord(a.declaration))return null;
+   const d=a.declaration;
+   if(typeof d.type!=='string'||!Number.isFinite(d.key)||d.size!==a.cards.length)return null;
+   const cards=a.cards.map(({id,rank,suit})=>({id,rank,suit}));
+   for(const c of cards){
+    const face=c.suit+':'+c.rank,count=(faceCounts.get(face)||0)+1;
+    if(seen.has(c.id)||count>2)return null;
+    seen.add(c.id);faceCounts.set(face,count);publicHands[a.seat].push(c);
+   }
+   actions.push({type:'play',seat:a.seat,cards,declaration:{type:d.type,key:d.key,size:d.size,...(d.pairRank===undefined?{}:{pairRank:d.pairRank}),...(d.suit===undefined?{}:{suit:d.suit})}});
+  }
+  if(publicHands.some(h=>h.length>27))return null;
+  const shadow={version:1,level:raw.level,teamLevels:[2,2],difficulty:'normal',turn:actions[0].seat,hands:publicHands.map((h,i)=>[...h,...Array.from({length:27-h.length},(_,j)=>({id:'?'+i+'-'+j}))]),trick:null,passes:0,finished:[],result:null,history:[],lastAction:null,lastTrick:null,moveNumber:0};
+  const frame=(previous=null,actor=null,explanation='四家各 27 张，仅回放已公开的操作。')=>({remaining:shadow.hands.map(h=>h.length),turn:shadow.turn,trick:shadow.trick,previous,action:actor,explanation,finished:[...shadow.finished]});
+  const frames=[frame()],highlights=[],highlightKeys=new Set();
+  for(let i=0;i<actions.length;i++){
+   const a=actions[i],previous=shadow.trick;
+   if(a.type==='play')play(shadow,a.seat,a.cards.map(c=>c.id),a.declaration);else pass(shadow,a.seat);
+   const played=shadow.lastAction,mark=(key,title)=>{if(!highlightKeys.has(key)){highlights.push({step:i+1,title});highlightKeys.add(key)}};
+   let explanation;
+   if(played.type==='play'){
+    const type=played.combo,target=previous?.combo;
+    if(!target)explanation='自由领出：'+publicComboLabel(type)+'，牌型合法。';
+    else if(type.bombTier>target.bombTier)explanation=publicComboLabel(type)+'的火力等级高于桌面的'+publicComboLabel(target)+'，可以压过。';
+    else if(type.bombTier>0)explanation='同等火力等级，按牌型比较点数，'+publicComboLabel(type)+'更大。';
+    else explanation='同牌型、同张数，'+publicComboLabel(type)+'的比较点数更大，可以压过。';
+    if(type.wildAssignments?.some(x=>x.rank!==raw.level||x.suit!=='H'))explanation+=' 本手声明：'+declarationDetail(type)+'。';
+    if(type.bomb&&a.seat===0)mark('power','你的火力');
+    if(played.finish){explanation+=' '+names[a.seat]+'出完手牌。';mark('finish','首次出完')}
+   }else{
+    explanation='不出是合法选择；记录不能证明这位牌手没有可跟的牌。';
+    if(played.trickClosed){explanation+=' 其余有效牌手均不出，'+names[shadow.turn]+(played.partnerLead?(shadow.turn===(previous.seat+2)%4?'获得接风牌权。':'按顺序接续领出。'):'重新领出。');if(played.partnerLead&&shadow.turn===(previous.seat+2)%4)mark('lead','接风')}
+   }
+   if(shadow.result){explanation+=' 本局结算。';mark('final','本局结尾')}
+   frames.push(frame(previous,played,explanation));
+  }
+  if(!shadow.result)return null;
+  if(!highlights.length)highlights.push({step:1,title:'开局'});
+  return {replay:{version:1,level:raw.level,actions},frames,highlights,result:shadow.result};
+ }catch{return null}
+}
+function showPublicReplay(raw,back){
+ const model=replayModel(raw);if(!model){toast('这局没有可验证的完整回放');return}
+ const last=model.frames.length-1;
+ function renderReplayAt(requested){
+  const at=Math.min(last,Math.max(0,requested)),f=model.frames[at],a=f.action,prior=f.previous,after=f.trick;
+  const owner=names[a?.seat]||'开局',next=f.turn===null?'本局已结束':names[f.turn]+' 下一手';
+  const cards=a?.type==='play'?a.cards.map(c=>`<span class="replay-card ${['H','D'].includes(c.suit)||c.rank===16?'red':''}">${cardLabel(c)}</span>`).join(''):'';
+  modal(`<section class="public-replay"><div class="modal-eyebrow">星曜回放 · 仅公开牌况</div><h2>关键回合复盘</h2><div class="replay-header"><span>打 ${rank(raw.level)} · ${at}/${last} 步</span><b>${next}</b></div><div class="replay-highlights"><button class="text-button" id="replay-begin">开局</button>${model.highlights.map((h,i)=>`<button class="text-button" id="replay-highlight-${i}" aria-pressed="${at===h.step}">${h.title}</button>`).join('')}</div><div class="replay-table"><div class="replay-seats">${[2,1,3,0].map(seat=>`<div class="replay-seat ${a?.seat===seat?'acted':''}"><span>${names[seat]}</span><b>${f.remaining[seat]} 张</b>${f.finished.includes(seat)?'<small>已出完</small>':''}</div>`).join('')}</div><div class="replay-event"><small>${owner}${a?' · 本步':''}</small><strong>${a?.type==='pass'?'不出':a?.combo?publicComboLabel(a.combo):'未出牌'}</strong><div class="replay-cards">${cards}</div><div class="replay-trick">${prior?'上一步牌权：'+names[prior.seat]+' · '+publicComboLabel(prior.combo):'自由领出'}<br>${after?'当前最大：'+names[after.seat]+' · '+publicComboLabel(after.combo):'当前无跟牌目标'}</div></div></div><p class="replay-explanation" role="status">${f.explanation}</p><label class="replay-seek-label" for="replay-position">跳转至第 ${at} 步</label><input id="replay-position" class="replay-seek" type="range" min="0" max="${last}" value="${at}"><div class="replay-actions"><button class="secondary" id="replay-prev" ${at===0?'disabled':''}>‹ 上一步</button><button class="secondary" id="replay-back">返回记录</button><button class="play-button" id="replay-next" ${at===last?'disabled':''}>下一步 ›</button></div></section>`);
+  $('#replay-begin').onclick=()=>renderReplayAt(0);
+  model.highlights.forEach((h,i)=>$('#replay-highlight-'+i).onclick=()=>renderReplayAt(h.step));
+  $('#replay-prev').onclick=()=>renderReplayAt(at-1);$('#replay-next').onclick=()=>renderReplayAt(at+1);
+  $('#replay-position').onchange=e=>renderReplayAt(Number(e.target.value));$('#replay-back').onclick=back;
+ }
+ renderReplayAt(model.highlights[0]?.step??0);
+}
+
 // Optional local milestones, no timers, streak, currencies or rewards.
 // Table events include autoplay; they measure seat outcomes, not personal skill.
 function journeyDefinitions(){return [
@@ -438,7 +514,11 @@ function normalizeJourney(raw){
  const keys=journeyDefinitions().map(d=>d.key);
  const milestones=keys.filter(k=>Array.isArray(raw?.milestones)&&raw.milestones.includes(k));
  const records=(Array.isArray(raw?.records)?raw.records:[]).slice(0,12).filter(r=>objectRecord(r)&&['classic','quick','practice'].includes(r.mode)&&levelValue(r.level)&&['easy','normal','hard'].includes(r.difficulty)&&[0,1].includes(r.winner)&&integerIn(r.place,1,4)&&typeof r.tied==='boolean'&&integerIn(r.plays,0,108)&&integerIn(r.passes,0,500)&&integerIn(r.bombs,0,r.plays));
- return {milestones,records:records.map(({mode,level,difficulty,winner,place,tied,plays,passes,bombs})=>({mode,level,difficulty,winner,place,tied,plays,passes,bombs}))};
+ return {milestones,records:records.map(({mode,level,difficulty,winner,place,tied,plays,passes,bombs,replay},i)=>{
+  const entry={mode,level,difficulty,winner,place,tied,plays,passes,bombs};
+  if(i<3&&replay?.level===level){const m=replayModel(replay);if(m&&m.result.winnerTeam===winner&&m.result.order[place-1]===0)entry.replay=m.replay}
+  return entry;
+ })};
 }
 function journeyRound(s,m){
  const own=(s.history||[]).filter(a=>a.seat===0),plays=own.filter(a=>a.type==='play');
@@ -448,6 +528,7 @@ function journeyRound(s,m){
 function journeyAfterRound(raw,s,m){
  const journey=normalizeJourney(raw);if(!s?.result)return journey;
  const entry=journeyRound(s,m),earned=new Set(journey.milestones);
+ const archive=publicReplay(s);if(archive)entry.replay=archive;
  if(m!=='practice'){
   if(entry.place===1)earned.add('head');
   if(s.result.winnerTeam===0&&s.result.order.slice(0,2).every(seat=>seat===0||seat===2))earned.add('double');
@@ -463,7 +544,8 @@ function journeyResultBlock(s,m){
 function showJourney(fromResult=false){
  const journey=normalizeJourney(stats.journey),defs=journeyDefinitions(),goal=journeyGoal();
  const modeLabel={classic:'经典',quick:'快速',practice:'明牌练习'},difficultyLabel={easy:'轻松',normal:'标准',hard:'挑战'};
- modal(`<section class="journey"><div class="modal-eyebrow">星曜 · 个人牌艺档案</div><h2>我的牌艺</h2><p>记录一起打过的牌，不为分数而打。这里没有每日任务，也没有限时奖励。</p><div class="journey-totals"><div><strong>${stats.rounds}</strong><small>累计对局</small></div><div><strong>${stats.wins}</strong><small>我方胜场</small></div><div><strong>${schoolStars().length}/${schoolLessons.length}</strong><small>已练课程</small></div></div><h3>三项自选挑战</h3><p class="journey-note">目标可随时选择或取消，不会改变牌局。成就来自实际牌座结果，含托管；明牌练习只留记录，不授实战成就。</p><div class="journey-goals">${defs.map(d=>{const earned=journey.milestones.includes(d.key);return `<article class="journey-goal ${earned?'earned':''}"><span class="journey-mark" aria-hidden="true">${earned?'✓':'◇'}</span><div><h4>${d.title} <small>${earned?'已达成':'尚未达成'}</small></h4><p>${d.detail}</p></div><button class="secondary" id="journey-goal-${d.key}" aria-pressed="${goal===d.key}" ${goal===d.key?'disabled':''}>${goal===d.key?'当前目标':'设为目标'}</button></article>`}).join('')}</div>${goal?'<button class="text-button" id="journey-clear">取消自选目标</button>':''}<h3>最近对局 · 最多 12 局</h3><div class="journey-records">${journey.records.map(r=>`<article><strong>${modeLabel[r.mode]} · 打 ${rank(r.level)} · ${difficultyLabel[r.difficulty]}</strong><span class="${r.winner===0?'won':''}">${r.winner===0?'我方胜':'对方胜'} · ${r.tied?'双下':['头游','二游','三游','末游'][r.place-1]}</span><small>出牌 ${r.plays} · 不出 ${r.passes} · 火力 ${r.bombs}</small></article>`).join('')||'<p>暂无详细对局；旧版的累计对局仍保留。</p>'}</div><button class="play-button wide" id="journey-lessons">去实战小练</button>${fromResult?'<button class="secondary wide" id="journey-back">返回本局结算</button>':''}</section>`);
+ modal(`<section class="journey"><div class="modal-eyebrow">星曜 · 个人牌艺档案</div><h2>我的牌艺</h2><p>记录一起打过的牌，不为分数而打。这里没有每日任务，也没有限时奖励。</p><div class="journey-totals"><div><strong>${stats.rounds}</strong><small>累计对局</small></div><div><strong>${stats.wins}</strong><small>我方胜场</small></div><div><strong>${schoolStars().length}/${schoolLessons.length}</strong><small>已练课程</small></div></div><h3>三项自选挑战</h3><p class="journey-note">目标可随时选择或取消，不会改变牌局。成就来自实际牌座结果，含托管；明牌练习只留记录，不授实战成就。</p><div class="journey-goals">${defs.map(d=>{const earned=journey.milestones.includes(d.key);return `<article class="journey-goal ${earned?'earned':''}"><span class="journey-mark" aria-hidden="true">${earned?'✓':'◇'}</span><div><h4>${d.title} <small>${earned?'已达成':'尚未达成'}</small></h4><p>${d.detail}</p></div><button class="secondary" id="journey-goal-${d.key}" aria-pressed="${goal===d.key}" ${goal===d.key?'disabled':''}>${goal===d.key?'当前目标':'设为目标'}</button></article>`}).join('')}</div>${goal?'<button class="text-button" id="journey-clear">取消自选目标</button>':''}<h3>最近对局 · 最多 12 局</h3><div class="journey-records">${journey.records.map((r,i)=>`<article><strong>${modeLabel[r.mode]} · 打 ${rank(r.level)} · ${difficultyLabel[r.difficulty]}</strong><span class="${r.winner===0?'won':''}">${r.winner===0?'我方胜':'对方胜'} · ${r.tied?'双下':['头游','二游','三游','末游'][r.place-1]}</span><small>出牌 ${r.plays} · 不出 ${r.passes} · 火力 ${r.bombs}</small>${r.replay?`<button class="secondary journey-replay" id="journey-replay-${i}">关键回合复盘 ↗</button>`:''}</article>`).join('')||'<p>暂无详细对局；旧版的累计对局仍保留。</p>'}</div><button class="play-button wide" id="journey-lessons">去实战小练</button>${fromResult?'<button class="secondary wide" id="journey-back">返回本局结算</button>':''}</section>`);
+ journey.records.forEach((r,i)=>{if(r.replay)$('#journey-replay-'+i).onclick=()=>showPublicReplay(r.replay,()=>showJourney(fromResult))});
  defs.forEach(d=>$('#journey-goal-'+d.key).onclick=()=>{save('journey-goal-v1',d.key);showJourney(fromResult)});
  if(goal)$('#journey-clear').onclick=()=>{save('journey-goal-v1',null);showJourney(fromResult)};
  $('#journey-lessons').onclick=showSchool;
@@ -583,7 +665,7 @@ function showSettings(){modal(`<div class="modal-eyebrow">牌桌设置</div><h2>
 function renderTrick(){const round=getCurrentTrick(state);$('#played').innerHTML=`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`;for(let seat=0;seat<4;seat++){const el=$('#play-seat-'+seat),last=round.lastActions[seat],p=round.plays[seat],winning=state.trick?.seat===seat;el.classList.toggle('winning',winning);el.style.setProperty('--played-count',p?.cards.length||1);el.classList.toggle('waiting-turn',state.turn===seat&&!state.result);el.innerHTML=`<div class="play-owner">${seat===0?'你':seat===2?'搭档':names[seat]}${winning?'<span class="lead-mark">当前最大</span>':''}${last?.type==='pass'?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${publicComboLabel(p.combo)} · ${p.cards.length} 张</div>`:'<div class="empty-play">'+(state.finished.includes(seat)?'已出完':'等待出牌')+'</div>'}`}}
 function reviewTrick(index){const rounds=getTrickTimeline(state);if(!rounds.length){toast('还没有出牌记录');return}reviewIndex=Math.max(0,Math.min(index,rounds.length-1));const r=rounds[reviewIndex];modal(`<div class="modal-eyebrow">TRICK REPLAY · ${reviewIndex+1} / ${rounds.length}</div><h2>第 ${r.number} 轮回看</h2><div class="review-controls"><button class="secondary" id="review-prev" ${reviewIndex===0?'disabled':''}>上一轮</button><span>${r.closed||state.result&&reviewIndex===rounds.length-1?'已结束':'进行中'} · ${r.actions.length} 次操作</span><button class="secondary" id="review-next" ${reviewIndex===rounds.length-1?'disabled':''}>下一轮</button></div><div class="review-seats">${[2,1,3,0].map(seat=>{const p=r.plays[seat],a=r.lastActions[seat];return `<div class="review-seat ${r.winnerSeat===seat?'review-winner':''}"><strong>${names[seat]}</strong>${r.winnerSeat===seat?'<small>本轮最大</small>':''}<div>${p?p.cards.map(cardLabel).join(' '):'未出牌'}</div><em>${p?publicComboLabel(p.combo):''}${a?.type==='pass'?' · 不出':''}</em></div>`}).join('')}</div><h3>本轮完整顺序</h3><div class="history-list">${r.actions.map(e=>`<div class="history-entry">${formatHistory(e)}</div>`).join('')}</div>`);$('#review-prev').onclick=()=>reviewTrick(reviewIndex-1);$('#review-next').onclick=()=>reviewTrick(reviewIndex+1)}
 $('#previous-trick').onclick=()=>{const rounds=getTrickTimeline(state),i=rounds.length-1,target=rounds[i]?.closed||state.result?i:i-1;if(target<0)return toast('还没有结束的一轮，可打开牌局记录查看当前轮');reviewTrick(target)};
-$('#history').onclick=()=>{const rounds=getTrickTimeline(state);modal(`<div class="modal-eyebrow">TABLE JOURNAL</div><h2>整局出牌记录</h2>${state?.tribute?`<p>局间贡还：${tributeReport()}</p>`:''}<button class="secondary wide" id="card-count">查看公开记牌</button><button class="secondary wide" id="hand-plan">手牌拆解建议</button>${mode==='practice'?`<div class="practice-hands">${state.hands.map((hand,i)=>`<p><strong>${names[i]} · ${hand.length} 张</strong><br>${sortHand(hand,state.level).map(cardLabel).join(' ')}</p>`).join('')}</div>`:''}<div class="history-list">${rounds.length?rounds.map((r,i)=>`<button class="history-round" id="round-${i}"><b>第 ${r.number} 轮</b><span>${r.actions.length} 次操作 · ${r.closed||state.result&&i===rounds.length-1?'已结束':'进行中'}</span><small>${r.winnerSeat!==null?names[r.winnerSeat]+'领出最大牌':''}</small></button>`).reverse().join(''):'尚未出牌，先来一手吧。'}</div>`);rounds.forEach((r,i)=>$('#round-'+i).onclick=()=>reviewTrick(i));$('#card-count').onclick=showCardCount;$('#hand-plan').onclick=showHandPlan};
+$('#history').onclick=()=>{const rounds=getTrickTimeline(state),archive=state?.result?publicReplay(state):null;modal(`<div class="modal-eyebrow">TABLE JOURNAL</div><h2>整局出牌记录</h2>${archive?'<button class="play-button wide" id="replay-highlights">关键回合复盘 ↗</button>':''}${state?.tribute?`<p>局间贡还：${tributeReport()}</p>`:''}<button class="secondary wide" id="card-count">查看公开记牌</button><button class="secondary wide" id="hand-plan">手牌拆解建议</button>${mode==='practice'?`<div class="practice-hands">${state.hands.map((hand,i)=>`<p><strong>${names[i]} · ${hand.length} 张</strong><br>${sortHand(hand,state.level).map(cardLabel).join(' ')}</p>`).join('')}</div>`:''}<div class="history-list">${rounds.length?rounds.map((r,i)=>`<button class="history-round" id="round-${i}"><b>第 ${r.number} 轮</b><span>${r.actions.length} 次操作 · ${r.closed||state.result&&i===rounds.length-1?'已结束':'进行中'}</span><small>${r.winnerSeat!==null?names[r.winnerSeat]+'领出最大牌':''}</small></button>`).reverse().join(''):'尚未出牌，先来一手吧。'}</div>`);rounds.forEach((r,i)=>$('#round-'+i).onclick=()=>reviewTrick(i));if(archive)$('#replay-highlights').onclick=()=>showPublicReplay(archive,$('#history').onclick);$('#card-count').onclick=showCardCount;$('#hand-plan').onclick=showHandPlan};
 function formatHistory(e){return `${names[e.seat]||''} ${e.type==='pass'?'不出':e.cards?.map(cardLabel).join(' ')||'出牌'} ${e.combo?'· '+publicComboLabel(e.combo):''}${e.trickClosed?' · 本轮结束':''}`}
 function showCardCount(){const counts=publicCardCount(state,0);modal(`<div class="modal-eyebrow">PUBLIC CARD COUNT</div><h2>公开记牌 · 外面还有 ${counts.total} 张</h2><p>仅扣除你的手牌与已经公开打出的牌，统计搭档和对手合计的未见牌。无法确定牌在哪一家。</p><div class="card-count-grid">${Array.from({length:15},(_,i)=>i+2).map(r=>`<div class="card-count-item"><b>${rank(r)}</b><span>${counts.remaining[r]}</span></div>`).join('')}</div><p>未见红桃级牌：${counts.wildRemaining} 张（已经计入对应点数）</p><button class="secondary wide" id="card-count-back">返回出牌记录</button>`);$('#card-count-back').onclick=()=>$('#history').onclick()}
 function showHandPlan(){const plan=suggestHandPlan(state.hands[0],state.level);modal(`<div class="modal-eyebrow">HAND PLAN</div><h2>手牌拆解 · 约 ${plan.estimatedPlays} 手</h2><p>仅按你目前手牌生成一种合法拆法，未预测跟牌或对手动作，不是最佳出牌顺序。</p><div class="history-list">${plan.groups.map((g,i)=>`<div class="card-count-item"><b>${i+1}. ${comboLabel(g.combo)}</b><span>${g.cards.map(cardLabel).join(' ')}</span></div>`).join('')||'手牌已经出完。'}</div><button class="secondary wide" id="plan-back">返回出牌记录</button>`);$('#plan-back').onclick=()=>$('#history').onclick()}
