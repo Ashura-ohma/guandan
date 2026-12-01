@@ -66,7 +66,9 @@ fi
 ACTUAL="$(keytool -exportcert -alias club-preview -keystore "$KEY" -storepass:file "$PASSFILE" | sha256sum | cut -d' ' -f1)"
 [[ "$ACTUAL" == "$EXPECTED" && "$ACTUAL" != "$(cat signer-certificate.sha256)" ]] || { echo 'Unexpected preview signer; refusing to sign.' >&2; exit 1; }
 APK="$STAGE/neon-guandan-club-preview-2.0.0.apk"
-"$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias club-preview --ks-pass "file:$PASSFILE" --key-pass "file:$PASSFILE" --out "$APK" "$WORK/aligned.apk"
+# PKCS#12 uses the same store and key password. Only pass the password
+# source once: apksigner reads sequentially when the same file is specified twice.
+"$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias club-preview --ks-pass "file:$PASSFILE" --out "$APK" "$WORK/aligned.apk"
 "$TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$STAGE/signature.txt"
 "$TOOLS/zipalign" -c 4 "$APK"
 "$TOOLS/aapt" dump badging "$APK" > "$STAGE/badging.txt"
