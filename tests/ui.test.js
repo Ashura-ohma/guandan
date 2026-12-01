@@ -688,3 +688,7 @@ test('public card-count panel explains single resistance’s two known big joker
 test('coach bomb comparison preselects actual ordinary alternative and never plays it for the human',()=>{
  const s=replayCoachFixture('bomb'),a=engine.coachAdvice(s),data=new Map([['guandan-settings',JSON.stringify({coachEnabled:true})],['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');h.click('hint');assert.match(h.node('modal-content').innerHTML,/另一种：保留火力/);h.click('coach-alternative');assert.deepEqual([...h.sandbox.inspect().selected].sort(),a.alternative.move.ids.slice().sort());assert.equal(h.sandbox.inspect().state.moveNumber,32);assert.equal(h.node('play').disabled,false);h.click('play');assert.equal(h.sandbox.inspect().state.moveNumber,33);assert.match(h.node('modal-content').innerHTML,/保留火力的选择/);
 });
+
+test('optional equal-score AI variety setting is frozen per new deal and restores without changing existing hand',()=>{
+ const h=harness();h.click('mode:classic');const before=JSON.stringify(h.sandbox.inspect().state);h.click('game-settings');h.click('varied-ai-toggle');assert.equal(JSON.parse(h.storage.get('guandan-settings')).variedAIEnabled,true);assert.equal(JSON.stringify(h.sandbox.inspect().state),before);h.click('modal-close');h.click('home');h.click('mode:quick');h.click('restart');assert.equal(h.sandbox.inspect().state.variedAI,true);h.click('home');const restored=harness(h.storage);restored.click('resume-table');assert.equal(restored.sandbox.inspect().state.variedAI,true);
+});

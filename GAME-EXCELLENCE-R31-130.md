@@ -238,3 +238,6 @@ Actual ordered integrated source: ℹ tests 225; ℹ pass 225; ℹ fail 0. Indep
 
 ## R102 — hard control-card discipline validated 1652:1348 vs old hard in 3000 games; 909:691 vs normal in 1600 (candidate)
 Actual ordered integrated source: ℹ tests 226; ℹ pass 226; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R103 — optional deterministic equal-score play variation, default off and paired noninferiority (candidate)
+Actual ordered integrated source: ℹ tests 229; ℹ pass 229; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

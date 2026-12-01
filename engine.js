@@ -252,15 +252,16 @@ export function validAFailures(counters, levels) {
     &&[...levels].every(validLevel)&&[...counters].every((n,i)=>Number.isInteger(n)&&n>=0&&n<=2&&(levels[i]===14||n===0));
 }
 export function createGame(options = {}) {
-  const { level = 2, difficulty = 'normal', dealer = 0, teamLevels = [level, level], seed, aFailures } = options;
+  const { level = 2, difficulty = 'normal', dealer = 0, teamLevels = [level, level], seed, aFailures, variedAI = false } = options;
   if (!validLevel(level)) throw new Error('级牌须为 2 到 A');
+  if(typeof variedAI!=='boolean')throw new Error('牌友变化设置无效');
   if (!Array.isArray(teamLevels) || teamLevels.length !== 2 || !teamLevels.every(validLevel)) throw new Error('队伍等级无效');
   if (aFailures !== undefined && !validAFailures(aFailures, teamLevels)) throw new Error('过 A 挑战记录无效');
   if (!Number.isInteger(dealer) || dealer < 0 || dealer > 3) throw new Error('先手座位无效');
   const deck = shuffle(createDeck(), seed === undefined ? Math.random : seededRandom(seed));
   const hands = [[], [], [], []];
   deck.forEach((card, index) => hands[index % 4].push(card));
-  return { version: 1, level, teamLevels: [...teamLevels], ...(aFailures===undefined?{}:{aFailures:[...aFailures]}), difficulty, turn: dealer,
+  return { version: 1, level, teamLevels: [...teamLevels], ...(aFailures===undefined?{}:{aFailures:[...aFailures]}), ...(variedAI?{variedAI:true}:{}), difficulty, turn: dealer,
     hands: hands.map(hand => sortHand(hand, level)), trick: null, passes: 0, finished: [], result: null,
     history: [], lastAction: null, lastTrick: null, moveNumber: 0, seed: seed ?? null };
 }
@@ -731,7 +732,7 @@ export function chooseMove(state, seat = state.turn) {
   }
   return ordinary;
 }
-function chooseFromLegalMoves(state, seat, moves) {
+function chooseFromLegalMoves(state, seat, moves, allowVariation=true) {
   if (!moves.length) return null;
   const hand = state.hands[seat], partner = (seat + 2) % 4;
   const target = state.trick?.combo || null;
@@ -778,8 +779,14 @@ function chooseFromLegalMoves(state, seat, moves) {
     } else if (danger <= 2 && !combo.bomb) result -= combo.key * 1.2;
     return result;
   };
-  let best = moves[0], bestScore = Infinity;
-  for (const move of moves) { const s = score(move); if (s < bestScore) { best = move; bestScore = s; } }
+  let best = moves[0], bestScore = Infinity,ties=state.variedAI&&allowVariation?[]:null;
+  for (const move of moves) { const s = score(move); if (s < bestScore) { best = move; bestScore = s;if(ties)ties=[move]; } else if(ties&&s===bestScore)ties.push(move); }
+  if(ties?.length>1){const unique=distinctHints(ties);if(unique.length>1){
+    // Only own physical identities, public level and action ordinal. No seat
+    // index or hidden cards influence the deterministic equal-score choice.
+    const random=seededRandom(String(state.level)+'/'+String(state.moveNumber||0)+'/'+hand.map(c=>c.id).sort().join(','));
+    return unique[Math.floor(random()*unique.length)];
+  }}
   return best;
 }
 
@@ -937,7 +944,7 @@ function safeLeadAlternative(state,seat,moves,original){
   const model=publicThreatModel(state,seat,true);if(!model)return null;
   const risky=m=>opponents.some(i=>model.canFinish(i,m.combo));if(!risky(original))return null;
   const safe=moves.filter(m=>!risky(m)),ordinary=safe.filter(m=>!m.combo.bomb);if(!safe.length)return null;
-  return chooseFromLegalMoves(state,seat,ordinary.length?ordinary:safe);
+  return chooseFromLegalMoves(state,seat,ordinary.length?ordinary:safe,false);
 }
 /** Conservative, checkable two-play exit certificate for a late hand.
  * Prove NO other active seat (partner included) can overcall the first move.
@@ -986,7 +993,7 @@ export function coachAdvice(state, seat = state?.turn) {
   const otherCounts = [0,1,2,3].filter(i => i % 2 !== seat % 2).map(i=>state.hands[i].length).filter(n=>n>0);
   const danger = Math.min(...otherCounts, 27);
   const partnerLeading = !!target && state.trick.seat === partner;
-  let move = chooseFromLegalMoves(state, seat, moves);
+  let move = chooseFromLegalMoves(state, seat, moves,false);
   const threats=partnerLeading&&!move&&moves.length&&danger<=10?pendingOpponentFinishThreats(state,seat):null;
   const interception=threats?.length?certifiedExit(state,seat,moves,true,true,true):null;
   const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves,true,true);
@@ -1020,7 +1027,7 @@ export function coachAdvice(state, seat = state?.turn) {
   } else {
     lesson='经济跟牌'; reason='普通牌能够接住当前牌型时，优先比较较小的合法跟牌，尽量保留高牌与炸弹。';
   }
-  const ordinary=lesson==='火力取舍'&&target&&danger>5?chooseFromLegalMoves(state,seat,moves.filter(m=>!m.combo.bomb)):null;
+  const ordinary=lesson==='火力取舍'&&target&&danger>5?chooseFromLegalMoves(state,seat,moves.filter(m=>!m.combo.bomb),false):null;
   const alternative=ordinary?{move:ordinary,reason:'普通合法跟牌也能接住这手，保留炸弹；但可能被再次压牌，不保证更优。'}:null;
   return {move,reason,lesson,partnerLeading,danger,handSize:hand.length,
     ...(alternative?{alternative}:{}),...((certificate||interception)?{certifiedExit:true}:{}),
@@ -1060,7 +1067,7 @@ export function nextRound(state, options = {}) {
   const reset = state.result.matchWon;
   const fresh = createGame({ level: reset ? 2 : state.result.nextLevel,
     teamLevels: reset ? [2, 2] : state.result.teamLevels,
-    dealer: state.result.order[0], difficulty: state.difficulty,
+    dealer: state.result.order[0], difficulty: state.difficulty, ...(state.variedAI?{variedAI:true}:{}),
     ...(state.result.aFailures===undefined?{}:{aFailures:reset?[0,0]:state.result.aFailures}), ...options });
   return options.tribute && !reset ? beginTribute(fresh,state.result) : fresh;
 }
