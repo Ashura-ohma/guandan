@@ -924,6 +924,17 @@ export function pendingOpponentFinishThreats(state,seat=state.turn){
   return candidates.filter(i=>future.includes(i));
 }
 
+/** Optional free-lead comparison: avoid an opponent's public-possible
+ * immediate whole-hand response. Not a guarantee of later control or win. */
+function safeLeadAlternative(state,seat,moves,original){
+  if(state.trick||!original||original.cards.length===state.hands[seat].length)return null;
+  const opponents=[(seat+1)%4,(seat+3)%4].filter(i=>state.hands[i].length);
+  if(!opponents.some(i=>state.hands[i].length<=2))return null;
+  const model=publicThreatModel(state,seat,true);if(!model)return null;
+  const risky=m=>opponents.some(i=>model.canFinish(i,m.combo));if(!risky(original))return null;
+  const safe=moves.filter(m=>!risky(m)),ordinary=safe.filter(m=>!m.combo.bomb);if(!safe.length)return null;
+  return chooseFromLegalMoves(state,seat,ordinary.length?ordinary:safe);
+}
 /** Conservative, checkable two-play exit certificate for a late hand.
  * Prove NO other active seat (partner included) can overcall the first move.
  * Public hand sizes and the unseen pool are upper bounds, not locations. The
@@ -975,6 +986,7 @@ export function coachAdvice(state, seat = state?.turn) {
   const threats=partnerLeading&&!move&&moves.length&&danger<=10?pendingOpponentFinishThreats(state,seat):null;
   const interception=threats?.length?certifiedExit(state,seat,moves,true,true,true):null;
   const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves,true,true);
+  const safeLead=!certificate&&!interception?safeLeadAlternative(state,seat,moves,move):null;
   let reason, lesson;
   if(interception){
     move=interception.move;lesson='安全抢牌收尾';reason='搭档当前领先，过牌后对手仍有可能一手走完。公开剩牌已证明这一手无人能压，收回牌权后可将剩余的'
@@ -983,6 +995,8 @@ export function coachAdvice(state, seat = state?.turn) {
     move=certificate.move;
     lesson='两手收尾'; reason='按公开剩牌，没有人能压住这一手。拿回领出权后，剩下的'
       +certificate.tailCards.map(cardLabel).join(' ')+' 可以组成'+comboLabel(certificate.tail)+'，再出一次走完。';
+  } else if(safeLead){
+    move=safeLead;lesson='防尾牌领出';reason='有对手只剩一两张。当前一般领出方案可能让对手直接一手出完；按公开剩牌，换成这手可排除对手当下直接走完。不代表以后无人能压或一定获胜。';
   } else if (move?.cards.length === hand.length) {
     lesson='走完优先'; reason='这手合法牌可以一次出完所有手牌，优先争取名次。';
   } else if (!moves.length && target) {

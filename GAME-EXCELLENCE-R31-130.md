@@ -229,3 +229,6 @@ Actual ordered integrated source: ℹ tests 215; ℹ pass 215; ℹ fail 0. Indep
 
 ## R99 — public anti-tribute joker ownership constraints without hidden cards (candidate)
 Actual ordered integrated source: ℹ tests 220; ℹ pass 220; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R100 — provably avoid immediate opponent finish when leading; discard rejected AI candidate (candidate)
+Actual ordered integrated source: ℹ tests 222; ℹ pass 222; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
