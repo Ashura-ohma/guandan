@@ -2,23 +2,30 @@
 """ADB/UIAutomator smoke on a fresh, isolated Android emulator only.
 Do not run against a physical or user device, never bypass Play Protect or alter APK security.
 """
-import argparse,json,re,struct,subprocess,time,traceback
+import argparse,json,re,struct,subprocess,time,traceback,hashlib
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-PKG='io.neonguandan.collectorspreview';ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
-parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');args=parser.parse_args()
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');parser.add_argument('--package',choices=['io.neonguandan.collectorspreview','io.neonguandan.heritagepreview'],default='io.neonguandan.collectorspreview');parser.add_argument('--expected-apk-sha256');args=parser.parse_args()
+PKG=args.package;ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
 if not re.fullmatch(r'emulator-\d+',args.serial):raise SystemExit('Only an emulator serial is accepted')
 args.out.mkdir(parents=True,exist_ok=True)
-report={'status':'NOT_RUN','native_device_verified':False,'emulator_verified':False,'checks':[]}
+report={'status':'NOT_RUN','native_device_verified':False,'emulator_verified':False,'checks':[],'serial':args.serial,'package':PKG,'screenshots':{},'taps':[]}
+isolated=False
 def adb(*argv,check=True,timeout=40):return subprocess.run(['adb','-s',args.serial,*argv],check=check,capture_output=True,timeout=timeout).stdout
 def shell(*argv):return adb('shell',*argv).decode(errors='replace').strip()
 def require(value,msg):
  if not value:raise AssertionError(msg)
-def step(label):report['checks'].append(label);print('PASS',label,flush=True)
+def step(label):
+ report['checks'].append(label)
+ # Preserve the actual accessibility tree associated with this step, rather
+ # than overwriting the sole evidence on later screens.
+ last=args.out/'window-last.xml'
+ if last.exists():(args.out/('window-step-%02d.xml'%len(report['checks']))).write_bytes(last.read_bytes())
+ print('PASS',label,flush=True)
 def screenshot(name):
  data=adb('exec-out','screencap','-p');require(data[:8]==b'\x89PNG\r\n\x1a\n','Invalid emulator screenshot')
- (args.out/(name+'.png')).write_bytes(data);return struct.unpack('>II',data[16:24])
+ (args.out/(name+'.png')).write_bytes(data);w,h=struct.unpack('>II',data[16:24]);require(w>0 and h>0,'Invalid screenshot dimensions');report['screenshots'][name]={'width':w,'height':h,'sha256':hashlib.sha256(data).hexdigest()};return w,h
 def window():
  shell('uiautomator','dump','/sdcard/guandan-ci-window.xml')
  raw=adb('shell','cat','/sdcard/guandan-ci-window.xml')
@@ -29,7 +36,7 @@ def locate(pattern,timeout=30):
  while time.monotonic()<end:
   try:
    nodes=list(window().iter('node'));last=[label(n) for n in nodes if label(n)]
-   matches=[n for n in nodes if re.search(pattern,label(n)) and n.get('enabled')=='true']
+   matches=[n for n in nodes if n.get('package')==PKG and re.search(pattern,label(n)) and n.get('enabled')=='true']
    if matches:
     def rank(n):
      r=list(map(int,re.findall(r'\d+',n.get('bounds',''))));area=(r[2]-r[0])*(r[3]-r[1]) if len(r)==4 else 10**12
@@ -40,7 +47,9 @@ def locate(pattern,timeout=30):
  raise AssertionError('No enabled UI element '+pattern+'; last accessible labels: '+repr(last[:35]))
 def tap(pattern):
  n=locate(pattern);ints=list(map(int,re.findall(r'\d+',n.get('bounds',''))));require(len(ints)==4 and ints[2]>ints[0] and ints[3]>ints[1],'UI element missing bounds: '+pattern)
- shell('input','tap',str((ints[0]+ints[2])//2),str((ints[1]+ints[3])//2))
+ x,y=(ints[0]+ints[2])//2,(ints[1]+ints[3])//2
+ require(x>=0 and y>=0,'Invalid tap coordinates');report['taps'].append({'label':label(n),'package':n.get('package'),'bounds':ints,'x':x,'y':y})
+ shell('input','tap',str(x),str(y))
 def launch():
  result=shell('am','start','-W','-n',ACTIVITY);require('Status: ok' in result,'Android launch failed: '+result)
 def wait_landscape(timeout=25):
@@ -51,8 +60,11 @@ def wait_landscape(timeout=25):
   time.sleep(1)
  raise AssertionError('Native orientation command did not reach landscape')
 try:
+ report['apk_sha256']=hashlib.sha256(args.apk.read_bytes()).hexdigest()
+ if args.expected_apk_sha256:require(re.fullmatch(r'[0-9a-f]{64}',args.expected_apk_sha256) and report['apk_sha256']==args.expected_apk_sha256,'Unexpected APK digest')
  require(shell('getprop','ro.kernel.qemu')=='1' or shell('getprop','ro.boot.qemu')=='1','Refusing non-emulator Android target')
  require(not shell('pm','list','packages',PKG),'Fresh isolated emulator required; existing app data must not be touched')
+ isolated=True
  report['status']='RUNNING';report['sdk']=shell('getprop','ro.build.version.sdk');report['device']=shell('getprop','ro.product.model')
  require('Success' in adb('install',str(args.apk),timeout=120).decode(),'APK installation unsuccessful');step('Android package installation')
  # Airplane mode and Wi-Fi off only on isolated emulator; no changes to the user's device.
@@ -67,9 +79,10 @@ try:
  report['status']='PASS';report['emulator_verified']=True
 except Exception as e:
  report['status']='FAIL';report['error']=str(e);traceback.print_exc()
- try:screenshot('failure-screen')
- except Exception:pass
- try:(args.out/'android-runtime.log').write_bytes(adb('logcat','-d','-s','AndroidRuntime:E',timeout=30))
- except Exception:pass
+ if isolated:
+  try:screenshot('failure-screen')
+  except Exception:pass
+  try:(args.out/'android-runtime.log').write_bytes(adb('logcat','-d','-s','AndroidRuntime:E',timeout=30))
+  except Exception:pass
  raise
 finally:(args.out/'emulator-result.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
