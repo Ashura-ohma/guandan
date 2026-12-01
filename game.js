@@ -62,7 +62,7 @@ function normalizeSettings(raw){
 function normalizeStats(raw){
  const rounds=integerIn(raw?.rounds,0,Number.MAX_SAFE_INTEGER-1)?raw.rounds:0;
  const wins=integerIn(raw?.wins,0,rounds)?raw.wins:0;
- return {rounds,wins};
+ return {rounds,wins,journey:normalizeJourney(raw?.journey)};
 }
 function normalizeMatch(raw){
  if(!validLevels(raw?.levels)||!levelValue(raw?.level))return {levels:[2,2],level:2};
@@ -343,8 +343,52 @@ $('#home').onclick=()=>{abortRange(true);clearTimeout(timer);cancelResult();pers
 $('#resume-table').onclick=()=>{userGesture();$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();syncAudio();schedule()};
 $('#music').onclick=async()=>{settings.musicEnabled=!settings.musicEnabled;save('settings',settings);syncAudio();if(settings.musicEnabled){const available=await userGesture();if(settings.musicEnabled)toast(available?'轻音乐已开启 · 设置里可单独调音量':'此设备暂时无法播放声音，牌局仍可继续')}else toast('背景音乐已关闭')};
 
-function settleRound(){if(!state?.result||roundSaved)return;const r=state.result;stats.rounds++;if(r.winnerTeam===0)stats.wins++;if(mode==='classic'){match=r.matchWon?{levels:[2,2],level:2}:{levels:r.teamLevels||state.teamLevels,level:r.nextLevel,lastOrder:[...r.order]}}roundSaved=true;persist();statsUI()}
-function showResult(){if(!state?.result)return;settleRound();const r=state.result,win=r.winnerTeam===0;sound(win?'win':'lose');modal(`<div class="modal-eyebrow">ROUND COMPLETE</div><div class="result-icon">${win?'✦':'♠'}</div><h2 class="result-title">${win?'默契制胜！':'再来，下一局！'}</h2><p style="text-align:center">${win?'你与阿曜赢下本局':'小岚与星野赢下本局'} · 升 ${r.upgrade} 级</p><div class="result-ranks">${r.order.map((s,i)=>`<div><b>${r.tiedLast?.includes(s)?'双下': ['头游','二游','三游','末游'][i]}</b>${names[s]}</div>`).join('')}</div><p>${mode==='classic'?`${r.matchWon?'打过 A，本场升级赛完成！下一场从 2 开始。':'下一局打 '+rank(r.nextLevel)+'。'}${settings.tributeEnabled?'已开启局间贡还。':'默认休闲模式不进贡、不还贡。'}`:'换副牌，再试试新的配合。'}</p><button class="play-button wide" id="next-round">再来一局 ↗</button><button class="secondary wide" id="back-lobby">返回大厅</button>`);$('#next-round').onclick=()=>{closeModal();start(mode)};$('#back-lobby').onclick=()=>{closeModal();state=null;persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()}}
+function settleRound(){if(!state?.result||roundSaved)return;const r=state.result;stats.rounds++;if(r.winnerTeam===0)stats.wins++;stats.journey=journeyAfterRound(stats.journey,state,mode);if(mode==='classic'){match=r.matchWon?{levels:[2,2],level:2}:{levels:r.teamLevels||state.teamLevels,level:r.nextLevel,lastOrder:[...r.order]}}roundSaved=true;persist();statsUI()}
+function showResult(){if(!state?.result)return;settleRound();const r=state.result,win=r.winnerTeam===0;sound(win?'win':'lose');modal(`<div class="modal-eyebrow">ROUND COMPLETE</div><div class="result-icon">${win?'✦':'♠'}</div><h2 class="result-title">${win?'默契制胜！':'再来，下一局！'}</h2><p style="text-align:center">${win?'你与阿曜赢下本局':'小岚与星野赢下本局'} · 升 ${r.upgrade} 级</p><div class="result-ranks">${r.order.map((s,i)=>`<div><b>${r.tiedLast?.includes(s)?'双下': ['头游','二游','三游','末游'][i]}</b>${names[s]}</div>`).join('')}</div><p>${mode==='classic'?`${r.matchWon?'打过 A，本场升级赛完成！下一场从 2 开始。':'下一局打 '+rank(r.nextLevel)+'。'}${settings.tributeEnabled?'已开启局间贡还。':'默认休闲模式不进贡、不还贡。'}`:'换副牌，再试试新的配合。'}</p>${journeyResultBlock(state,mode)}<button class="play-button wide" id="next-round">再来一局 ↗</button><button class="secondary wide" id="back-lobby">返回大厅</button>`);$('#result-journal').onclick=()=>$('#history').onclick();$('#result-journey').onclick=()=>showJourney(true);$('#next-round').onclick=()=>{closeModal();start(mode)};$('#back-lobby').onclick=()=>{closeModal();state=null;persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()}}
+// Optional local milestones, no timers, streak, currencies or rewards.
+// Table events include autoplay; they measure seat outcomes, not personal skill.
+function journeyDefinitions(){return [
+ {key:'head',title:'独占鳌头',detail:'经典或快速中，你的牌座成为头游。'},
+ {key:'double',title:'携手双上',detail:'经典或快速中，自己与搭档占头游、二游。'},
+ {key:'clear-a',title:'打过 A',detail:'经典升级中，我方成功打过 A。'}
+]}
+function normalizeJourney(raw){
+ const keys=journeyDefinitions().map(d=>d.key);
+ const milestones=keys.filter(k=>Array.isArray(raw?.milestones)&&raw.milestones.includes(k));
+ const records=(Array.isArray(raw?.records)?raw.records:[]).slice(0,12).filter(r=>objectRecord(r)&&['classic','quick','practice'].includes(r.mode)&&levelValue(r.level)&&['easy','normal','hard'].includes(r.difficulty)&&[0,1].includes(r.winner)&&integerIn(r.place,1,4)&&typeof r.tied==='boolean'&&integerIn(r.plays,0,108)&&integerIn(r.passes,0,500)&&integerIn(r.bombs,0,r.plays));
+ return {milestones,records:records.map(({mode,level,difficulty,winner,place,tied,plays,passes,bombs})=>({mode,level,difficulty,winner,place,tied,plays,passes,bombs}))};
+}
+function journeyRound(s,m){
+ const own=(s.history||[]).filter(a=>a.seat===0),plays=own.filter(a=>a.type==='play');
+ return {mode:m,level:s.level,difficulty:['easy','normal','hard'].includes(s.difficulty)?s.difficulty:'normal',
+  winner:s.result.winnerTeam,place:s.result.order.indexOf(0)+1,tied:!!s.result.tiedLast?.includes(0),plays:plays.length,passes:own.filter(a=>a.type==='pass').length,bombs:plays.filter(a=>isPowerMove(a.combo)).length};
+}
+function journeyAfterRound(raw,s,m){
+ const journey=normalizeJourney(raw);if(!s?.result)return journey;
+ const entry=journeyRound(s,m),earned=new Set(journey.milestones);
+ if(m!=='practice'){
+  if(entry.place===1)earned.add('head');
+  if(s.result.winnerTeam===0&&s.result.order.slice(0,2).every(seat=>seat===0||seat===2))earned.add('double');
+  if(m==='classic'&&s.result.winnerTeam===0&&s.result.matchWon)earned.add('clear-a');
+ }
+ return normalizeJourney({milestones:[...earned],records:[entry,...journey.records]});
+}
+function journeyGoal(){const key=read('journey-goal-v1',null);return journeyDefinitions().some(d=>d.key===key)?key:null}
+function journeyResultBlock(s,m){
+ const r=journeyRound(s,m),goal=journeyDefinitions().find(d=>d.key===journeyGoal());
+ return `<section class="journey-result"><div class="journey-result-title"><strong>本局牌座记录</strong><span>含托管操作</span></div><div class="journey-numbers"><span><b>${r.plays}</b> 出牌</span><span><b>${r.passes}</b> 不出</span><span><b>${r.bombs}</b> 火力</span></div>${goal&&stats.journey.milestones.includes(goal.key)?`<p>自选目标「${goal.title}」已达成。</p>`:''}<div class="journey-result-actions"><button class="secondary" id="result-journal">本局回看</button><button class="secondary" id="result-journey">我的牌艺</button></div></section>`;
+}
+function showJourney(fromResult=false){
+ const journey=normalizeJourney(stats.journey),defs=journeyDefinitions(),goal=journeyGoal();
+ const modeLabel={classic:'经典',quick:'快速',practice:'明牌练习'},difficultyLabel={easy:'轻松',normal:'标准',hard:'挑战'};
+ modal(`<section class="journey"><div class="modal-eyebrow">星曜 · 个人牌艺档案</div><h2>我的牌艺</h2><p>记录一起打过的牌，不为分数而打。这里没有每日任务，也没有限时奖励。</p><div class="journey-totals"><div><strong>${stats.rounds}</strong><small>累计对局</small></div><div><strong>${stats.wins}</strong><small>我方胜场</small></div><div><strong>${schoolStars().length}/${schoolLessons.length}</strong><small>已练课程</small></div></div><h3>三项自选挑战</h3><p class="journey-note">目标可随时选择或取消，不会改变牌局。成就来自实际牌座结果，含托管；明牌练习只留记录，不授实战成就。</p><div class="journey-goals">${defs.map(d=>{const earned=journey.milestones.includes(d.key);return `<article class="journey-goal ${earned?'earned':''}"><span class="journey-mark" aria-hidden="true">${earned?'✓':'◇'}</span><div><h4>${d.title} <small>${earned?'已达成':'尚未达成'}</small></h4><p>${d.detail}</p></div><button class="secondary" id="journey-goal-${d.key}" aria-pressed="${goal===d.key}" ${goal===d.key?'disabled':''}>${goal===d.key?'当前目标':'设为目标'}</button></article>`}).join('')}</div>${goal?'<button class="text-button" id="journey-clear">取消自选目标</button>':''}<h3>最近对局 · 最多 12 局</h3><div class="journey-records">${journey.records.map(r=>`<article><strong>${modeLabel[r.mode]} · 打 ${rank(r.level)} · ${difficultyLabel[r.difficulty]}</strong><span class="${r.winner===0?'won':''}">${r.winner===0?'我方胜':'对方胜'} · ${r.tied?'双下':['头游','二游','三游','末游'][r.place-1]}</span><small>出牌 ${r.plays} · 不出 ${r.passes} · 火力 ${r.bombs}</small></article>`).join('')||'<p>暂无详细对局；旧版的累计对局仍保留。</p>'}</div><button class="play-button wide" id="journey-lessons">去实战小练</button>${fromResult?'<button class="secondary wide" id="journey-back">返回本局结算</button>':''}</section>`);
+ defs.forEach(d=>$('#journey-goal-'+d.key).onclick=()=>{save('journey-goal-v1',d.key);showJourney(fromResult)});
+ if(goal)$('#journey-clear').onclick=()=>{save('journey-goal-v1',null);showJourney(fromResult)};
+ $('#journey-lessons').onclick=showSchool;
+ if(fromResult)$('#journey-back').onclick=showResult;
+}
+$('#journey-button').onclick=()=>showJourney();
+
 function showHelp(){modal(`<div class="modal-eyebrow">3 步上手</div><h2>和对面的阿曜，一起赢</h2><button class="play-button wide" id="school-start">去牌桌小练 · 亲自试牌</button><div class="guide-step"><b>1</b><div><h3>先选牌，再出牌</h3><p>点击牌面选中。牌型合法且能压过桌面时，「出牌」才会亮起。牌太密？点「展开选牌」。</p><div class="guide-cards">A♠ A♥ <span>对子</span>　7♠ 7♥ 7♣ 8♠ 8♥ <span>三带二</span></div></div></div><div class="guide-step"><b>2</b><div><h3>接不上，也可以不出</h3><p>跟牌要同类型、同张数并且更大。点「提示」会选好一手，再点可换一个建议；不会替你出牌。自由领出时不能不出。</p></div></div><div class="guide-step"><b>3</b><div><h3>帮搭档先出完</h3><p>你和阿曜同队，拿到头游就赢。搭档二游升 3 级、三游升 2 级、末游升 1 级。红桃级牌是百搭，但不能代替王。</p></div></div><details><summary>支持的牌型与大小</summary><p>单张、对子、三张、三带二；5 张顺子、3 连对、2 连三张（钢板）；4 张以上同点数炸弹、同花顺、四王炸。</p><p>级牌高于 A，小王和大王更大。顺子按自然点数，A 可在最小或最大端，不能绕回。炸弹压普通牌；同花顺压 5 张及以下炸弹，低于 6 张及以上炸弹；四王炸最大。</p></details><details><summary>接风、升级与休闲规则</summary><p>其余有效玩家都不出，本轮最后出牌者重新领出；若已出完，仍有牌的搭档接风。A 必须实打，打 A 时搭档进前三即可通关并重置为 2。</p><p>默认休闲版不含进贡；可在设置开启「局间贡还」，经典升级第 2 副起执行单贡、双贡或双大王抗贡。进贡排除红桃级牌；还贡选牌力不超过 10，若无则选最小。双贡同点时头游下家贡给头游并先手，否则贡大者先手。抗贡由上副头游先手。未实现三次 A 退级或真人联网。</p></details><details><summary>音乐、存档和练习</summary><p>背景音乐和音效默认关闭，点击 ♫ 或在设置中开启；各自音量单独保存。切到后台会暂停。返回大厅会保存当前牌局。「明牌练习」可在记录中查看四家手牌。在设置中开启掼蛋教练，点击教练提示会说明建议；每次手动出牌或不出后可查看点评。</p></details>`);$('#school-start').onclick=showSchool;}
 // Fixed practice hands, independent of the current match, using the live rules engine.
 const SCHOOL_LEVEL = 2;

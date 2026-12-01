@@ -334,3 +334,24 @@ test('school suggests review after a hint, then advances after unassisted succes
  assert.match(restored.node('modal-content').innerHTML,/继续学习/);restored.click('school-recommended');assert.match(restored.node('modal-content').innerHTML,/三带二/);
  assert.equal(restored.storage.get('guandan-game'),undefined);
 });
+
+test('journey records real result once, survives mirror loss, and exposes objective review',()=>{
+ const h=harness();h.click('journey-button');assert.match(h.node('modal-content').innerHTML,/我的牌艺/);
+ h.click('journey-goal-double');assert.equal(JSON.parse(h.storage.get('guandan-journey-goal-v1')),'double');h.click('modal-close');
+ completeFixture(h);h.tick();assert.match(h.node('modal-content').innerHTML,/本局牌座记录/);h.click('result-journal');assert.match(h.node('modal-content').innerHTML,/整局出牌记录/);h.click('modal-close');h.tick();
+ assert.equal(h.sandbox.inspect().stats.journey.records[0].place,2);assert.equal(h.sandbox.inspect().stats.journey.records[0].plays,1);
+ assert.ok(h.sandbox.inspect().stats.journey.milestones.includes('double'));assert.ok(!h.sandbox.inspect().stats.journey.milestones.includes('head'));
+ h.click('result-journey');assert.match(h.node('modal-content').innerHTML,/已达成/);h.click('journey-back');h.sandbox.showResults();assert.equal(h.sandbox.inspect().stats.journey.records.length,1);
+ h.click('back-lobby');h.storage.delete('guandan-stats');const restored=harness(h.storage);restored.click('journey-button');
+ assert.equal(restored.sandbox.inspect().stats.journey.records.length,1);assert.match(restored.node('modal-content').innerHTML,/携手双上/);
+ restored.click('journey-clear');assert.equal(JSON.parse(restored.storage.get('guandan-journey-goal-v1')),null);
+});
+test('journey does not invent legacy round detail, ignores malformed data and excludes open-card training milestones',()=>{
+ const h=harness(new Map([['guandan-stats',JSON.stringify({rounds:23,wins:12,journey:{milestones:['unknown'],records:[{mode:'<bad>',level:16,place:2}]}})]]));
+ assert.equal(h.sandbox.inspect().stats.rounds,23);h.click('journey-button');assert.match(h.node('modal-content').innerHTML,/暂无详细对局/);assert.doesNotMatch(h.node('modal-content').innerHTML,/<bad>/);
+ const s=engine.createGame({seed:'progression-practice'});s.result={winnerTeam:0,order:[0,2,1,3],matchWon:true};s.history=[];
+ const j=h.sandbox.journeyAfterRound({},s,'practice');assert.equal(j.milestones.length,0);assert.equal(j.records[0].mode,'practice');
+ const p=h.sandbox.journeyAfterRound({},s,'classic');assert.deepEqual([...p.milestones],['head','double','clear-a']);
+ let bounded=p;for(let i=0;i<20;i++)bounded=h.sandbox.journeyAfterRound(bounded,s,'classic');
+ assert.equal(bounded.records.length,12);assert.equal(bounded.milestones.length,3);
+});

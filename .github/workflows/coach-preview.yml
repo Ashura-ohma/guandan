@@ -60,6 +60,7 @@ jobs:
           node qa/polish-qa.cjs
           node qa/feel-pace.cjs
           node qa/feel-input.cjs
+          node qa/journey-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
