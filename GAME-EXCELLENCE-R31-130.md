@@ -202,3 +202,6 @@ Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Indep
 
 ## R90 — truthful orientation ownership with cancellation and fallback (candidate)
 Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R91 — restore correct visible keyboard focus across room transitions (candidate)
+Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
