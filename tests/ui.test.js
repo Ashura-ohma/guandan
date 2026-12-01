@@ -624,3 +624,23 @@ test('R62 round learning observations cite only contemporaneous public evidence 
  while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
  const archive=h2.sandbox.publicReplay(s);h2.sandbox.showPublicReplay(archive,()=>{});h2.click('replay-insights');assert.match(h2.node('modal-content').innerHTML,/只根据公开/);
 });
+
+test('undo Space activation arms once, releases once, and cancels on lost ownership',()=>{
+ const h=harness();h.click('mode:classic');h.click('expand-hand');
+ const ids=h.sandbox.inspect().state.hands[0].slice(0,2).map(c=>c.id);
+ const button=h.node('picker-undo'),doc=h.sandbox.document;
+ button.isConnected=true;button.click=()=>h.click('picker-undo');doc.activeElement=button;
+ const key=(t,repeat=false)=>{let consumed=false;button.events[t]({key:' ',repeat,preventDefault(){consumed=true}});return consumed};
+ h.click('picker-card:'+ids[0]);h.click('picker-card:'+ids[1]);
+ assert.equal(key('keydown'),true);assert.equal(key('keydown',true),true);
+ assert.equal(h.sandbox.inspect().selected.size,2,'hold has no extra activation');
+ assert.equal(key('keyup'),true);assert.equal(h.sandbox.inspect().selected.size,1);
+ assert.equal(key('keyup'),false);assert.equal(h.sandbox.inspect().selected.size,1);
+ key('keydown');button.events.blur();key('keyup');assert.equal(h.sandbox.inspect().selected.size,1);
+ key('keydown');button.events.pointerdown();key('keyup');assert.equal(h.sandbox.inspect().selected.size,1);
+ key('keydown');button.disabled=true;key('keyup');assert.equal(h.sandbox.inspect().selected.size,1);
+ button.disabled=false;key('keydown');doc.activeElement=h.node('picker-done');key('keyup');assert.equal(h.sandbox.inspect().selected.size,1);
+ doc.activeElement=button;key('keydown');button.isConnected=false;key('keyup');assert.equal(h.sandbox.inspect().selected.size,1);
+ button.isConnected=true;assert.equal(key('keydown'),true);assert.equal(key('keyup'),true);assert.equal(h.sandbox.inspect().selected.size,0);
+ assert.equal(key('keydown'),false);assert.equal(h.sandbox.inspect().state.moveNumber,0);
+});

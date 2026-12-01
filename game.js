@@ -473,12 +473,29 @@ function restorePickerViewport(view){
   else if(r.bottom>bounds.bottom)grid.scrollTop+=r.bottom-bounds.bottom+3;
  }
 }
+// Chromium may clear a button's native active state between Space down/up
+// immediately after a touch tap, losing the keyboard click. Keep Undo's
+// activation tied to the keyboard press itself, once, with cancel semantics.
+function installUndoSpace(button){
+ let armed=false;
+ button.addEventListener('keydown',e=>{
+  if(e.key!==' '||e.altKey||e.ctrlKey||e.metaKey||button.disabled||e.defaultPrevented)return;
+  e.preventDefault();if(!e.repeat)armed=true;
+ });
+ button.addEventListener('keyup',e=>{
+  if(e.key!==' '||!armed)return;
+  armed=false;e.preventDefault();
+  if(button.isConnected&&!button.disabled&&document.activeElement===button)button.click();
+ });
+ const cancel=()=>{armed=false};
+ button.addEventListener('blur',cancel);button.addEventListener('pointerdown',cancel);
+}
 function showPicker(view){
  modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-group" hidden>同点</button><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-undo" aria-label="撤销最近一次选牌">撤销</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
  pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true,false,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
  $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}pickerStatus(selectionLabel())};
- $('#picker-group').onclick=togglePickerGroup;$('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();restorePickerViewport(view);
+ $('#picker-group').onclick=togglePickerGroup;$('#picker-undo').onclick=undoSelection;installUndoSpace($('#picker-undo'));$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();restorePickerViewport(view);
 }
 $('#expand-hand').onclick=showPicker;
 
@@ -496,7 +513,7 @@ function undoSelection(){
  selected=new Set(previous.ids.filter(id=>state.hands[0].some(c=>c.id===id)));selectionMove=previous.move;
  renderHand();const assessment=selectionLabel();if(pickerOpen)pickerStatus(assessment);
 }
-$('#undo').onclick=undoSelection;
+$('#undo').onclick=undoSelection;installUndoSpace($('#undo'));
 function tributeReport(){
  const t=state?.tribute;if(!t)return '';
  if(t.phase==='resisted')return '两张大王抗贡，'+names[t.head]+' 先手。';

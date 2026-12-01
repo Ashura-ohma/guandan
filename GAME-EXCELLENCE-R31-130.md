@@ -112,3 +112,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R62 — turn public replay evidence into targeted learning（候选）
 公开真实行动跳转相应练习，组合教学原因按正确形状/火力/压不过分类，真实10条横竖入口通过。 集成：ℹ tests 194；ℹ pass 194；ℹ fail 0。
+
+### R40 — 实测 CI 混合触控/键盘纠正（不重复计轮）
+CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中未禁用焦点按钮，但浏览器未派发click；不是异步历史误差。局部显式Space键按下/释放激活，blur/pointer/disabled/disconnected取消，禁止重复键双触发，Enter仍原生。旧同用例真实红，新45/45次完整旅程绿并保留原断言、存档字节不变。集成Node通过。
