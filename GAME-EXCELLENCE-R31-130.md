@@ -28,3 +28,6 @@
 
 ### R71 — 实际 CI 根因纠正（仍待真实验证）
 CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成功，原生失败。已下载 digest-verified 证据 ZIP sha256 cbd628dd28fa0cde858131521bb6938649145bd0b24d2b3c88bd1dcf0e56ca91：日志 `ERROR | Unknown AVD name [guandan_ci]`，HOME 中缺少 ini。显式隔离 ANDROID_AVD_HOME 与 avdmanager --path，启动前严格核对发现列表，启动ADB前后检查进程存活，输出真实日志；不放宽原测试、不延长超时。四个新mock AVD home故障回归及四个旧SDK回归通过；本轮修订CI才可判断实际启动。
+
+## R33 — make exact saved-game resume first-class（候选）
+真实存档时恢复入席为首要操作；三屏触控出牌、回大厅准确个人余张与刷新恢复。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
