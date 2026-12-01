@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" aria-hidden="true">
+ <defs>
+  <linearGradient id="gd" x1=".12" y1="0" x2=".9" y2="1"><stop stop-color="#a67337"/><stop offset=".17" stop-color="#fce8af"/><stop offset=".40" stop-color="#e0b66c"/><stop offset=".67" stop-color="#8d5b2e"/><stop offset=".85" stop-color="#f2cb83"/><stop offset="1" stop-color="#83552c"/></linearGradient>
+  <radialGradient id="jade" cx=".32" cy=".25" r=".83"><stop stop-color="#3c7360"/><stop offset=".6" stop-color="#153d32"/><stop offset="1" stop-color="#09241f"/></radialGradient>
+  <linearGradient id="ivory" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#fff8d9"/><stop offset=".59" stop-color="#edd39e"/><stop offset="1" stop-color="#d3a969"/></linearGradient>
+  <linearGradient id="cardback" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#417559"/><stop offset="1" stop-color="#13392c"/></linearGradient>
+ </defs>
+ <circle cx="80" cy="82" r="76" fill="#382717"/>
+ <circle cx="80" cy="78" r="75" fill="url(#gd)" stroke="#ffe4a6" stroke-width="1.2"/>
+ <circle cx="80" cy="78" r="68.5" fill="#4d3924" stroke="#f2cc89" stroke-width="1.25"/>
+ <circle cx="80" cy="78" r="65" fill="url(#jade)" stroke="#bf9a61" stroke-width="1.6"/>
+ <!-- Hand-cut ring ornaments: four jade water curves, never text. -->
+ <g fill="none" stroke="#cdb175" stroke-width="1.1" opacity=".83" stroke-linecap="round"><path d="M17 79q1-19 11-29m-7 35q0-16 5-23M143 79q-1-19-11-29m7 35q0-16-5-23M31 114q11 16 34 22m64-22q-11 16-34 22"/><path d="M57 137q23 8 46 0"/></g>
+ <g fill="#efcc87"><path d="m18 73 3 5-3 5-3-5zm124 0 3 5-3 5-3-5z"/></g>
+ <!-- A raised pair of cards, recognizable as a playing-card club even at 24dp. -->
+ <g transform="rotate(-24 60 83)">
+  <rect x="37" y="46" width="45" height="73" rx="7" fill="#071e18" stroke="#51391e" stroke-width="1.8"/>
+  <rect x="36" y="43" width="45" height="72" rx="6" fill="url(#gd)"/>
+  <rect x="40" y="47" width="37" height="64" rx="4" fill="url(#cardback)" stroke="#fff0b4" stroke-width="1"/>
+  <path d="M58.5 54 72 79 58.5 104 45 79z" fill="none" stroke="#d3b272" stroke-width="1.3"/>
+  <path d="M58.5 64q-4 12-9 16-1 7 8 4l-4 6h11l-4-6q9 3 8-4-5-4-10-16z" fill="#f5d998"/>
+ </g>
+ <g transform="rotate(19 91 80)">
+  <rect x="70" y="44" width="47" height="73" rx="7" fill="#583a21"/>
+  <rect x="69" y="40" width="47" height="74" rx="6" fill="url(#ivory)" stroke="#ecca83" stroke-width="1.4"/>
+  <rect x="73" y="44" width="39" height="66" rx="4" fill="none" stroke="#b89155" stroke-width=".95"/>
+  <path d="m78 48 3 4-3 4-3-4zm29 52 3 4-3 4-3-4z" fill="#a44738"/>
+  <path d="M92.5 62c8-10 18-2 15 7-2.2 6-8.6 12-15 19-6.4-7-12.8-13-15-19-3-9 7-17 15-7z" fill="#ad4c3d" stroke="#823b2d" stroke-width="1.15"/>
+  <path d="M85.2 61.4q3.1-2.4 6.5 2.1m8.4-3.6q6.1 2.5 4 7.4" fill="none" stroke="#efaf84" stroke-width="1.4" stroke-linecap="round"/>
+ </g>
+ <!-- The star of 星曜: an eight-point bronze stamp above the joined pair. -->
+ <path d="m80 10 4.3 11 10.7-4-4 10.7 11 4.3-11 4.3 4 10.7-10.7-4L80 54l-4.3-11-10.7 4 4-10.7L58 32l11-4.3-4-10.7 10.7 4z" fill="#573921" opacity=".8" transform="translate(0 2)"/>
+ <path d="m80 10 4.3 11 10.7-4-4 10.7 11 4.3-11 4.3 4 10.7-10.7-4L80 54l-4.3-11-10.7 4 4-10.7L58 32l11-4.3-4-10.7 10.7 4z" fill="url(#ivory)" stroke="#fcebb6" stroke-width="1.3" stroke-linejoin="round"/>
+ <path d="m80 15 4 13 13 4-13 4-4 13-4-13-13-4 13-4z" fill="#b78449"/>
+ <path d="m80 19 3 10 10 3-10 3-3 10-3-10-10-3 10-3z" fill="#fff5c1"/>
+ <!-- Stamped three-dot motif at the bottom of the seal. -->
+ <g fill="#dfbd7a"><circle cx="71" cy="130" r="2.1"/><path d="m80 126 3 4-3 4-3-4z"/><circle cx="89" cy="130" r="2.1"/></g>
+</svg>

@@ -47,7 +47,7 @@ WebView 使用被本地拦截的 HTTPS origin，并只读取六个固定 APK 内
 
 方向行为采用 [Android 官方 Activity 方向规则](https://developer.android.com/guide/topics/manifest/activity-element#screen)；分屏、特定平板或厂商兼容设置仍可能由系统决定最终窗口方向。
 
-`make-icon.py` 生成本项目原创几何扑克牌图标，需要 Pillow 与 DejaVu Sans 字体。图标已经生成，常规 APK 构建无需重新生成。
+`make-icon.py` 从 `design/brand/club-crest.svg` 的原创“双牌星印”矢量稿重建统一 launcher 图标（需要 Inkscape 和 Pillow）；透明 adaptive foreground 位于 Android 中央安全区，legacy icon 同一品牌。`design/brand/compile.py` 以同一 SVG 嵌入游戏 CSS。成品已入仓，常规 APK 构建不必运行设计工具。
 
 ## 验证边界
 

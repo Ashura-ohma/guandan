@@ -1,0 +1,21 @@
+/* R22 — Unified 双牌星印 identity across native launch and game surfaces. */
+.brand-icon{font-size:0;width:52px;height:52px;transform:none;border:0;border-radius:0;background:@CREST@ center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 3px 3px #031a13a6)}
+.brand .brand-icon:before,.brand .brand-icon:after{display:none}
+.you-avatar{font-size:0;border-radius:0;background:@CREST@ center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 1px 1px #041913)}
+.mode.primary .mode-icon{display:block;flex:none;font-size:0;width:43px;height:43px;background:@CLASSIC@ center/contain no-repeat}
+.mode-grid .mode .mode-icon{display:block;width:34px;height:31px;font-size:0;position:static;background-size:contain;background-position:left center;background-repeat:no-repeat}
+.mode-grid .mode .mode-icon:before,.mode-grid .mode .mode-icon:after{display:none}
+.mode[data-mode=quick] .mode-icon{background-image:@QUICK@}.mode[data-mode=practice] .mode-icon{background-image:@PRACTICE@}
+#journey-button{display:grid;grid-template-columns:24px minmax(0,1fr) 15px;gap:8px;align-items:center}
+#journey-button:before{content:"";width:24px;height:24px;background:@JOURNEY@ center/contain no-repeat}
+#journey-button>span{min-width:0}#journey-button small{line-height:1.4}
+.table .watermark:before{content:"";display:block;margin:0 auto 6px;width:44px;height:44px;background:@WAVE@ center/contain no-repeat;opacity:.55;pointer-events:none}
+@media(max-width:560px) and (orientation:portrait){.brand-icon{width:43px;height:43px}.brand{gap:8px}.brand small{font-size:9px}.mode.primary .mode-icon{width:39px;height:39px}.mode-grid .mode .mode-icon{width:27px;height:27px}.table .watermark:before{display:none}}
+@media(orientation:landscape) and (max-height:520px){.mode-grid .mode .mode-icon{display:none}.brand-icon{width:43px;height:43px}.mode.primary .mode-icon{width:33px;height:33px}.table .watermark:before{display:none}}
+/* After adding growth history in R16, the fresh landscape lobby exceeded its
+   height budget. Keep four destinations above the fold; a resumed/warned lobby
+   may still scroll naturally, and nothing uses clipped height or hidden actions. */
+@media(orientation:landscape) and (max-height:440px){#lobby{padding-top:4px;padding-bottom:7px}.modes .section-title{margin-bottom:5px}.mode.primary{padding:10px 15px;min-height:76px;margin-bottom:7px}.mode-grid .mode{min-height:65px;padding:7px 11px}.stats{margin-top:7px;padding:6px 0}.stats strong{font-size:20px}.stats span{margin-top:2px}.journey-entry{min-height:34px;margin:0 0 3px;padding:3px 9px}#lobby .rules-note{margin:1px 0 0;line-height:1.25;font-size:9px}.journey-entry small{font-size:10px}.atelier-copy .eyebrow{font-size:9px}}
+/* Short play docks: no caption spills into the adjacent owner/card row. */
+@media(orientation:portrait) and (max-height:575px),(orientation:landscape) and (max-height:360px){#game .table .seat-play .mini-hand{padding:0;margin:1px 0;flex-shrink:0}#game .table .seat-play .play-owner{min-height:0;height:auto;line-height:1;flex-shrink:0}#game .table .seat-play .play-combo{flex-shrink:0;margin:0;line-height:1.05;white-space:nowrap}#game .table .seat-play .mini-hand .card{height:21px}}
+/* End R22 */
