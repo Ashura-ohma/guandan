@@ -133,3 +133,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R68 — wake music scheduler on audio deadlines（候选）
 40s实测256次唤醒，完整16小节；静音不建Context；非真机电池推断。 集成：ℹ tests 203；ℹ pass 203；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R69 — protect device route-loss recovery（候选）
+Android device route loss事件持久静音，显式恢复才播放，不新增权限。 集成：ℹ tests 204；ℹ pass 204；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

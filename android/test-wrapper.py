@@ -35,6 +35,9 @@ for guard in ('setAllowFileAccess(false)', 'setAllowContentAccess(false)', 'setB
 
 assert 'ResourcePolicy.assetName(url, method)' in source, 'Use the tested exact resource allowlist'
 assert 'getPath()' not in source and 'Uri.parse' not in source, 'Do not normalize resource URLs before allowlisting'
+assert 'AudioManager.ACTION_AUDIO_BECOMING_NOISY' in source and 'Context.RECEIVER_NOT_EXPORTED' in source
+assert "new Event('guandan-audio-route-lost')" in source
+assert 'unregisterReceiver(audioRouteReceiver)' in source
 assert 'requestAudioFocus' not in source, 'Do not take audio focus before user audio opt-in'
 assert 'setVolumeControlStream(AudioManager.STREAM_MUSIC)' in source, 'Physical volume keys target game media, never ringtone'
 pause = source.split('void onPause() {', 1)[1].split('    @Override protected void onResume()', 1)[0]

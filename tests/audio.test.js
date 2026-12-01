@@ -707,3 +707,17 @@ test('deadline-driven scheduler reduces 40-second JS wakeups while keeping every
  assert.deepEqual([...f.timers.keys()],[timer]);
  await f.audio.destroy();
 });
+
+
+test('audio-route loss latches silence through native/visibility resume until explicit restoration',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true});await f.audio.unlock();f.audio.playEffect('win');
+ f.window.emit('guandan-audio-route-lost');
+ assert.equal(f.audio.getState().outputAvailable,false);
+ assert.equal(f.timers.size,0);assert.ok(f.context.sources.every(n=>n.disconnected));
+ f.window.emit('guandan-pause');f.window.emit('guandan-resume');await flush();
+ assert.equal(await f.audio.unlock(),false,'ordinary card gesture cannot unexpectedly use speaker');
+ assert.equal(await f.audio.preview('music'),false);
+ assert.equal(f.audio.settings.musicEnabled,true);
+ f.audio.restoreOutput();await flush();assert.equal(f.audio.getState().running,true);
+ assert.equal(f.timers.size,1);await f.audio.destroy();
+});

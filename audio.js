@@ -140,7 +140,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   let scene = 'table', musicLayer = 'lead', effectRoute = null, effectPriority = 2;
   const layerBuses = new Map(), seatBuses = new Map();
   const variations = new Map(), toneCache = new Map();
-  let unlocked = false, destroyed = false, active = true, pageVisible = true, platformActive = true;
+  let unlocked = false, destroyed = false, active = true, pageVisible = true, platformActive = true, outputAvailable = true;
   let visible = !document?.hidden;
   let timer = null, generation = 0, step = 0, nextTime = 0, musicPlaying = false;
   let unlockPromise = null, transition = null, resumeBlocked = false, lastError = null;
@@ -148,7 +148,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   const voices = new Set(), listeners = [], effectTimes = new Map();
   const musicAudible = () => settings.musicEnabled && settings.musicVolume > 0;
   const effectsAudible = () => settings.effectsEnabled && settings.effectsVolume > 0;
-  const lifecycleActive = () => visible && pageVisible && platformActive && !destroyed;
+  const lifecycleActive = () => visible && pageVisible && platformActive && outputAvailable && !destroyed;
   const effectiveActive = () => active && lifecycleActive();
   const tableAudio = () => unlocked && effectiveActive() && !previewMode && (musicAudible() || effectsAudible());
   const wantsAudio = () => tableAudio() || (unlocked && lifecycleActive() && !!previewMode);
@@ -530,7 +530,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function unlock() {
-    if (destroyed || !ensureContext() || context.state==='closed') return Promise.resolve(false);
+    if (destroyed || !outputAvailable || !ensureContext() || context.state==='closed') return Promise.resolve(false);
     if (unlockPromise) return unlockPromise;
     if(unlocked&&!transition&&context.state==='running')return Promise.resolve(true);
     // A previously gesture-unlocked context may still be suspending. Do not
@@ -725,6 +725,11 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     return { ...settings };
   }
 
+  function restoreOutput(){
+    if(destroyed)return false;
+    outputAvailable=true;reconcile();return true;
+  }
+
   function setActive(value) {
     const next=Boolean(value);
     if(next===active)return;
@@ -755,15 +760,16 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   listen(window, 'pageshow', () => { pageVisible = true; visible = !document?.hidden; reconcile(); });
   listen(window, 'guandan-pause', () => { platformActive = false; reconcile(); });
   listen(window, 'guandan-resume', () => { platformActive = true; visible = !document?.hidden; reconcile(); });
+  listen(window,'guandan-audio-route-lost',()=>{outputAvailable=false;clearPreview();reconcile()});
 
   return {
     get settings() { return { ...settings }; },
     getState: () => ({
       supported: typeof Context === 'function', unlocked, active,
-      effectiveActive: effectiveActive(), running: context?.state === 'running',
+      effectiveActive: effectiveActive(), outputAvailable, running: context?.state === 'running',
       musicPlaying, previewMode, scene, cachedTones:toneCache.size, destroyed, error: lastError,
     }),
-    unlock, configure, setActive, setScene, playEffect, finishRound, preview, cancelPreview, destroy,
+    unlock, configure, setActive, setScene, playEffect, finishRound, preview, cancelPreview, restoreOutput, destroy,
   };
 }
 

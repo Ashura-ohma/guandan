@@ -3,6 +3,10 @@ package io.neonguandan.game;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.media.AudioManager;
@@ -33,9 +37,25 @@ public final class MainActivity extends Activity {
     private boolean resumed;
     private int lifecycleGeneration;
     private AlertDialog exitDialog;
+    private boolean audioRoutePending, webReady, routeReceiverRegistered;
+    // System-only hint: unplugged wired/A2DP devices should not unexpectedly
+    // move previously enabled sound onto the speaker. No audio focus claim.
+    private final BroadcastReceiver audioRouteReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (!AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) return;
+            audioRoutePending = true;
+            flushAudioRouteLoss();
+        }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(audioRouteReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(audioRouteReceiver, noisyFilter);
+            routeReceiverRegistered = true;
+        } catch (RuntimeException ignored) { /* Optional platform hint; game remains usable. */ }
         // Hardware volume keys control the game's media stream, not ringtone.
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         // Follow all sensor orientations, even when the system rotation setting is locked.
@@ -91,6 +111,8 @@ public final class MainActivity extends Activity {
                 return routeNavigation(view, url, true, "GET");
             }
             @Override public void onPageFinished(WebView view, String url) {
+                webReady = true;
+                flushAudioRouteLoss();
                 dispatchLifecycle(resumed && hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
             }
         });
@@ -134,6 +156,13 @@ public final class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
+    private void flushAudioRouteLoss() {
+        if (audioRoutePending && resumed && webReady && web != null) {
+            audioRoutePending = false;
+            web.evaluateJavascript("window.dispatchEvent(new Event('guandan-audio-route-lost'))", null);
+        }
+    }
+
     private void dispatchLifecycle(boolean active) {
         dispatchLifecycle(active, null);
     }
@@ -171,12 +200,13 @@ public final class MainActivity extends Activity {
         resumed = true;
         ++lifecycleGeneration;
         if (web != null) { web.resumeTimers(); web.onResume(); }
+        flushAudioRouteLoss();
         makeImmersive();
         dispatchLifecycle(hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) makeImmersive();
+        if (focused) { makeImmersive(); flushAudioRouteLoss(); }
         dispatchLifecycle(focused && resumed && (exitDialog == null || !exitDialog.isShowing()));
     }
     @Override public void onBackPressed() {
@@ -197,6 +227,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         ++lifecycleGeneration;
+        if (routeReceiverRegistered) { unregisterReceiver(audioRouteReceiver); routeReceiverRegistered = false; }
         if (exitDialog != null) { exitDialog.setOnDismissListener(null); exitDialog.dismiss(); exitDialog = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
