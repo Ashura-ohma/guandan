@@ -31,7 +31,7 @@ assert not preview.findall('uses-permission'),'Unexpected Android permissions'
 cert='f'*64
 production=(base/'signer-certificate.sha256').read_text().strip()
 assert cert!=production
-names=('index.html','style.css','game.js','engine.js','audio.js','hand-layout.js','third_party/guandan-poker-platform.LICENSE')
+names=('index.html','style.css','game.js','engine.js','audio.js','hand-layout.js','art_lantern_hall.webp','third_party/guandan-poker-platform.LICENSE')
 csp="default-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"
 html=f'<head><meta http-equiv="Content-Security-Policy" content="{csp}"></head>'
 content={name:'// synthetic test asset\n' for name in names}

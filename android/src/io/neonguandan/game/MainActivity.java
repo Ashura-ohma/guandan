@@ -112,11 +112,12 @@ public final class MainActivity extends Activity {
     private WebResourceResponse serveAsset(String url, String method) {
         String name = ResourcePolicy.assetName(url, method);
         if (name != null) {
-            String mime = name.endsWith(".js") ? "application/javascript" : name.endsWith(".css") ? "text/css" : "text/html";
+            String mime = name.endsWith(".webp") ? "image/webp" : name.endsWith(".js") ? "application/javascript" : name.endsWith(".css") ? "text/css" : "text/html";
+            String encoding = name.endsWith(".webp") ? null : "UTF-8";
             Map<String, String> headers = new HashMap<String, String>();
             headers.put("X-Content-Type-Options", "nosniff");
             headers.put("Cache-Control", "no-cache");
-            try { return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, getAssets().open("www/" + name)); }
+            try { return new WebResourceResponse(mime, encoding, 200, "OK", headers, getAssets().open("www/" + name)); }
             catch (IOException ignored) { }
         }
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null,

@@ -17,7 +17,7 @@ import shutil
 import warnings
 
 base = Path(__file__).resolve().parent
-names = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'third_party/guandan-poker-platform.LICENSE')
+names = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'third_party/guandan-poker-platform.LICENSE')
 csp = "default-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"
 content = {name: '// synthetic test asset\n' for name in names}
 content['index.html'] = f'<head><meta http-equiv="Content-Security-Policy" content="{csp}"></head>'

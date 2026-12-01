@@ -23,10 +23,10 @@ if args.club_preview:
     assert args.expected_certificate != original_signer, 'Club preview must not use the existing production signer'
 else:
     assert not args.expected_certificate, 'Cannot override the pinned production certificate'
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'third_party/guandan-poker-platform.LICENSE'}
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'third_party/guandan-poker-platform.LICENSE'}
 checksums = json.loads((base / 'build/asset-checksums.json').read_text())
-assert set(checksums['source']) == asset_names, 'Source checksum asset set must match the exact six runtime files plus third-party license notice'
-assert set(checksums['bundled']) == asset_names, 'Bundled checksum asset set must match the exact six runtime files plus third-party license notice'
+assert set(checksums['source']) == asset_names, 'Source checksum asset set must match the exact runtime and artwork files plus third-party license notice'
+assert set(checksums['bundled']) == asset_names, 'Bundled checksum asset set must match the exact runtime and artwork files plus third-party license notice'
 with ZipFile(apk) as z:
     assert z.testzip() is None, 'ZIP integrity failed'
     assets = {name for name in z.namelist() if name.startswith('assets/')}
@@ -72,7 +72,7 @@ signature = subprocess.check_output(signer_command + ['verify', '--print-certs',
 certificate_hashes = re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$', signature, re.MULTILINE)
 expected_signer = args.expected_certificate if args.club_preview else original_signer
 assert certificate_hashes == [expected_signer], ('APK must use the expected independent club-preview signing certificate' if args.club_preview else 'APK must use the original 1.0.0 signing certificate')
-print('PASS: six exact offline runtime assets plus license notice, current source checksums, no credentials, no Android permissions, release manifest, FULL_SENSOR, valid ZIP')
+print('PASS: exact offline runtime and artwork assets plus license notice, current source checksums, no credentials, no Android permissions, release manifest, FULL_SENSOR, valid ZIP')
 print('PASS: APK signature matches the expected independent club-preview certificate' if args.club_preview else 'PASS: APK signature matches the original 1.0.0 certificate')
 print('APK SHA-256:', hashlib.sha256(apk.read_bytes()).hexdigest())
 print('APK bytes:', apk.stat().st_size)
