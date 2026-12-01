@@ -71,7 +71,7 @@ jobs:
 
   browser-qa:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -141,6 +141,7 @@ jobs:
           node qa/checkpoint-history-smoke.cjs
           node qa/checkpoint-deck-smoke.cjs
           node qa/integrated-round-stress.cjs
+          node qa/integrated-stage2-stress.cjs
           node qa/settlement-marker-smoke.cjs
           node qa/apk-origin-offline.cjs
           node qa/active-storage-warning.cjs

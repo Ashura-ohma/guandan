@@ -21,4 +21,15 @@ with tempfile.TemporaryDirectory() as tmp:
     for key,value in [('status','NOT_RUN'),('emulator_verified',False),('native_device_verified',True),('package','io.other'),('apk_sha256','b'*64),('checks',good['checks'][:-1]),('restored_hand_count',3),('played_hand_labels',['同一 第一副','同一 第一副']),('app_anr_events',['app event'])]:
         bad=copy.deepcopy(good);bad[key]=value;run(bad,False)
     (p/'landscape-table.png').write_bytes(png(2,3));run(good,False)
-print('PASS: 1 valid and 10 invalid detached native evidence fixtures (synthetic only)')
+    (p/'landscape-table.png').write_bytes(png(3,2))
+    pkg='io.neonguandan.masterpiecepreview';extended=copy.deepcopy(good);extended['package']=pkg
+    run(extended,False) # Old six-step evidence cannot satisfy new final release.
+    extended['webview_chromium_major']=131;extended['font_scale']={'before':'1.0','tested':1.3}
+    extended['checks']+=['System font scale 1.3, native expanded picker and controls survive configuration change','Actual system notification panel opened','System panel collapse restores same durable hand and usable controls']
+    for name in ('large-font-picker','large-font-table','system-shade','after-system-shade','post-shade-restored-table'):
+        b=png(2,3);(p/(name+'.png')).write_bytes(b);extended['screenshots'][name]={'width':2,'height':3,'sha256':hashlib.sha256(b).hexdigest()}
+    run(extended,True)
+    bad=copy.deepcopy(extended);bad['font_scale']['tested']=1.0;run(bad,False)
+    bad=copy.deepcopy(extended);bad['webview_chromium_major']=107;run(bad,False)
+    (p/'system-shade.png').write_bytes(png(3,2));run(extended,False)
+print('PASS: 2 valid and 14 invalid detached native evidence fixtures (synthetic only)')

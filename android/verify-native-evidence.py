@@ -12,14 +12,21 @@ def verify(directory, package, apk_sha):
     assert data['package']==package and data['apk_sha256']==apk_sha, 'Native smoke used different APK'
     assert re.fullmatch(r'emulator-\d+',data['serial']) and int(data['sdk'])>=26
     required=['Android package installation','Offline native Activity launch and actual WebView lobby','Native touch starts a real 27-card game','Native WebView hint and play, then next human turn','Native orientation command rotates actual emulator','Background, process stop and relaunch preserve resumable game']
-    assert all(x in data['checks'] for x in required) and sorted(data['checks'],key=data['checks'].index)==data['checks']
+    extended=package=='io.neonguandan.masterpiecepreview'
+    if extended:
+        required+=['System font scale 1.3, native expanded picker and controls survive configuration change','Actual system notification panel opened','System panel collapse restores same durable hand and usable controls']
+        assert type(data['webview_chromium_major']) is int and data['webview_chromium_major']>=108
+        assert abs(data['font_scale']['tested']-1.3)<.01
+    assert all(x in data['checks'] for x in required)
     assert len(set(data['checks']))==len(data['checks'])
     assert [data['checks'].index(x) for x in required]==sorted(data['checks'].index(x) for x in required)
     count=data['restored_hand_count']; cards=data['played_hand_labels']
     assert type(count) is int and 0<count<27 and count==len(set(cards))==len(cards) and all(re.search(r'第[一二]副',card) for card in cards)
     assert data['app_anr_events']==[], 'App ANR recorded'
     images=data['screenshots']
-    for name in ('offline-lobby','portrait-table','after-play','landscape-table','restored-lobby','restored-table'):
+    names=['offline-lobby','portrait-table','after-play','landscape-table','restored-lobby','restored-table']
+    if extended:names+=['large-font-picker','large-font-table','system-shade','after-system-shade','post-shade-restored-table']
+    for name in names:
         row=images[name]; p=directory/(name+'.png'); assert p.is_file() and not p.is_symlink()
         raw=p.read_bytes(); assert raw[:8]==b'\x89PNG\r\n\x1a\n' and raw[12:16]==b'IHDR'
         w,h=struct.unpack('>II',raw[16:24]);assert w>0 and h>0 and (w,h)==(row['width'],row['height'])
