@@ -965,3 +965,54 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
  #modal-content>.settings-pane-body>#settings-audio>.settings-row:has(#quiet-table),#modal-content>.settings-pane-body>#settings-audio>#audio-preview-status,#modal-content>.settings-pane-body>#settings-audio>#audio-restore{grid-column:1/-1}
  #modal-content>.settings-pane-body>#settings-audio>#music-preview,#modal-content>.settings-pane-body>#settings-audio>#effects-preview{margin:4px 0}
 }
+
+/* R88 — A rules field guide: real card examples, clearly separated ordinary
+   comparison and bomb power, stable practice and topic routes. */
+#modal:not(.picker-modal):has(.rules-atlas){overflow:hidden;max-width:700px}
+#modal-content>.rules-atlas{display:flex;flex-direction:column;gap:6px;max-height:calc(92dvh - 58px);min-height:0}
+.rules-atlas>#school-start{flex:none;min-height:44px;margin:0;padding:8px;font-size:15px}
+.rule-topic-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:3px 0;padding-bottom:7px;border-bottom:1px solid #c6ac7060;flex:none}
+.rule-topic-nav button{min-width:44px;min-height:44px;padding:5px 3px;line-height:1.2;font-size:12px;background:#123025;border:1px solid #c5af735e;border-radius:7px;color:#eddfb6}
+.rule-topic-nav button[aria-pressed=true]{background:#e2c184;color:#18382a;border-color:#ffdfa4;font-weight:800}
+.rule-pane-body{min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 2px 5px;scrollbar-width:thin;overscroll-behavior:contain}
+.rule-pane>h3{font-size:16px;color:#ffe4ae;margin:7px 0}
+.rule-pane p.rule-note{color:#dbdec6;font-size:12px;line-height:1.5;margin:6px 0 10px}
+.rule-example-grid,.rule-power-grid{display:grid;gap:8px;margin:8px 0 13px}
+.rule-example{padding:9px 8px;border:1px solid #c6af7058;border-radius:8px;background:#123226;min-width:0}
+.rule-example h3{font-size:14px;line-height:1.25;margin:0 0 5px;color:#f9e5b5}
+.rule-cards{display:flex;flex-wrap:wrap;min-width:0;gap:4px;align-items:center}
+.rule-cards .info-card{min-width:29px;min-height:30px;font-size:12px;padding:4px}
+.rule-example p{line-height:1.4;font-size:11px;margin:6px 0 0;color:#dce4c8}
+.rule-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;background:#102f24;border:1px solid #c6af7045;border-radius:8px}
+.rule-flow small{color:#e7d4a8;font-size:11px;display:block;margin-bottom:5px}
+.rule-flow>span,.rule-flow>strong{color:#ead18c}
+.rule-flow>strong{font-size:12px}
+.rule-strength{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.rule-strength>span{color:#f2dbad;font-weight:800}
+.rule-power-step{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:6px}
+.rule-power-order{display:grid;place-items:center;width:24px;height:24px;background:#e0c17f;border-radius:50%;font-size:12px;font-weight:800;color:#203729}
+.rule-steps{display:grid;gap:7px}
+.rule-steps>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px;background:#143a2b;border:1px solid #c6af705e;border-radius:8px;color:#efdfb2;font-size:13px}
+.rule-steps>div span{color:#f4d795;font-weight:800}
+@media(orientation:portrait) and (max-height:600px){
+ #modal:not(.picker-modal):has(.rules-atlas){width:calc(100% - 20px);padding:13px 12px}
+ #modal-content>.rules-atlas{max-height:calc(92dvh - 28px);gap:4px}
+ #modal-content .rules-atlas>h2{font-size:20px;line-height:1.2;margin:5px 36px 5px 0}
+ .rules-atlas .guide-step{gap:9px;padding:6px 0}
+ .rules-atlas .guide-step>div{min-width:0}
+ .rules-atlas .guide-step p{font-size:12px;line-height:1.55}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:650px){
+ #modal:not(.picker-modal):has(.rules-atlas){width:min(94vw,820px);max-width:94vw;padding:12px 20px}
+ #modal-content>.rules-atlas{max-height:calc(94dvh - 26px);gap:4px}
+ #modal-content .rules-atlas>h2{font-size:23px;line-height:1.2;margin:3px 36px 4px 0}
+ .rules-atlas #school-start{max-width:360px}
+ .rule-example-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rule-power-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rules-atlas #rule-pane-start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+ .rules-atlas #rule-pane-start[hidden]{display:none!important}
+ .rules-atlas #rule-pane-start .guide-step{gap:6px;align-items:start}
+ .rules-atlas #rule-pane-start .guide-step>div{min-width:0}
+ .rules-atlas #rule-pane-start .guide-step p{font-size:12px;line-height:1.5}
+ .rules-atlas .guide-step>b{width:24px;height:24px;margin-top:5px}
+}

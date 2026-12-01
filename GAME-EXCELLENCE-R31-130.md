@@ -193,3 +193,6 @@ Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Indep
 
 ## R87 — usable settings tabs without weakening prior user-entry tests (candidate)
 Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R88 — engine-verified rule atlas with 15 actual legal examples and five power comparisons (candidate)
+Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
