@@ -135,7 +135,8 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   const later = injected('setTimeout', globalThis.setTimeout.bind(globalThis));
   const cancel = injected('clearTimeout', globalThis.clearTimeout.bind(globalThis));
   let settings = cleanSettings(AUDIO_DEFAULTS, initialSettings);
-  let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null;
+  let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null, previewBus = null;
+  let previewMode = null, previewTimer = null, previewEpoch = 0, previewEnd = null;
   let scene = 'table', musicLayer = 'lead', effectRoute = null, effectPriority = 2;
   const layerBuses = new Map(), seatBuses = new Map();
   const variations = new Map(), toneCache = new Map();
@@ -147,9 +148,11 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   const voices = new Set(), listeners = [], effectTimes = new Map();
   const musicAudible = () => settings.musicEnabled && settings.musicVolume > 0;
   const effectsAudible = () => settings.effectsEnabled && settings.effectsVolume > 0;
-  const effectiveActive = () => active && visible && pageVisible && platformActive && !destroyed;
-  const wantsAudio = () => unlocked && effectiveActive() && (musicAudible() || effectsAudible());
-  const canPlay = () => wantsAudio() && context?.state === 'running';
+  const lifecycleActive = () => visible && pageVisible && platformActive && !destroyed;
+  const effectiveActive = () => active && lifecycleActive();
+  const tableAudio = () => unlocked && effectiveActive() && !previewMode && (musicAudible() || effectsAudible());
+  const wantsAudio = () => tableAudio() || (unlocked && lifecycleActive() && !!previewMode);
+  const canPlay = () => tableAudio() && context?.state === 'running';
 
   function error(reason) {
     lastError = reason?.message || String(reason || 'Audio unavailable');
@@ -195,6 +198,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function updateGains() {
     setGain(musicBus, musicAudible() ? settings.musicVolume * 0.58 : 0);
     setGain(effectsBus, effectsAudible() ? settings.effectsVolume * 0.66 : 0);
+    setGain(previewBus, previewMode==='music' ? settings.musicVolume*.58 : previewMode==='effects' ? settings.effectsVolume*.66 : 0);
   }
 
   function setScene(name) {
@@ -218,7 +222,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     });
   }
   function route(kind) {
-    return kind === 'music' ? (layerBuses.get(musicLayer) || musicBus) : (effectRoute || effectsBus);
+    return kind === 'preview' ? previewBus : kind === 'music' ? (layerBuses.get(musicLayer) || musicBus) : (effectRoute || effectsBus);
   }
 
   function ensureContext() {
@@ -256,6 +260,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
           }
         } catch { for (const node of seatBuses.values()) node.disconnect(); seatBuses.clear(); }
       }
+      previewBus=candidate.createGain();previewBus.gain.value=0;previewBus.connect(candidate.destination);
       listen(context, 'statechange', () => {
         if (destroyed) return;
         if (context.state !== 'running') {
@@ -269,7 +274,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       error(reason);
       try { Promise.resolve(candidate?.close()).catch(() => {}); } catch { /* No viable context. */ }
       layerBuses.clear(); seatBuses.clear();
-      context = musicBus = effectsBus = musicFader = null;
+      context = musicBus = effectsBus = musicFader = previewBus = null;
       return false;
     }
   }
@@ -487,8 +492,9 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function reconcile() {
     if (destroyed || !context) return;
     updateGains();
-    if (!musicAudible() || !wantsAudio()) stopMusic();
-    if (!effectsAudible() || !wantsAudio()) { stopVoices('effects'); resetDuck(); }
+    if (!lifecycleActive()&&previewMode) clearPreview();
+    if (!musicAudible() || !tableAudio()) stopMusic();
+    if (!effectsAudible() || !tableAudio()) { stopVoices('effects'); resetDuck(); }
     if (transition || unlockPromise) return;
     if (!wantsAudio()) {
       if (context.state === 'running') changeContextState('suspend');
@@ -616,6 +622,44 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } finally { effectRoute = null; effectPriority = 2; }
   }
 
+  function clearPreview() {
+    ++previewEpoch;
+    if(previewTimer!==null)cancel(previewTimer);
+    previewTimer=null;
+    stopVoices('preview');
+    previewMode=null;
+    const cb=previewEnd;previewEnd=null;
+    if(cb)try{cb()}catch{}
+  }
+  function cancelPreview(){clearPreview();reconcile();}
+  async function preview(kind,onEnd){
+    if(!lifecycleActive()||!['music','effects'].includes(kind)||
+      (kind==='music'?settings.musicVolume:settings.effectsVolume)<=0)return false;
+    clearPreview();
+    previewMode=kind;previewEnd=typeof onEnd==='function'?onEnd:null;
+    const epoch=++previewEpoch;reconcile();
+    const ok=await unlock();
+    if(epoch!==previewEpoch)return false;
+    if(!ok||!lifecycleActive()||context?.state!=='running'){cancelPreview();return false;}
+    try{
+      const t=context.currentTime+.015;
+      // Two short original samples, bounded regardless of saved switches.
+      if(kind==='music'){
+        for(const [n,dt] of [[69,0],[74,.18],[78,.38],[76,.57]])
+          string('preview',n,t+dt,.31,.21);
+        tone('preview',MIDI(38),t,.51,.12,'sine',null,.012,.28);
+      }else{
+        wood('preview',t,1270,.14);
+        noise('preview',t+.22,.065,.155,1800,'bandpass',.072);
+        wood('preview',t+.233,405,.15);
+        string('preview',69,t+.26,.18,.075);
+        bell('preview',74,t+.49,.095,.19);
+      }
+      previewTimer=later(()=>{if(epoch===previewEpoch)cancelPreview()},1050);
+      return true;
+    }catch(reason){error(reason);cancelPreview();return false;}
+  }
+
   function configure(patch = {}) {
     if (!destroyed) {
       settings = cleanSettings(settings, patch);
@@ -632,10 +676,11 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function destroy() {
     if (destroyed) return closePromise || Promise.resolve();
     destroyed = true;
+    clearPreview();
     stopMusic();
     stopVoices();
     for (const remove of listeners.splice(0)) remove();
-    for (const bus of [musicBus, effectsBus, musicFader, ...layerBuses.values(), ...seatBuses.values()]) {
+    for (const bus of [musicBus, effectsBus, musicFader, previewBus, ...layerBuses.values(), ...seatBuses.values()]) {
       try { bus?.disconnect(); } catch { /* A closed context is already silent. */ }
     }
     noiseBuffer = null;
@@ -657,9 +702,9 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     getState: () => ({
       supported: typeof Context === 'function', unlocked, active,
       effectiveActive: effectiveActive(), running: context?.state === 'running',
-      musicPlaying, scene, cachedTones:toneCache.size, destroyed, error: lastError,
+      musicPlaying, previewMode, scene, cachedTones:toneCache.size, destroyed, error: lastError,
     }),
-    unlock, configure, setActive, setScene, playEffect, destroy,
+    unlock, configure, setActive, setScene, playEffect, preview, cancelPreview, destroy,
   };
 }
 

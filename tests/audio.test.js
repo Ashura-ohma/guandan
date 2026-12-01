@@ -598,3 +598,26 @@ test('when note-buffer allocation fails, oscillator fallback preserves a playabl
  assert.equal(f.audio.getState().error,null);
  await f.audio.destroy();
 });
+
+
+test('explicit lobby audition is bounded, leaves switches off, and cancels when interrupted',async()=>{
+ const f=fixture();f.audio.setActive(false);
+ assert.equal(f.contexts.length,0);
+ assert.equal(await f.audio.preview('music'),true);
+ assert.equal(f.audio.getState().previewMode,'music');
+ assert.equal(f.audio.settings.musicEnabled,false);
+ assert.equal(f.audio.getState().musicPlaying,false);
+ assert.equal(f.audio.playEffect('play'),false);
+ assert.ok(f.context.sources.length>=4);
+ f.window.emit('guandan-pause');
+ assert.equal(f.audio.getState().previewMode,null);
+ assert.ok(f.context.sources.every(n=>n.disconnected));
+ f.window.emit('guandan-resume');await flush();
+ assert.equal(f.audio.getState().running,false);
+ assert.equal(await f.audio.preview('effects'),true);
+ const [key,{callback}]=[...f.timers.entries()][0];f.timers.delete(key);callback();await flush();
+ assert.equal(f.audio.getState().previewMode,null);
+ assert.equal(f.audio.getState().running,false);
+ assert.equal(f.audio.settings.effectsEnabled,false);
+ await f.audio.destroy();
+});

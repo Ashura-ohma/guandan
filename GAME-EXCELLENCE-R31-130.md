@@ -115,3 +115,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ### R40 — 实测 CI 混合触控/键盘纠正（不重复计轮）
 CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中未禁用焦点按钮，但浏览器未派发click；不是异步历史误差。局部显式Space键按下/释放激活，blur/pointer/disabled/disconnected取消，禁止重复键双触发，Enter仍原生。旧同用例真实红，新45/45次完整旅程绿并保留原断言、存档字节不变。集成Node通过。
+
+## R63 — add isolated audio audition controls（候选）
+实际两种声音都关时试听、替换、关闭，不更改保存，不启动自动音乐。 集成：ℹ tests 196；ℹ pass 196；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
