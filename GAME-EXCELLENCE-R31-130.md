@@ -274,3 +274,6 @@ Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Indep
 
 ## R114 — cancel running animations on native pause (candidate)
 Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R115 — cancel obsolete old settlement tail at next round (candidate)
+Actual ordered integrated source: ℹ tests 240; ℹ pass 240; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

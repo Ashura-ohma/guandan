@@ -772,3 +772,16 @@ test('unrelated route changes in the default muted state need not nag or lock fu
  assert.equal(f.audio.getState().outputAvailable,true);assert.equal(f.contexts.length,0);
  assert.equal(await f.audio.preview('music'),true);await f.audio.destroy();
 });
+
+
+test('R115 new hand terminates old result and effect voices but keeps the ambient music scheduler',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true});await f.audio.unlock();
+ const ambience=[...f.context.sources],clock=[...f.timers.keys()][0];
+ assert.ok(f.audio.finishRound(true));const tail=f.context.sources.slice(ambience.length);
+ assert.ok(tail.some(n=>n.stopTime>f.context.currentTime+.5));
+ assert.ok(f.audio.beginRound());
+ assert.ok(tail.every(n=>n.disconnected));
+ assert.ok(ambience.every(n=>!n.disconnected));
+ assert.deepEqual([...f.timers.keys()],[clock]);assert.equal(f.audio.getState().musicPlaying,true);
+ assert.ok(f.audio.playEffect('deal'));await f.audio.destroy();
+});

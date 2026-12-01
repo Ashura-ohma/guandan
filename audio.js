@@ -673,6 +673,16 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } finally { effectRoute = null; effectPriority = 2; }
   }
 
+  function beginRound() {
+    if(destroyed)return false;
+    // End the event ownership of the previous hand. The ambient score is
+    // intentionally continuous across deals; old impacts/results are not.
+    if(previewMode)clearPreview(false);
+    stopVoices('effects');stopVoices('cadence');
+    effectTimes.clear();resetDuck();reconcile();
+    return true;
+  }
+
   function finishRound(won) {
     if(effectsAudible())return playEffect(won?'win':'lose');
     if(!canPlay()||!musicAudible())return false;
@@ -777,7 +787,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       effectiveActive: effectiveActive(), outputAvailable, running: context?.state === 'running',
       musicPlaying, previewMode, scene, cachedTones:toneCache.size, destroyed, error: lastError,
     }),
-    unlock, configure, setActive, setScene, playEffect, finishRound, preview, cancelPreview, restoreOutput, destroy,
+    unlock, configure, setActive, setScene, playEffect, beginRound, finishRound, preview, cancelPreview, restoreOutput, destroy,
   };
 }
 
