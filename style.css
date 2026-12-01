@@ -1016,3 +1016,6 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
  .rules-atlas #rule-pane-start .guide-step p{font-size:12px;line-height:1.5}
  .rules-atlas .guide-step>b{width:24px;height:24px;margin-top:5px}
 }
+
+/* R93: read-only card browsing must preserve every printed rank/suit. */
+#hand .card[aria-disabled=true],#picker-grid .card[aria-disabled=true]{opacity:1;filter:none;cursor:default}
