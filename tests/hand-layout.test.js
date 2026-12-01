@@ -29,3 +29,11 @@ test('two heart level cards expose every legal non-joker declaration; no stale/i
  const stale=assessSelection(wilds,2,target,chosen);assert.notEqual(stale.combo.rank,7);assert.equal(stale.combo.rank,9);
  const invented={...chosen,key:100,rank:16};assert.equal(assessSelection(wilds,2,null,invented).combo.rank,2);
 });
+test('feedback differentiates an incompatible shape from same-shape size and a power target',()=>{
+ const c=(r,id)=>({rank:r,suit:'S',id});
+ const pair=[c(9,'a'),c(9,'b')],single=classify([c(5,'t')],2);
+ assert.equal(assessSelection(pair,2,single).reason,'wrong-pattern');
+ assert.equal(assessSelection([c(3,'x')],2,single).reason,'too-small');
+ const bomb=classify([c(6,'b1'),c(6,'b2'),c(6,'b3'),c(6,'b4')],2);
+ assert.equal(assessSelection(pair,2,bomb).reason,'need-power');
+});

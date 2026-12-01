@@ -34,5 +34,10 @@ export function assessSelection(cards, level, target = null, declaration = null)
   const explicit=choices.find(combo=>sameDeclaration(combo,declaration));
   const legal=explicit||(!target?choices[0]:classify(cards,level,target));
   if (legal) return { valid:true, combo:legal, reason:'ready', choices };
-  return { valid:false, combo:natural, reason:natural?'too-small':'invalid', choices };
+  let reason=natural?'too-small':'invalid';
+  if(natural&&target){
+    if(target.bomb&&!all.some(c=>c.bomb))reason='need-power';
+    else if(!target.bomb&&!all.some(c=>c.type===target.type&&c.size===target.size))reason='wrong-pattern';
+  }
+  return { valid:false, combo:natural, reason, choices };
 }

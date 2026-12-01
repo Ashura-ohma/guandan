@@ -356,13 +356,14 @@ function selectionAssessment(){return assessSelection(state.hands[0].filter(c=>s
 function selectionLabel(){
  if(!state)return;if(tributePending(state)){setDeclarationControl('#choose-declaration',0);return tributeControls()}const a=selectionAssessment(),mine=state.turn===0&&!state.result&&!auto,n=selected.size,el=$('#selection-status');
  $('#play').disabled=!state.result&&(!mine||!a.valid);$('#clear').disabled=n===0;$('#undo').disabled=selectionHistory.length===0;
- el.classList.toggle('valid',a.valid);el.classList.toggle('invalid',!!n&&!a.valid);setDeclarationControl('#choose-declaration',mine?a.choices.length:0);
+ el.classList.toggle('valid',mine&&a.valid);el.classList.toggle('invalid',mine&&!!n&&!a.valid);setDeclarationControl('#choose-declaration',mine?a.choices.length:0);
  if(!n)el.textContent=auto?'正在自动出牌':settings.handOrder==='group'?'左右滑动看分组 · 点牌选择':$('#hand').dataset.scrollable==='true'?'左右滑动看余牌 · 可展开大牌选择':'点牌单选 · 横划同一行连选，松手确认';
  else {
-  const verdict=!mine?'等轮到你':a.valid?'可出牌':a.reason==='too-small'?'压不过桌面':'暂不成牌';
+  const verdict=!mine?'等轮到你':a.valid?'可出牌':
+   a.reason==='wrong-pattern'?'需'+comboLabel(state.trick.combo):a.reason==='need-power'?'需更强火力':a.reason==='too-small'?'压不过桌面':'暂不成牌';
   el.textContent=verdict+(a.combo?' · '+(a.choices.length>1?declarationTitle(a.combo):comboLabel(a.combo)):'')+' · '+n+' 张';
  }
- el.title=el.textContent;
+ el.title=el.textContent;$('#play').title=el.textContent;
 }
 function declarationTitle(c){
  const label=comboLabel(c),safeRank=r=>Number.isInteger(r)&&r>=2&&r<=16?rank(r):'?',suit=({S:'黑桃',H:'红桃',D:'方块',C:'梅花'})[c.suit]||'';

@@ -61,3 +61,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R42 — restore nested modal focus（候选）
 真实键盘初开、三层嵌套dialog焦点0/9→9/9，Esc仍返回原按钮。 集成：ℹ tests 172；ℹ pass 172；ℹ fail 0；CI真实入口专项已加入。
+
+## R43 — explain shape versus strength mismatch（候选）
+真实完整种子手牌两尺寸：区分形状、火力与牌小，等待轮次不误着色。 集成：ℹ tests 173；ℹ pass 173；ℹ fail 0；CI真实入口专项已加入。
