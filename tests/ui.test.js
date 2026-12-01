@@ -25,11 +25,22 @@ test('four seat panels retain plays and passes, reset only after closing, and re
 test('card size persists and orientation controls do not mutate saved game',()=>{const h=harness();h.click('mode:classic');const before=JSON.stringify(h.sandbox.inspect().state);h.click('settings');h.node('card-size').onchange({target:{value:'large'}});assert.equal(JSON.parse(h.storage.get('guandan-settings')).cardSize,'large');assert.equal(h.node('body').classList.contains('large-cards'),true);h.click('modal-close');h.sandbox.window.location={hostname:'appassets.androidplatform.net',href:''};h.click('orientation');assert.equal(h.sandbox.window.location.href,'https://appassets.androidplatform.net/ui/landscape');h.click('orientation');assert.equal(h.sandbox.window.location.href,'https://appassets.androidplatform.net/ui/auto');h.sandbox.window.innerWidth=844;h.sandbox.window.innerHeight=390;h.node('hand').clientWidth=828;h.events.resize();assert.equal(JSON.stringify(h.sandbox.inspect().state),before);assert.equal((h.node('hand').innerHTML.match(/data-card=/g)||[]).length,27);assert.equal((h.node('hand').innerHTML.match(/class="hand-row"/g)||[]).length,1);h.sandbox.window.innerWidth=390;h.sandbox.window.innerHeight=844;h.node('hand').clientWidth=374;h.events.resize();assert.equal((h.node('hand').innerHTML.match(/class="hand-row"/g)||[]).length,2);assert.equal(JSON.stringify(h.sandbox.inspect().state),before)});
 test('old saved game migrates without resetting hand or prior trick history',()=>{const h=harness();h.click('mode:classic');h.click('hint');h.click('play');const before=JSON.parse(h.storage.get('guandan-game'));delete before.state.trickNumber;h.storage.set('guandan-game',JSON.stringify(before));const r=harness(h.storage);r.click('mode:classic');r.click('resume');assert.deepEqual(JSON.parse(JSON.stringify(r.sandbox.inspect().state)),before.state);assert.ok(r.node('play-seat-0').innerHTML.includes('mini-hand'));assert.equal(r.node('body').classList.contains('playing'),true)});
 
-// A real final user play, with a deterministic partner-first finish.
+// A complete seeded 108-card history, not an impossible synthetic three-card
+// checkpoint. Find a genuine one-card partner-first double-top ending.
+let finalFixture;
 function completeFixture(h){
+ if(!finalFixture){
+  for(let i=0;i<300&&!finalFixture;i++){
+   const candidate=engine.createGame({seed:'qa-final-'+i});
+   for(let n=0;n<350&&!candidate.result;n++){
+    const seat=candidate.turn,m=engine.chooseMove(candidate,seat),before=seat===0&&candidate.hands[0].length===1&&candidate.finished[0]===2?JSON.parse(JSON.stringify(candidate)):null;
+    if(m)engine.play(candidate,seat,m.ids,m.combo);else engine.pass(candidate,seat);
+    if(before&&m&&candidate.result?.order[0]===2&&candidate.result.order[1]===0)finalFixture={before,id:m.ids[0]};
+   }
+  }assert.ok(finalFixture,'real partner-first double-top fixture required');
+ }
  h.click('mode:classic');const s=h.sandbox.inspect().state;
- s.hands=[[{id:'final-card',rank:3,suit:'S'}],[{id:'opponent-one',rank:4,suit:'S'}],[],[{id:'opponent-three',rank:5,suit:'S'}]];
- s.finished=[2];s.turn=0;h.sandbox.renderUI();h.click('card:final-card');h.click('play');
+ Object.assign(s,JSON.parse(JSON.stringify(finalFixture.before)));h.sandbox.renderUI();h.click('card:'+finalFixture.id);h.click('play');
  assert.ok(s.result);return s;
 }
 test('final play settles stats and classic upgrade before the result timer, survives immediate reload',()=>{
@@ -339,7 +350,7 @@ test('journey records real result once, survives mirror loss, and exposes object
  const h=harness();h.click('journey-button');assert.match(h.node('modal-content').innerHTML,/我的牌艺/);
  h.click('journey-goal-double');assert.equal(JSON.parse(h.storage.get('guandan-journey-goal-v1')),'double');h.click('modal-close');
  completeFixture(h);h.tick();assert.match(h.node('modal-content').innerHTML,/本局牌座记录/);h.click('result-journal');assert.match(h.node('modal-content').innerHTML,/整局出牌记录/);h.click('modal-close');h.tick();
- assert.equal(h.sandbox.inspect().stats.journey.records[0].place,2);assert.equal(h.sandbox.inspect().stats.journey.records[0].plays,1);
+ assert.equal(h.sandbox.inspect().stats.journey.records[0].place,2);assert.equal(h.sandbox.inspect().stats.journey.records[0].plays,h.sandbox.inspect().state.history.filter(a=>a.type==='play'&&a.seat===0).length);
  assert.ok(h.sandbox.inspect().stats.journey.milestones.includes('double'));assert.ok(!h.sandbox.inspect().stats.journey.milestones.includes('head'));
  h.click('result-journey');assert.match(h.node('modal-content').innerHTML,/已达成/);h.click('journey-back');h.sandbox.showResults();assert.equal(h.sandbox.inspect().stats.journey.records.length,1);
  h.click('back-lobby');h.storage.delete('guandan-stats');const restored=harness(h.storage);restored.click('journey-button');
@@ -360,7 +371,7 @@ test('optional three-failed-A rule is frozen on deal; displays actual demotion a
  const data=new Map([['guandan-settings',JSON.stringify({aChallengeEnabled:true})],['guandan-match',JSON.stringify({levels:[14,9],level:14,aFailures:[2,0]})]]),h=harness(data);
  h.click('mode:classic');const s=h.sandbox.inspect().state;assert.equal(s.aFailures[0],2);
  h.click('game-settings');h.click('a-challenge-toggle');assert.equal(JSON.parse(data.get('guandan-settings')).aChallengeEnabled,false);assert.equal(s.aFailures[0],2);h.click('modal-close');
- s.finished=[0,1];s.hands=[[],[],[{id:'a-0',rank:4,suit:'S'}],[{id:'a-1',rank:5,suit:'S'}]];s.turn=3;engine.play(s,3,['a-1']);h.sandbox.showResults();
+ let finalA;for(let i=0;i<100&&!finalA;i++){const candidate=engine.createGame({seed:'qa-a-demote-'+i,level:14,teamLevels:[14,9],aFailures:[2,0]});for(let n=0;n<350&&!candidate.result;n++){const m=engine.chooseMove(candidate);if(m)engine.play(candidate,candidate.turn,m.ids,m.combo);else engine.pass(candidate,candidate.turn)}if(candidate.result?.demotedTeams?.includes(0)&&candidate.result.nextLevel===2)finalA=candidate;}assert.ok(finalA,'real A demotion fixture required');Object.assign(s,finalA);h.sandbox.showResults();
  const html=h.node('modal-content').innerHTML;assert.match(html,/本队退回 2/);assert.match(html,/我方 三次不过 A，退回 2/);assert.doesNotMatch(html,/升 1 级/);
  const saved=JSON.parse(data.get('guandan-game'));assert.equal(saved.match.level,2);assert.deepEqual(saved.match.aFailures,[0,0]);assert.equal(saved.stats.rounds,1);
  const restored=harness(data);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,2);

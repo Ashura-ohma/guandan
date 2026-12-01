@@ -142,3 +142,6 @@ Android device route loss事件持久静音，显式恢复才播放，不新增�
 
 ### Native actual play and launch correction (no extra round)
 CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-distinct cards/touch hint and play/real landscape; persisted lobby displayed actual played6 remaining21 after process restart. Evidence ZIP ceaf86ca799706b1028ccdff098256bdaa1b1a5588647743fa1c56493aeb0cc9. Strict resume parser now checks sum=27 and exact pack-distinct card identities after actual relaunch, not obsolete 张 suffix. A startup own-app FocusEvent ANR was observed; final PASS requires zero own-app ANR. Defer immersive and evaluateJavascript until WebView page-ready to avoid early contention, preserve pause callback. Actual fixture and JVM lifecycle regression passed; next native run must independently confirm success.
+
+## R73 — validate exact physical deck on checkpoint recovery（候选）
+真实两屏8项损坏牌局旧接受→新拒绝且不覆盖原记录，验证108张实体、合法ID及rank/suit/pack。保留真实完整历史的旧档。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。

@@ -93,6 +93,12 @@ function normalizeMatch(raw){
 function storedCard(c){
  return objectRecord(c)&&typeof c.id==='string'&&/^[\w-]{1,48}$/.test(c.id)&&integerIn(c.rank,2,16)&&(c.rank>14?c.suit==='J':['S','H','C','D'].includes(c.suit));
 }
+// A genuine active table contains each of the 108 physical cards exactly once
+// across remaining hands and public plays. IDs encode pack/suit/rank; accepting
+// merely unique arbitrary strings would silently continue a damaged deck.
+function physicalCard(c){
+ const m=/^([01])-([SHCDJ])-(\d+)$/.exec(c.id);return !!m&&m[2]===c.suit&&m[3]===String(c.rank)&&(c.pack===undefined||c.pack===Number(m[1]));
+}
 function storedCards(cards,min=0,max=27){return Array.isArray(cards)&&integerIn(cards.length,min,max)&&cards.every(storedCard)&&new Set(cards.map(c=>c.id)).size===cards.length}
 function storedCombo(v,size){
  return objectRecord(v)&&['single','pair','triple','fullHouse','straight','pairRun','tripleRun','bomb','straightFlush','jokerBomb'].includes(v.type)&&v.size===size&&Number.isFinite(v.key)&&integerIn(v.rank,2,16);
@@ -109,7 +115,7 @@ function checkedState(s){
  if(s.teamLevels!==undefined&&!validLevels(s.teamLevels))return false;
  if(!Array.isArray(s.history)||s.history.length>500||!s.history.every(validHistory)||!integerIn(s.moveNumber,0,500)||!integerIn(s.passes,0,3))return false;
  const dealt=s.hands.flat().concat(s.history.filter(a=>a.type==='play').flatMap(a=>a.cards));
- if(dealt.length>108||new Set(dealt.map(c=>c.id)).size!==dealt.length)return false;
+ if(dealt.length!==108||!dealt.every(physicalCard)||new Set(dealt.map(c=>c.id)).size!==dealt.length)return false;
  if(!s.hands.every((h,i)=>s.finished.includes(i)===(h.length===0)))return false;
  if(s.trick!==null&&!storedPlay(s.trick))return false;
  if(s.trick&&s.trick.cards.some(c=>s.hands.some(h=>h.some(d=>d.id===c.id))))return false;
