@@ -63,6 +63,7 @@ jobs:
           node qa/rotation-lifecycle.cjs
           node tests/feel-browser.cjs
           node qa/school-smoke.cjs
+          node qa/learning-lab-smoke.cjs
           node qa/tribute-smoke.cjs
           node qa/stability-smoke.cjs
           node qa/polish-qa.cjs

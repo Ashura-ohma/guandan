@@ -769,6 +769,27 @@ const schoolLessons = [
   {key:'pressure',name:'抵挡报单压力',scene:'对手刚打出单张 8，只剩一张。你有 A、9 和一对 4。',goal:'本题练习用手里最大的普通单张压住对手。',hint:'对手已经报单，优先考虑防止他再轻松接上一张；这里你没有王或级牌。',
    table:schoolDeal([[8,'S']]),hand:schoolDeal([[14,'C'],[9,'H'],[4,'S'],[4,'D']]),owner:'对手',goalCombo:['single',14],explain:'A 比 9 更难被另一张普通牌接走，增加了阻挡机会，但不能保证对手没有更大的级牌或王。'}
 ];
+// Repeatable rule variations: deterministic index, real two-deck faces, no daily pressure.
+function schoolLabLesson(index){
+ const n=Math.max(0,Math.min(9999,Number.isInteger(index)?index:0)),variant=n%4,k=Math.floor(n/4),level=2+k%13;
+ const ordinary=Array.from({length:13},(_,i)=>i+2).filter(r=>r!==level);
+ const start=(k*7)%8, [low,mid,high]=ordinary.slice(start,start+3),suits=['S','H','C','D'],a=suits[k%4],b=suits[(k+1)%4],c=suits[(k+2)%4];
+ let detail;
+ if(variant===0)detail={name:'刚好接住同型',scene:'对手出一对 '+rank(low)+'。你有一对 '+rank(mid)+'、一对 '+rank(high)+'。',goal:'节省大牌：用最小的合法对子跟牌。',table:[[low,a],[low,b]],hand:[[high,c],[mid,a],[high,a],[mid,b]],goalCombo:['pair',mid],hint:'先比较普通点数，不要把更大对子用掉。',explain:'一对 '+rank(mid)+' 刚好够接，留下 '+rank(high)+' 对。'};
+ else if(variant===1)detail={name:'级牌和王牌力',scene:'打 '+rank(level)+'，对手出 A（若打 A，则对手出 K）。',goal:'找普通花色级牌跟上，不动王。',table:[[level===14?13:14,a]],hand:[[ordinary[(k+3)%ordinary.length],b],[level,'S'],[16,'J'],[15,'J']],goalCombo:['single',level],hint:'除王以外，当前级牌单张最大。',explain:rank(level)+' 是这一局的级牌，王仍留在手里。'};
+ else if(variant===2){
+  const first=3+k%8,seq=Array.from({length:5},(_,i)=>first+i),wildLevel=seq.includes(2)?14:2;
+  return labCards({key:'lab-'+n,name:'百搭补缺口',scene:'打 '+rank(wildLevel)+'。四张自然牌的顺子中间缺 '+rank(first+2)+'。',goal:'用红桃级牌补中间缺口，出五张顺子。',owner:'',level:wildLevel,table:[],hand:[[first,a],[first+1,b],[first+3,c],[first+4,a],[wildLevel,'H']],goalCombo:['straight',first+4],hint:'自然点数连续五张，红桃级牌可当空缺的普通点数。',explain:'用红桃级牌补成 '+rank(first+2)+'，完成五张顺子。'});
+ }else detail={name:'同花顺的火力',scene:'对手出五张 '+rank(low)+' 的炸弹。',goal:'选择完整五张同花顺压过。',table:[[low,'S'],[low,'H'],[low,'C'],[low,'D'],[low,'C']],hand:Array.from({length:5},(_,i)=>[3+k%8+i,k%2?'D':'S']),goalCombo:['straightFlush',7+k%8],hint:'同花顺比五张炸弹更大。同花顺需要同花色连续五张。',explain:'同花顺可以压五张炸弹；六张炸弹又大于同花顺。'};
+ return labCards({key:'lab-'+n,level,owner:'对手',...detail});
+}
+function labCards(l){
+ return {...l,hand:l.hand.map(([r,s],i)=>schoolCard(r,s,'lab-hand-'+i)),table:l.table.map(([r,s],i)=>schoolCard(r,s,'lab-table-'+i))};
+}
+function schoolLabIndex(){const n=read('school-lab-v1',0);return Number.isInteger(n)&&n>=0&&n<10000?n:0}
+function showSchoolLab(index=schoolLabIndex()){
+ openSchoolLesson(0,{lesson:schoolLabLesson(index),number:index});
+}
 function schoolStars(){
   const raw=read('school-v1',[]);
   return schoolLessons.map(l=>l.key).filter(key=>Array.isArray(raw)&&raw.includes(key));
@@ -811,14 +832,14 @@ function showSchool(){
   const reviewIndex=schoolLessons.findIndex(l=>review.includes(l.key)),nextIndex=reviewIndex>=0?reviewIndex:schoolLessons.findIndex(l=>!done.includes(l.key));
   const groups=[['入门 · 四个决定',0,4],['进阶 · 组合与级牌',4,8],['实战 · 火力与判断',8,total]];
   const row=(l,i)=>`<button id="school-lesson-${i}" class="school-row"><strong>${String(i+1).padStart(2,'0')}</strong><span>${l.name}</span><small>${review.includes(l.key)?'建议复习':done.includes(l.key)?'✓ 已练':'演练 →'}</small></button>`;
-  modal(`<section class="school school-curriculum"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>星曜牌课 · ${total} 手实战</h2><p>逐个练习牌型、搭档配合与关键决策。不计时，做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 ${total} 课"><b style="width:${100*done.length/total}%"></b></div><p class="school-notice">已掌握 ${done.length} / ${total} · 不计胜率，不动当前牌局</p>${nextIndex>=0?`<button id="school-recommended" class="play-button wide">${reviewIndex>=0?'建议复习':'继续学习'} · ${schoolLessons[nextIndex].name}</button>`:'<p class="school-finished">课程已全部练过，随时回来看任意一手。</p>'}<div class="school-list">${groups.map(([title,from,to])=>`<section class="school-chapter"><h3>${title}</h3>${schoolLessons.slice(from,to).map((l,i)=>row(l,i+from)).join('')}</section>`).join('')}</div><button id="school-tactics" class="secondary wide">进阶训练 · 战术残局 ↗</button><button id="school-rules" class="secondary wide">查看基础规则</button></section>`);
+  modal(`<section class="school school-curriculum"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>星曜牌课 · ${total} 手实战</h2><p>逐个练习牌型、搭档配合与关键决策。不计时，做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 ${total} 课"><b style="width:${100*done.length/total}%"></b></div><p class="school-notice">已掌握 ${done.length} / ${total} · 不计胜率，不动当前牌局</p>${nextIndex>=0?`<button id="school-recommended" class="play-button wide">${reviewIndex>=0?'建议复习':'继续学习'} · ${schoolLessons[nextIndex].name}</button>`:'<p class="school-finished">课程已全部练过，随时回来看任意一手。</p>'}<div class="school-list">${groups.map(([title,from,to])=>`<section class="school-chapter"><h3>${title}</h3>${schoolLessons.slice(from,to).map((l,i)=>row(l,i+from)).join('')}</section>`).join('')}</div><button id="school-lab" class="secondary wide">规则实验室 · 可换新题 ↗</button><button id="school-tactics" class="secondary wide">进阶训练 · 战术残局 ↗</button><button id="school-rules" class="secondary wide">查看基础规则</button></section>`);
   schoolLessons.forEach((_,i)=>$('#school-lesson-'+i).onclick=()=>openSchoolLesson(i));
   if(nextIndex>=0)$('#school-recommended').onclick=()=>openSchoolLesson(nextIndex);
-  $('#school-tactics').onclick=()=>showTactics(showSchool);$('#school-rules').onclick=showHelp;
+  $('#school-lab').onclick=()=>showSchoolLab();$('#school-tactics').onclick=()=>showTactics(showSchool);$('#school-rules').onclick=showHelp;
 }
-function openSchoolLesson(index){
-  const l=schoolLessons[index], picked=new Set();let cleared=false,usedHint=false;
-  modal(`<section class="school school-lesson"><div class="modal-eyebrow">牌桌小练 · ${index+1} / ${schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button></div></section>`);
+function openSchoolLesson(index,lab=null){
+  const l=lab?.lesson??schoolLessons[index], picked=new Set();let cleared=false,usedHint=false;
+  modal(`<section class="school school-lesson"><div class="modal-eyebrow">${lab?'规则实验室 · 第 '+(lab.number+1)+' 题':'牌桌小练 · '+(index+1)+' / '+schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${lab?'下一道新题 →':index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button>${lab?'<button id="school-lab-skip" class="text-button">换一题</button>':''}</div></section>`);
   const answer=$('#school-response');
   $('#school-next').hidden=true;
   const clearFeedback=()=>{
@@ -837,17 +858,19 @@ function openSchoolLesson(index){
     if(cleared)return;
     const result=gradeSchool(l,picked,passAction);answer.dataset.kind=result.kind;
     answer.textContent=({rule:'规则提醒：',legal:'合法，但换个思路：',success:'这一手过关：'})[result.kind]+result.text;
-    markSchoolReview(l.key,result.kind!=='success'||usedHint);
+    if(!lab)markSchoolReview(l.key,result.kind!=='success'||usedHint);
     if(result.kind==='success'){
-      cleared=true; save('school-v1',[...new Set([...schoolStars(),l.key])]);
+      cleared=true; if(!lab)save('school-v1',[...new Set([...schoolStars(),l.key])]);
       l.hand.forEach((_,i)=>$('#school-card-'+i).disabled=true);
       for(const id of ['school-submit','school-pass','school-hint'])$('#'+id).disabled=true;
       $('#school-next').hidden=false;
     }
   };
   $('#school-pass').onclick=()=>submit(true);$('#school-submit').onclick=()=>submit(false);
-  $('#school-hint').onclick=()=>{usedHint=true;markSchoolReview(l.key,true);answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
-  $('#school-next').onclick=()=>{if(cleared){if(index<schoolLessons.length-1)openSchoolLesson(index+1);else showSchool();}};
+  $('#school-hint').onclick=()=>{usedHint=true;if(!lab)markSchoolReview(l.key,true);answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
+  const nextLab=()=>{const next=(lab.number+1)%10000;save('school-lab-v1',next);showSchoolLab(next)};
+  if(lab)$('#school-lab-skip').onclick=nextLab;
+  $('#school-next').onclick=()=>{if(cleared){if(lab)nextLab();else if(index<schoolLessons.length-1)openSchoolLesson(index+1);else showSchool();}};
   $('#school-back').onclick=showSchool;
 }
 $('#help').onclick=showHelp;$('#quick-guide').onclick=showSchool;$('#table-help').onclick=showHelp;

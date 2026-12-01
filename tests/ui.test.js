@@ -527,3 +527,18 @@ test('R55 school selections preview actual legality and declaration identity bef
  h.click('quick-guide');h.click('school-lesson-0');h.click('school-card-1');assert.match(h.node('school-response').textContent,/不同牌型/);
  h.click('school-card-2');assert.match(h.node('school-response').textContent,/对子.*7/);assert.equal(h.storage.get('guandan-school-v1'),undefined);
 });
+
+test('R56 practice laboratory generates varying physically possible engine-valid tasks',()=>{
+ const h=harness(),sets=new Set();
+ for(let i=0;i<416;i++){
+  const l=h.sandbox.schoolLabLesson(i);sets.add(l.scene+'|'+l.hand.map(engine.cardLabel).join(','));
+  const all=[...l.hand,...l.table];assert.equal(new Set(all.map(c=>c.id)).size,all.length);const faces=new Map();
+  for(const c of all){const k=engine.cardLabel(c);faces.set(k,(faces.get(k)||0)+1)}assert.ok(Math.max(...faces.values())<=2);
+  let solutions=0;
+  for(let mask=0;mask<2**l.hand.length;mask++){const ids=new Set(l.hand.flatMap((_,j)=>mask&(1<<j)?[j]:[]));if(h.sandbox.gradeSchool(l,ids,false).kind==='success')solutions++}
+  assert.ok(solutions>0,l.scene);
+ }
+ assert.ok(sets.size>=60);
+ h.click('quick-guide');h.click('school-lab');assert.match(h.node('modal-content').innerHTML,/规则实验室/);
+ assert.equal(h.storage.get('guandan-school-v1'),undefined);h.click('school-lab-skip');assert.match(h.node('modal-content').innerHTML,/第 2 题/);
+});

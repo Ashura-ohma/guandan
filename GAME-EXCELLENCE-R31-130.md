@@ -91,3 +91,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R55 — show live legal school selection feedback（候选）
 课堂实时合法预览，真实引擎校验，不代为提交；横竖实际教学触控。 集成：ℹ tests 187；ℹ pass 187；ℹ fail 0。
+
+## R56 — generate deterministic independent rules lab variants（候选）
+四种规则实验室变种；完整生成1248索引、212种可见组合及29952子集恰一解，两副牌合法。 集成：ℹ tests 188；ℹ pass 188；ℹ fail 0。
