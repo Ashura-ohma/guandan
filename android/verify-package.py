@@ -23,7 +23,7 @@ if args.club_preview:
     assert args.expected_certificate != original_signer, 'Club preview must not use the existing production signer'
 else:
     assert not args.expected_certificate, 'Cannot override the pinned production certificate'
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'third_party/guandan-poker-platform.LICENSE'}
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'third_party/guandan-poker-platform.LICENSE'}
 checksums = json.loads((base / 'build/asset-checksums.json').read_text())
 assert set(checksums['source']) == asset_names, 'Source checksum asset set must match the exact runtime and artwork files plus third-party license notice'
 assert set(checksums['bundled']) == asset_names, 'Bundled checksum asset set must match the exact runtime and artwork files plus third-party license notice'

@@ -53,7 +53,7 @@ from pathlib import Path
 from zipfile import ZipFile
 root=Path.cwd().parent
 checks=json.loads(Path('build/asset-checksums.json').read_text())
-expected={'index.html','style.css','game.js','engine.js','audio.js','hand-layout.js','art_lantern_hall.webp','third_party/guandan-poker-platform.LICENSE'}
+expected={'index.html','style.css','game.js','engine.js','audio.js','hand-layout.js','art_lantern_hall.webp','art_avatars.webp','art_felt.webp','third_party/guandan-poker-platform.LICENSE'}
 assert set(checks['source'])==expected==set(checks['bundled'])
 with ZipFile(sys.argv[1]) as z:
  assert z.testzip() is None

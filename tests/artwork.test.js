@@ -26,3 +26,10 @@ test('R11 lobby key art is referenced locally and conforms to its WebP budget',(
   assert.ok(bytes.length<=140*1024,`lobby artwork exceeds 140KiB: ${bytes.length}`);
   assert.match(css,/url\("art_lantern_hall\.webp"\)/);assert.match(css,/\.atelier-poster \.canal-scroll\{z-index:-2\}/);
 });
+
+test('R12 portrait atlas and silk surface meet exact WebP asset budget',()=>{
+  for(const [file,limit] of [['art_avatars.webp',40*1024],['art_felt.webp',95*1024]]){
+    const bytes=readFileSync(new URL('../'+file,import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=limit,`${file}: ${bytes.length} > ${limit}`);assert.ok(css.includes(`url("${file}")`));
+  }
+  assert.match(css,/background-size:300% 100%/);assert.match(css,/writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0;flex-shrink:0/);
+});

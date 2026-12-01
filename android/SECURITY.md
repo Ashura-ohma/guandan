@@ -21,7 +21,7 @@
 - `engine.js`
 - `audio.js`
 - `hand-layout.js`
-- `art_lantern_hall.webp`（静态 WebP、仅 GET、精确路径）
+- `art_lantern_hall.webp`、`art_avatars.webp`、`art_felt.webp`（静态 WebP、仅 GET、精确路径）
 
 `ResourcePolicy` 使用完整字符串匹配，不进行 URI 解码或路径规范化。查询串、片段、端口、用户信息、别名域名、编码路径、目录穿越、其他 HTTP 方法及其他资源都被拒绝。资源白名单与原生导航白名单分开测试，JavaScript 文件不能作为主框架页面加载。
 
