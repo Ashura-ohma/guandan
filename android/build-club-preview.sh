@@ -17,7 +17,10 @@ python3 prepare-assets.py
 python3 test-wrapper.py
 python3 test-package.py
 python3 test-club-preview.py
-"$TOOLS/aapt" package -f -M AndroidManifest.club-preview.xml -S res -A build/assets -I "$ANDROID_JAR" -F "$WORK/unsigned.apk"
+# The legacy aapt tool expects the manifest basename AndroidManifest.xml.
+# Stage a private copy; never overwrite the production manifest.
+cp AndroidManifest.club-preview.xml "$WORK/AndroidManifest.xml"
+"$TOOLS/aapt" package -f -M "$WORK/AndroidManifest.xml" -S res -A build/assets -I "$ANDROID_JAR" -F "$WORK/unsigned.apk"
 mapfile -t SOURCES < <(find src -name '*.java' | sort)
 javac -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$WORK/classes" "${SOURCES[@]}"
 mapfile -t CLASSES < <(find "$WORK/classes" -name '*.class' | sort)

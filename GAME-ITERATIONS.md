@@ -52,3 +52,5 @@ CI [46644681476](https://github.com/Ashura-ohma/guandan/actions/runs/46644681476
 
 ## 10 — 俱乐部体验版最终验收（候选）
 重做结算奖章、名次牌、横屏双栏结算、设置/教练面板与比分 HUD，两个结算按钮在三种尺寸均可见。110 Node、41 导航+135资源白名单、19旧包+14新预览包验证测试均通过。最终 APK 内离线网页实际 Chromium 七项脚本：三尺寸正常牌局/触摸/存档、实时旋转暂停恢复、窄屏手势与炸弹、四手互动课、双向贡还、故障存档、三尺寸设置/教练/最后一手结算与续局，全通过；人工目视结算、设置和教练截图。24局1888次 AI 决策与八次 CPU 4× 节流浏览器完整基准已记录在 [CLUB-PREVIEW.md](android/CLUB-PREVIEW.md)，首次触摸基准较慢，不能宣称真机性能。新独立包 io.neonguandan.clubpreview，versionCode11、2.0.0-club-preview，原生产签名与安装包不变，CI 临时签名、不上传密钥，下载产物需再核验。待第10轮 CI 签名与浏览器通过后交付。
+
+首个第10轮 CI（46650312685）Android aapt 失败：独立 manifest 文件名不是 AndroidManifest.xml。修复为在临时目录复制独立 manifest 后使用准确 basename，生产 manifest 不修改。重新执行 CI。
