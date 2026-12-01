@@ -355,3 +355,18 @@ test('journey does not invent legacy round detail, ignores malformed data and ex
  let bounded=p;for(let i=0;i<20;i++)bounded=h.sandbox.journeyAfterRound(bounded,s,'classic');
  assert.equal(bounded.records.length,12);assert.equal(bounded.milestones.length,3);
 });
+
+test('optional three-failed-A rule is frozen on deal; displays actual demotion and persists atomic progression',()=>{
+ const data=new Map([['guandan-settings',JSON.stringify({aChallengeEnabled:true})],['guandan-match',JSON.stringify({levels:[14,9],level:14,aFailures:[2,0]})]]),h=harness(data);
+ h.click('mode:classic');const s=h.sandbox.inspect().state;assert.equal(s.aFailures[0],2);
+ h.click('game-settings');h.click('a-challenge-toggle');assert.equal(JSON.parse(data.get('guandan-settings')).aChallengeEnabled,false);assert.equal(s.aFailures[0],2);h.click('modal-close');
+ s.finished=[0,1];s.hands=[[],[],[{id:'a-0',rank:4,suit:'S'}],[{id:'a-1',rank:5,suit:'S'}]];s.turn=3;engine.play(s,3,['a-1']);h.sandbox.showResults();
+ const html=h.node('modal-content').innerHTML;assert.match(html,/本队退回 2/);assert.match(html,/我方 三次不过 A，退回 2/);assert.doesNotMatch(html,/升 1 级/);
+ const saved=JSON.parse(data.get('guandan-game'));assert.equal(saved.match.level,2);assert.deepEqual(saved.match.aFailures,[0,0]);assert.equal(saved.stats.rounds,1);
+ const restored=harness(data);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,2);
+ restored.click('mode:classic');assert(!('aFailures'in restored.sandbox.inspect().state));
+});
+test('old match ignores invalid optional counters; enabling only takes effect on next classic deal',()=>{
+ const conf=new Map([['guandan-settings',JSON.stringify({aChallengeEnabled:true})],['guandan-match',JSON.stringify({levels:[14,2],level:14,aFailures:[3,1]})]]),h=harness(conf);
+ h.click('mode:classic');assert.deepEqual([...h.sandbox.inspect().state.aFailures],[0,0]);const a=harness(new Map([['guandan-settings',JSON.stringify({aChallengeEnabled:true})]]));a.click('mode:practice');assert.equal(a.sandbox.inspect().state.aFailures,undefined);
+});

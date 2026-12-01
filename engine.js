@@ -223,15 +223,21 @@ export function getLegalMoves(state, seat = state.turn) {
     || a.ids.join().localeCompare(b.ids.join()));
 }
 
+/** Optional per-team A-challenge counter, frozen for each dealt hand. */
+export function validAFailures(counters, levels) {
+  return Array.isArray(counters)&&counters.length===2&&Array.isArray(levels)&&levels.length===2
+    &&[...levels].every(validLevel)&&[...counters].every((n,i)=>Number.isInteger(n)&&n>=0&&n<=2&&(levels[i]===14||n===0));
+}
 export function createGame(options = {}) {
-  const { level = 2, difficulty = 'normal', dealer = 0, teamLevels = [level, level], seed } = options;
+  const { level = 2, difficulty = 'normal', dealer = 0, teamLevels = [level, level], seed, aFailures } = options;
   if (!validLevel(level)) throw new Error('级牌须为 2 到 A');
   if (!Array.isArray(teamLevels) || teamLevels.length !== 2 || !teamLevels.every(validLevel)) throw new Error('队伍等级无效');
+  if (aFailures !== undefined && !validAFailures(aFailures, teamLevels)) throw new Error('过 A 挑战记录无效');
   if (!Number.isInteger(dealer) || dealer < 0 || dealer > 3) throw new Error('先手座位无效');
   const deck = shuffle(createDeck(), seed === undefined ? Math.random : seededRandom(seed));
   const hands = [[], [], [], []];
   deck.forEach((card, index) => hands[index % 4].push(card));
-  return { version: 1, level, teamLevels: [...teamLevels], difficulty, turn: dealer,
+  return { version: 1, level, teamLevels: [...teamLevels], ...(aFailures===undefined?{}:{aFailures:[...aFailures]}), difficulty, turn: dealer,
     hands: hands.map(hand => sortHand(hand, level)), trick: null, passes: 0, finished: [], result: null,
     history: [], lastAction: null, lastTrick: null, moveNumber: 0, seed: seed ?? null };
 }
@@ -344,6 +350,29 @@ function record(state, action) {
   state.lastAction = { ...action, number: state.moveNumber };
   state.history.push(state.lastAction);
 }
+function resolveAChallenge(state,matchWon,teamLevels) {
+  const challenge=state.aFailures===undefined?{}:{aFailures:[...state.aFailures],demotedTeams:[]};
+  if(challenge.aFailures&&state.level===14&&!matchWon)
+    for(let team=0;team<2;team++)if(state.teamLevels[team]===14) {
+      if(++challenge.aFailures[team]===3){teamLevels[team]=2;challenge.aFailures[team]=0;challenge.demotedTeams.push(team);}
+    }
+  return challenge;
+}
+/** Validate optional progression on restore, including recomputation of a completed result. */
+export function validAChallengeSnapshot(state) {
+  const result=state?.result;
+  if(state?.aFailures===undefined)return result?.aFailures===undefined&&result?.demotedTeams===undefined;
+  if(!validAFailures(state.aFailures,state.teamLevels))return false;
+  if(!result)return true;
+  if(![0,1].includes(result.winnerTeam)||!Number.isInteger(result.upgrade)||result.upgrade<1||result.upgrade>3||typeof result.matchWon!=='boolean')return false;
+  const levels=[...state.teamLevels],won=levels[result.winnerTeam]===14&&state.level===14&&result.upgrade>=2;
+  if(won!==result.matchWon)return false;
+  levels[result.winnerTeam]=Math.min(14,levels[result.winnerTeam]+result.upgrade);
+  const expected=resolveAChallenge(state,won,levels);
+  const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&[...a].every((v,i)=>v===b[i]);
+  return same(result.aFailures,expected.aFailures)&&same(result.demotedTeams,expected.demotedTeams)
+    &&same(result.teamLevels,levels)&&result.nextLevel===levels[result.winnerTeam];
+}
 function finishRound(state) {
   const finished = state.finished;
   const doubleDown = finished.length >= 2 && finished[0] % 2 === finished[1] % 2;
@@ -356,7 +385,11 @@ function finishRound(state) {
   const oldLevel = oldLevels[winnerTeam];
   const matchWon = oldLevel === 14 && state.level === 14 && partnerPlace <= 3;
   teamLevels[winnerTeam] = Math.min(14, oldLevel + upgrade);
-  state.result = { winnerTeam, order, finished: [...finished], doubleDown, partnerPlace, upgrade,
+  // Optional club challenge: count failed attempts only on A hands by teams
+  // already at A. A newly reached A is never an attempt. When both teams
+  // are already A, either may clear A; a completed match takes precedence.
+  const challenge = resolveAChallenge(state,matchWon,teamLevels);
+  state.result = { winnerTeam, order, finished: [...finished], doubleDown, partnerPlace, upgrade, ...challenge,
     previousLevel: oldLevel, nextLevel: teamLevels[winnerTeam], teamLevels, matchWon,
     // In a double-down, the two opponents have no individually resolved finishing order.
     tiedLast: doubleDown ? order.slice(2) : [] };
@@ -563,7 +596,14 @@ export function suggestHandPlan(hand, level) {
 }
 /** Fair heuristic AI: reads own cards, public played cards and opponents' hand sizes only. */
 export function chooseMove(state, seat = state.turn) {
-  return chooseFromLegalMoves(state, seat, getLegalMoves(state, seat));
+  const moves=getLegalMoves(state,seat);
+  const ordinary=chooseFromLegalMoves(state,seat,moves);
+  // Challenge-only tactic, with the same public proof as the optional coach.
+  // Preserve both immediate finish and teammate control; no hidden-hand search.
+  if(state.difficulty==='hard'&&ordinary?.cards.length!==state.hands[seat]?.length&&moves.length) {
+    const proof=certifiedExit(state,seat,moves);if(proof)return proof.move;
+  }
+  return ordinary;
 }
 function chooseFromLegalMoves(state, seat, moves) {
   if (!moves.length) return null;
@@ -709,6 +749,7 @@ export function nextRound(state, options = {}) {
   const reset = state.result.matchWon;
   const fresh = createGame({ level: reset ? 2 : state.result.nextLevel,
     teamLevels: reset ? [2, 2] : state.result.teamLevels,
-    dealer: state.result.order[0], difficulty: state.difficulty, ...options });
+    dealer: state.result.order[0], difficulty: state.difficulty,
+    ...(state.result.aFailures===undefined?{}:{aFailures:reset?[0,0]:state.result.aFailures}), ...options });
   return options.tribute && !reset ? beginTribute(fresh,state.result) : fresh;
 }

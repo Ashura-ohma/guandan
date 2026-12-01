@@ -12,7 +12,7 @@ test('coach shows a certified two-play finish and the line replays legally to ze
  const s=base(),before=JSON.stringify(s),a=coachAdvice(s);assert.equal(JSON.stringify(s),before);
  assert.equal(a.certifiedExit,true);assert.equal(a.move.cards[0].rank,16);assert.equal(a.lesson,'两手收尾');assert.match(a.reason,/♠3/);
  // The bot still plays the old heuristic (not silently replaced by the coaching feature).
- assert.equal(chooseMove(s).cards[0].rank,3);
+ s.difficulty='normal';assert.equal(chooseMove(s).cards[0].rank,3);
  play(s,0,a.move.ids,a.move.combo);for(let i=0;i<3;i++){assert.equal(chooseMove(s),null);pass(s,s.turn);}
  assert.equal(s.turn,0);const tail=coachAdvice(s);assert.match(tail.reason,/出完/);play(s,0,tail.move.ids);assert.equal(s.hands[0].length,0);
 });
@@ -42,4 +42,10 @@ test('oracle: no legal stronger play in ANY allowed repartition of unseen cards 
   const rest=own.filter(c=>!a.move.ids.includes(c.id));assert.ok(classify(rest,level));
  }
  assert(proofs>=5,'the oracle must exercise real certificates, saw '+proofs);
+});
+
+test('challenge AI takes a public certified two-play exit but casual AI remains the previous heuristic',()=>{
+ const s=base();s.difficulty='hard';assert.equal(chooseMove(s).cards[0].rank,16);
+ s.difficulty='normal';assert.equal(chooseMove(s).cards[0].rank,3);
+ s.difficulty='easy';assert.equal(chooseMove(s).cards[0].rank,3);
 });
