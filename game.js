@@ -681,7 +681,7 @@ $('#sort').onclick=()=>{if(!tableInputActive())return;const orders=['rank','grou
 $('#auto').onclick=()=>{if(!tableInputActive()||state.result)return;abortRange(true);userGesture();auto=!auto;selected.clear();clearSelectionHistory();render();schedule();toast(auto?'已托管，再点一次就能接手':'已接手，轮到你时可出牌')};
 $('#home').onclick=()=>{if(!tableInputActive())return;orientationGeneration++;cancelOwnedMotions();++audioActionEpoch;abortRange(true);cancelAI();cancelResult();persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI();focusLobbyEntry()};
 $('#resume-table').onclick=()=>{if(!inputAwake())return;userGesture();$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();focusTableEntry();syncAudio();schedule()};
-$('#music').onclick=async()=>{if(routeAudioPaused){await restoreAudioRoute();return}settings.musicEnabled=!settings.musicEnabled;save('settings',settings);syncAudio();if(settings.musicEnabled){const available=await userGesture();if(settings.musicEnabled)toast(localMusic.getState?.()?.error?'本地音乐暂无法播放，请在设置内更换文件。':available?'轻音乐已开启 · 设置里可单独调音量':'此设备暂时无法播放声音，牌局仍可继续')}else toast('背景音乐已关闭')};
+$('#music').onclick=async()=>{if(routeAudioPaused){await restoreAudioRoute();return}settings.musicEnabled=!settings.musicEnabled;save('settings',settings);syncAudio();if(settings.musicEnabled){if(settings.musicVolume===0){toast('背景音乐已开启 · 当前音乐音量为 0，可在设置内调高。');return}const available=await userGesture();if(settings.musicEnabled)toast(localMusic.getState?.()?.error?'本地音乐暂无法播放，请在设置内更换文件。':available?'轻音乐已开启 · 设置里可单独调音量':'此设备暂时无法播放声音，牌局仍可继续')}else toast('背景音乐已关闭')};
 
 function settleRound(){if(!state?.result||roundSaved)return;const r=state.result;stats.rounds++;if(r.winnerTeam===0)stats.wins++;stats.journey=journeyAfterRound(stats.journey,state,mode);if(mode==='classic'){match=r.matchWon?{levels:[2,2],level:2}:{levels:r.teamLevels||state.teamLevels,level:r.nextLevel,lastOrder:[...r.order],...(r.aFailures?{aFailures:[...r.aFailures]}:{})}}roundSaved=true;persist();statsUI()}
 function aChallengeProgressLabel(r){
@@ -1520,7 +1520,10 @@ document.addEventListener('fullscreenchange',()=>{
 async function restoreAudioRoute(){
  if(paused||document.hidden)return;
  routeAudioPaused=false;audio.restoreOutput?.();syncAudio();
- const ok=await userGesture();toast(ok?'已恢复声音设置':settings.musicEnabled||settings.effectsEnabled?'声音输出已允许；当前没有可播放的声音':'声音输出已允许，开关仍保持关闭');
+ const enabled=settings.musicEnabled||settings.effectsEnabled;
+ const audibleVolume=(settings.musicEnabled&&settings.musicVolume>0)||(settings.effectsEnabled&&settings.effectsVolume>0);
+ if(enabled&&!audibleVolume){toast('声音输出已允许，当前已开启的音量均为 0。');return}
+ const ok=await userGesture();toast(ok?'已恢复声音设置':enabled?'声音输出已允许；当前没有可播放的声音':'声音输出已允许，开关仍保持关闭');
 }
 window.addEventListener('guandan-audio-route-lost',()=>{
  if(!settings.musicEnabled&&!settings.effectsEnabled&&audio.getState?.()?.outputAvailable!==false)return;
