@@ -9,7 +9,7 @@ runner=(base/'run-emulator-ci.sh').read_text()
 # script's KVM guard but before AVD creation. This tests command order and evidence,
 # not hardware availability. Mock tools are generated only in a temporary folder.
 which=runner.index('SDK="${ANDROID_SDK_ROOT')
-end=runner.index("printf 'no\\n' | avdmanager",which)
+end=runner.index('AVD_ROOT="$(mktemp -d)"',which)
 chunk=runner[which:end]
 for scenario,flags,rc,reason in [('working',{},0,''),('install-failed',{'FAKE_INSTALL_FAIL':'1'},1,'installation failed'),('binary-missing',{'FAKE_MISSING':'1'},1,'did not install'),('acceleration-unavailable',{'FAKE_ACCEL_RESULT':'1'},0,'acceleration check failed')]:
  with TemporaryDirectory(prefix='guandan-sdk-provision-test-') as t:

@@ -34,22 +34,67 @@ if ! "$SDK/emulator/emulator" -accel-check > "$OUT/acceleration.log" 2>&1; then
 fi
 # Standard official x86_64 AOSP image, no Play account or third-party action.
 sdkmanager --sdk_root="$SDK" 'system-images;android-35;default;x86_64'
-printf 'no\n' | avdmanager create avd --force --name guandan_ci --package 'system-images;android-35;default;x86_64' --device 'pixel_6'
+# Keep Java avdmanager and native emulator on the same explicit private home.
+# Real CI run 46664170823 failed with "Unknown AVD name [guandan_ci]"
+# despite successful image installation and KVM. Never wait for ADB before
+# confirming that the exact emulator can discover the created AVD.
+AVD_ROOT="$(mktemp -d)"
+export ANDROID_USER_HOME="$AVD_ROOT/.android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+export ANDROID_SDK_HOME="$AVD_ROOT"
+mkdir -p "$ANDROID_AVD_HOME"
+EMU=
+trap 'if [[ -n "$EMU" ]]; then adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$EMU" 2>/dev/null || true; fi; rm -rf "$AVD_ROOT"' EXIT
+native_failure() {
+  local reason="$1"
+  python3 - "$OUT/emulator-result.json" "$reason" <<'PY_STATUS'
+import json,sys
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps({'status':'NOT_RUN','reason':sys.argv[2],'emulator_verified':False,'native_device_verified':False})+'\n')
+PY_STATUS
+  echo "Native emulator NOT RUN: $reason" >&2
+  for log in avd-create.log avd-list.log emulator.log adb-devices.log; do
+    if [[ -s "$OUT/$log" ]]; then echo "--- $log ---" >&2; tail -n 60 "$OUT/$log" >&2; fi
+  done
+  exit 1
+}
+if ! printf 'no\n' | avdmanager create avd --force --name guandan_ci --package 'system-images;android-35;default;x86_64' --device 'pixel_6' --path "$ANDROID_AVD_HOME/guandan_ci.avd" > "$OUT/avd-create.log" 2>&1; then
+  native_failure 'Official AVD creation failed'
+fi
+if ! "$SDK/emulator/emulator" -list-avds > "$OUT/avd-list.log" 2>&1 || ! grep -Fxq guandan_ci "$OUT/avd-list.log"; then
+  native_failure 'Created AVD is not discoverable by the emulator'
+fi
+if [[ ! -f "$ANDROID_AVD_HOME/guandan_ci.ini" || ! -f "$ANDROID_AVD_HOME/guandan_ci.avd/config.ini" ]]; then
+  native_failure 'Created AVD metadata is missing in its isolated home'
+fi
+adb start-server
+adb devices > "$OUT/adb-devices.log" 2>&1
+# The process must remain alive throughout startup. Distinguish an immediate
+# emulator exit from a genuine delayed Android boot; dump evidence into the
+# action log as well as the downloadable artifact.
 "$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > "$OUT/emulator.log" 2>&1 &
 EMU=$!
-trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$EMU" 2>/dev/null || true' EXIT
-if ! timeout 240 adb -s emulator-5554 wait-for-device; then
-  printf '{"status":"NOT_RUN","reason":"Official emulator failed to boot","emulator_verified":false,"native_device_verified":false}\n' > "$OUT/emulator-result.json"
-  exit 1
+deadline=$((SECONDS+240))
+connected=false
+while (( SECONDS < deadline )); do
+  kill -0 "$EMU" 2>/dev/null || native_failure 'Emulator process exited before ADB connected'
+  if [[ "$(timeout 5 adb -s emulator-5554 get-state 2>/dev/null | tr -d '\r' || true)" == device ]]; then connected=true; break; fi
+  sleep 2
+done
+if [[ "$connected" != true ]]; then
+  adb devices > "$OUT/adb-devices.log" 2>&1 || true
+  native_failure 'Official emulator failed to connect to ADB'
 fi
 booted=false
-for i in $(seq 1 120); do
-  if [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then booted=true; break; fi
+deadline=$((SECONDS+240))
+while (( SECONDS < deadline )); do
+  kill -0 "$EMU" 2>/dev/null || native_failure 'Emulator process exited before Android boot completed'
+  if [[ "$(timeout 5 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then booted=true; break; fi
   sleep 2
 done
 if [[ "$booted" != true ]]; then
-  printf '{"status":"NOT_RUN","reason":"Android boot_complete timed out","emulator_verified":false,"native_device_verified":false}\n' > "$OUT/emulator-result.json"
-  exit 1
+  native_failure 'Android boot_complete timed out'
 fi
 adb -s emulator-5554 shell input keyevent 82
 adb -s emulator-5554 shell settings put global window_animation_scale 0

@@ -21,6 +21,7 @@ jobs:
       - name: Verify emulator provisioning order and failure evidence
         run: |
           python3 android/test-emulator-provision.py
+          python3 android/test-avd-home.py
           python3 android/test-emulator-smoke.py
       - name: Verify Android SDK components
         run: |

@@ -25,3 +25,6 @@
 
 ## R32 — 晨光竹院与灯巷双场景（候选）
 原创离线竹院 WebP 125684B，1119×630，SHA256 fe0fcbb44b38f673862213f8b114f39bc77067e897f152119a815cf27ee83aba。真实三屏主题切换、离线图片、保持局面与精确恢复全部通过，原图路由未拓宽：41导航及219准确资源白名单；19+14合成包检查通过。两主题独立可保存，不增加权限或联网。主题41项对比度由美术专项通过。
+
+### R71 — 实际 CI 根因纠正（仍待真实验证）
+CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成功，原生失败。已下载 digest-verified 证据 ZIP sha256 cbd628dd28fa0cde858131521bb6938649145bd0b24d2b3c88bd1dcf0e56ca91：日志 `ERROR | Unknown AVD name [guandan_ci]`，HOME 中缺少 ini。显式隔离 ANDROID_AVD_HOME 与 avdmanager --path，启动前严格核对发现列表，启动ADB前后检查进程存活，输出真实日志；不放宽原测试、不延长超时。四个新mock AVD home故障回归及四个旧SDK回归通过；本轮修订CI才可判断实际启动。
