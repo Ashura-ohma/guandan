@@ -24,7 +24,7 @@ test('R11 lobby key art is referenced locally and conforms to its WebP budget',(
   const bytes=readFileSync(new URL('../art_lantern_hall.webp',import.meta.url));
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
   assert.ok(bytes.length<=140*1024,`lobby artwork exceeds 140KiB: ${bytes.length}`);
-  assert.match(css,/url\("art_lantern_hall\.webp"\)/);assert.match(css,/\.atelier-poster \.canal-scroll\{z-index:-2\}/);
+  assert.match(css,/url\("art_lantern_hall\.webp"\)/);assert.match(css,/\.atelier-poster \.canal-scroll\{display:none!important\}/);assert.match(css,/\.atelier-poster\{background-image:[^}]*art_lantern_hall\.webp/);assert.doesNotMatch(css,/\.atelier-poster:before\{[^}]*background-image/);
 });
 
 test('R12 portrait atlas and silk surface meet exact WebP asset budget',()=>{
