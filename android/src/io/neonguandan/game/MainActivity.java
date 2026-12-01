@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
@@ -105,6 +106,30 @@ public final class MainActivity extends Activity {
 
     private void createGameWebView() {
         webReady = false;
+        try {
+            PackageInfo provider = WebView.getCurrentWebViewPackage();
+            if (provider == null || !WebViewCompatibility.supported(provider.versionName)) {
+                showNativeNotice("需要更新 Android System WebView",
+                        "当前系统网页组件无法完整显示这款牌桌。请在系统设置或可信应用商店更新并启用 Android System WebView（Chromium 108 或更新版本），再重新打开游戏。已保存的牌局不会被删除。",
+                        "重新检测");
+                return;
+            }
+            initializeGameWebView();
+        } catch (RuntimeException unavailable) {
+            ++lifecycleGeneration;
+            webReady = false;
+            if (web != null) {
+                container.removeView(web);
+                web.destroy();
+                web = null;
+            }
+            showNativeNotice("系统网页组件暂不可用",
+                    "请确认 Android System WebView 已启用并更新，再重新检测。已保存的牌局不会被删除。",
+                    "重新检测");
+        }
+    }
+
+    private void initializeGameWebView() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         final long webStart = SystemClock.elapsedRealtime();
         startupTrace("newWebView.enter", webStart);
@@ -187,6 +212,12 @@ public final class MainActivity extends Activity {
     }
 
     private void showRendererRecovery() {
+        showNativeNotice("牌桌显示已中断",
+                "重新打开牌桌可读取最近一次成功保存的进度。未保存的操作可能丢失。",
+                "重新打开牌桌");
+    }
+
+    private void showNativeNotice(String heading, String detail, String retryLabel) {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -194,17 +225,17 @@ public final class MainActivity extends Activity {
         int pad = (int) (24 * getResources().getDisplayMetrics().density + .5f);
         panel.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
-        title.setText("牌桌显示已中断");
+        title.setText(heading);
         title.setTextSize(22);
         title.setTextColor(0xfff3e5bc);
         title.setGravity(Gravity.CENTER);
         TextView message = new TextView(this);
-        message.setText("重新打开牌桌可读取最近一次成功保存的进度。未保存的操作可能丢失。");
+        message.setText(detail);
         message.setTextSize(15);
         message.setTextColor(0xffe1d6af);
         message.setGravity(Gravity.CENTER);
         Button retry = new Button(this);
-        retry.setText("重新打开牌桌");
+        retry.setText(retryLabel);
         retry.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (web != null || isFinishing()) return;

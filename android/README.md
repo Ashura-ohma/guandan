@@ -3,7 +3,7 @@
 ## 安装与运行
 
 - 安装包：`guandan-1.2.0.apk`；版本号：1.2.0（versionCode 3）；包名：`io.neonguandan.game`
-- Android 8.0 / API 26 及以上；建议保持 Android System WebView 更新
+- Android 8.0 / API 26 及以上，并须启用 Chromium 108 或更新版本的 Android System WebView。旧版或不可用组件会显示原生中文更新提示，不会清除牌局。
 - 支持手机、平板，以及横竖屏。默认跟随重力感应，即使系统锁定旋转仍可转屏
 - 顶部横屏按钮请求 Android 原生横屏（可向左或向右横握），再次选择自动则恢复四方向感应。旋转屏幕不会重新加载牌局
 - 无需联网、登录或充值，无广告，不申请任何 Android 权限
@@ -37,7 +37,7 @@ export SIGNING_PASSWORD_FILE=/private/path/password.txt
 
 `prepare-assets.py` 复制项目根目录的 `index.html`、`style.css`、`game.js`、`engine.js`、`audio.js` 、`hand-layout.js`、`art_lantern_hall.webp`、`art_avatars.webp`、`art_felt.webp`、`art_bamboo_hall.webp`（内置原创美术）和第三方 MIT 许可证，向打包版本增加 CSP 以及 Android 触控样式。构建输出 `asset-checksums.json` 记录输入与 APK 资源校验和，便于核对最终包版本。
 
-WebView 使用被本地拦截的 HTTPS origin，并只读取六个固定 APK 内资源。资源请求按完整 URL 及 GET 方法精确匹配；查询串、片段、端口、大小写别名、编码路径和目录穿越均不能扩大白名单。其余资源路径、外部页面、网络请求、文件访问和 Content URI 访问均不允许。没有 JavaScript-native bridge、广告、分析 SDK、后台服务或远程代码。WebView 本地存储保存牌局与统计，Android 系统备份关闭。
+WebView 使用被本地拦截的 HTTPS origin，并只读取明确白名单的固定 APK 内资源。资源请求按完整 URL 及 GET 方法精确匹配；查询串、片段、端口、大小写别名、编码路径和目录穿越均不能扩大白名单。其余资源路径、外部页面、网络请求、文件访问和 Content URI 访问均不允许。没有 JavaScript-native bridge、广告、分析 SDK、后台服务或远程代码。WebView 本地存储保存牌局与统计，Android 系统备份关闭。
 
 仅有两个精确的本地导航命令：`https://appassets.androidplatform.net/ui/landscape` 与 `https://appassets.androidplatform.net/ui/auto`。来自已加载游戏主页的主框架 GET 导航分别触发 `SENSOR_LANDSCAPE` 与 `FULL_SENSOR`；命令被立即消费，不加载新页面，不发起网络请求。查询串、端口、片段、其他路径和其他来源均不能触发原生操作。浏览器部署不会使用这两个宿主命令。
 
@@ -71,3 +71,6 @@ WebView 使用被本地拦截的 HTTPS origin，并只读取六个固定 APK 内
 ## 独立教练体验包
 
 `build-coach-preview.sh` 通过 GitHub Actions 使用 SDK 35 和 JDK 21 生成独立安装包，包名 `io.neonguandan.coach`，可与旧版 `io.neonguandan.game` 并存，不共享旧存档。体验包使用独立临时证书（不会上传密钥），不能视作原版覆盖升级；重新构建的体验包也不保证能覆盖旧体验包。正式覆盖升级仍需原签名密钥。CI 产物包含 APK、SHA-256 和签名/manifest 验证结果，无网络权限。未进行真机安装测试。
+
+
+网页组件能力和 Android 系统版本是两件事。原生启动先核对当前提供方版本；Chromium 108 是当前响应式 CSS 的最低要求（[Chrome 108 viewport units](https://developer.chrome.com/blog/new-in-chrome-108/) 和 [Chromium 105 :has](https://developer.chrome.com/blog/has-with-cq-m105)）。最低 API 26 仅保证可安装；实际牌桌仍需受支持的 WebView。原生组件错误及渲染进程退出皆提供重试/退出提示，而非自动删除本机进度。

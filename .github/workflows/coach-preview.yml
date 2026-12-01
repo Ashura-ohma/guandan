@@ -33,6 +33,7 @@ jobs:
           python3 android/test-cold-lifecycle.py
           python3 android/test-native-evidence.py
           python3 android/test-startup-diagnostics.py
+          python3 android/test-webview-compatibility.py
           python3 android/test-renderer-recovery.py
           python3 qa/test-browser-ci.py
       - name: Verify Android SDK components
