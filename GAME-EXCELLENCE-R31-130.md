@@ -145,3 +145,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R73 — validate exact physical deck on checkpoint recovery（候选）
 真实两屏8项损坏牌局旧接受→新拒绝且不覆盖原记录，验证108张实体、合法ID及rank/suit/pack。保留真实完整历史的旧档。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。
+
+## R74 — replay and verify saved public checkpoint history（候选）
+两屏16项历史/回合/牌权/牌型/结算伪造旧接受→新拒绝，重建四家初始27张并用实际引擎重放，兼容合法旧记录。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。

@@ -108,6 +108,33 @@ function validHistory(action){return objectRecord(action)&&seatValue(action.seat
 function validFinish(r){
  return objectRecord(r)&&r.order?.length===4&&Array.isArray(r.order)&&r.order.every(seatValue)&&new Set(r.order).size===4&&[0,1].includes(r.winnerTeam)&&integerIn(r.upgrade,1,3)&&validLevels(r.teamLevels)&&levelValue(r.nextLevel)&&typeof r.matchWon==='boolean'&&(!('tiedLast' in r)||(Array.isArray(r.tiedLast)&&r.tiedLast.every(seatValue)));
 }
+// Rebuild the original post-exchange hands from physical public plays, then
+// run the same legality engine. A syntactically valid JSON checkpoint must
+// not fabricate turn order, a trick, or a winner and receive credit on load.
+function historyConsistent(s){
+ if(s.moveNumber!==s.history.length||s.history.some((a,i)=>a.number!==undefined&&a.number!==i+1))return false;
+ const initial=s.hands.map(h=>h.slice());
+ for(const a of s.history)if(a.type==='play')initial[a.seat].push(...a.cards);
+ if(!initial.every(h=>h.length===27))return false;
+ if(!s.history.length)return s.passes===0&&s.trick===null&&s.lastTrick==null&&s.lastAction==null&&!s.result&&!s.finished.length;
+ if(tributePending(s)||(s.tribute?.leader!==undefined&&s.tribute.leader!==s.history[0].seat))return false;
+ const replay={version:1,level:s.level,teamLevels:s.teamLevels?[...s.teamLevels]:[s.level,s.level],...(s.aFailures===undefined?{}:{aFailures:[...s.aFailures]}),difficulty:s.difficulty,turn:s.history[0].seat,hands:initial,trick:null,passes:0,finished:[],result:null,history:[],lastAction:null,lastTrick:null,moveNumber:0};
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const optional=(actual,expected,fields)=>fields.every(k=>actual[k]===undefined||equal(actual[k],expected[k]));
+ const combo=(a,b)=>!!a&&!!b&&['type','rank','key','size','bomb','bombTier','pairRank','suit'].every(k=>a[k]===b[k])&&optional(a,b,['wildUsed','wildAssignments','sequence']);
+ const sameCards=(a,b)=>a.length===b.length&&a.every((c,i)=>physicalCard(c)&&c.id===b[i].id);
+ const publicAction=(a,b)=>!!a&&!!b&&a.type===b.type&&a.seat===b.seat&&sameCards(a.cards,b.cards)&&(a.type==='pass'||combo(a.combo,b.combo))&&optional(a,b,['number','finish','place','trickClosed','nextSeat','partnerLead']);
+ const tableTrick=(a,b)=>a==null||b==null?a==null&&b==null:a.seat===b.seat&&sameCards(a.cards,b.cards)&&combo(a.combo,b.combo)&&optional(a,b,['nextSeat','partnerLead']);
+ try{
+  for(const a of s.history){
+   if(a.type==='play')play(replay,a.seat,a.cards.map(c=>c.id),a.combo);else pass(replay,a.seat);
+   if(!publicAction(a,replay.lastAction))return false;
+  }
+ }catch{return false}
+ if(s.turn!==replay.turn||s.passes!==replay.passes||!equal(s.finished,replay.finished)||!tableTrick(s.trick,replay.trick)||s.lastTrick!==undefined&&!tableTrick(s.lastTrick,replay.lastTrick)||s.lastAction!=null&&(!validHistory(s.lastAction)||!publicAction(s.lastAction,replay.lastAction)))return false;
+ if(!s.result||!replay.result)return !s.result&&!replay.result;
+ return ['winnerTeam','order','upgrade','nextLevel','teamLevels','matchWon'].every(k=>equal(s.result[k],replay.result[k]))&&optional(s.result,replay.result,['finished','doubleDown','partnerPlace','previousLevel','tiedLast','aFailures','demotedTeams']);
+}
 function checkedState(s){
  if(!objectRecord(s)||!levelValue(s.level)||!Array.isArray(s.hands)||s.hands.length!==4||!s.hands.every(h=>storedCards(h))||!Array.isArray(s.finished)||!s.finished.every(seatValue)||new Set(s.finished).size!==s.finished.length)return false;
  if(s.version!==undefined&&s.version!==1)return false;
@@ -120,6 +147,7 @@ function checkedState(s){
  if(s.trick!==null&&!storedPlay(s.trick))return false;
  if(s.trick&&s.trick.cards.some(c=>s.hands.some(h=>h.some(d=>d.id===c.id))))return false;
  if(s.lastTrick!=null&&!storedPlay(s.lastTrick))return false;
+ if(!historyConsistent(s))return false;
  if(s.result!==null)return s.turn===null&&validFinish(s.result);
  return seatValue(s.turn)&&s.hands[s.turn].length>0&&s.trick?.seat!==s.turn;
 }
