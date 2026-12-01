@@ -202,6 +202,12 @@ function restoreCheckpoint(){
  if(!['classic','quick','practice'].includes(raw.mode??'classic')||!checkedState(raw.state)){
   failedStorageReads.set('game','上次牌局记录不完整，无法安全继续。积分仍会尽量保留；开始新局将替换旧牌局。');return;
  }
+ // A versioned terminal checkpoint and its credited statistics are atomic.
+ // An absent/nonboolean marker is ambiguous, not proof that credit is owed.
+ // Keep already-readable counters/match, but never silently settle twice.
+ if(raw.schema===2&&raw.state.result&&typeof raw.roundSaved!=='boolean'){
+  failedStorageReads.set('game','上次牌局的结算标记不完整。为避免重复计分，本局未自动入账，已保存统计仍保留；开始新局将替换此记录。');return;
+ }
  state=raw.state;mode=raw.mode??'classic';roundSaved=raw.roundSaved===true&&!!state.result;
  if(!validLevels(state.teamLevels))state.teamLevels=[...match.levels];
  if(!['easy','normal','hard'].includes(state.difficulty))state.difficulty=settings.difficulty;
