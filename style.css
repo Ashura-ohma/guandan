@@ -547,3 +547,20 @@ body[data-venue="bamboo"] #game .matchbar{background:#102e25e0;border-radius:0 0
 #resume-progress{appearance:none;-webkit-appearance:none;display:block;width:min(100%,260px);height:6px;border:0;margin-top:2px;background:#94734455;border-radius:9px;overflow:hidden}#resume-progress::-webkit-progress-bar{background:#93713c60;border-radius:9px}#resume-progress::-webkit-progress-value{background:linear-gradient(90deg,#456844,#224d36);border-radius:9px}#resume-progress::-moz-progress-bar{background:#345937;border-radius:9px}
 .modes:has(#resume-table:not([hidden])) .mode.primary{background:linear-gradient(120deg,#315241,#183a2c);border-color:#ab975e;box-shadow:inset 0 0 0 1px #e2cd8830,0 3px 0 #0b281d;color:#eddbad}.modes:has(#resume-table:not([hidden])) .mode.primary h2,.modes:has(#resume-table:not([hidden])) .mode.primary p,.modes:has(#resume-table:not([hidden])) .mode.primary small{color:#f4e8c5}.modes:has(#resume-table:not([hidden])) .mode.primary:after{opacity:.15}.modes:has(#resume-table:not([hidden])) .mode.primary .mode-icon{filter:brightness(1.8) contrast(.65)}
 @media(orientation:landscape) and (max-height:440px){#resume-table{padding:10px 12px;margin-bottom:8px}#resume-table strong{font-size:19px}#resume-table .resume-copy{gap:3px}#resume-table .resume-kicker{font-size:9px}#resume-table .resume-detail{font-size:10px}#resume-table #resume-summary{font-size:11px;margin:0}#resume-table .resume-arrow{padding:8px 7px}}
+/* R34 — Real seats have visible identity and game-driven state, never invented AI tells. */
+#game .table .seat[data-team="ally"] .avatar{border-color:#efce83;outline-color:#e5be7380}
+#game .table .seat[data-team="ally"] .seat-name{background:linear-gradient(120deg,#344e32,#183b2b);border-color:#ddba77b3}
+#game .table .seat[data-team="rival"] .avatar{border-color:#9eac96;outline-color:#58837258}
+#game .table .seat[data-team="rival"] .seat-name{border-color:#83a49375}
+#game .table .seat.active .avatar{border-color:#ffe9a6;box-shadow:0 0 0 2px #f6d0748a,0 0 18px #f8ce6a66,0 4px 0 #5c451d}
+#game .table .seat.active .seat-name{border-color:#ffdd8d;background:#334f31;color:#ffebae;box-shadow:0 0 8px #f1c97744}
+#game .table .seat.active .thinking-dots{top:auto;bottom:1px;left:50%;transform:translateX(-50%);background:#eecd89;color:#213a21;border:1px solid #ffedb5;border-radius:8px;padding:0 4px;font-size:10px;line-height:10px;letter-spacing:.1em}
+#game .table .seat[data-finish]:not([data-finish=""]) .avatar:before{filter:saturate(.75)}
+#game .table .seat[data-finish="1"] .finish-badge{color:#302c18;background:linear-gradient(#ffdf96,#d9ad62);border-color:#ffe6a5;font-weight:800}
+#game .table .seat[data-finish="2"] .finish-badge{color:#18352f;background:linear-gradient(#e0eee0,#99b5a9);border-color:#e0e9d8;font-weight:800}
+#game .table .seat[data-finish="3"] .finish-badge{color:#fff0d6;background:#76533e;border-color:#bda17c}
+#game .table .seat[data-finish="4"] .finish-badge{color:#e2e8cd;background:#334f3d;border-color:#8da58c}
+#game.your-turn .you-avatar{filter:drop-shadow(0 0 3px #e9ce85aa)}
+#game .table .seat-play.waiting-turn:not(.winning){border-color:#e8d18c9c;background:#254a2b66}
+@media(prefers-reduced-motion:no-preference){#game .table .seat.active .thinking-dots{animation:seat-breathe 1.2s ease-in-out infinite alternate}@keyframes seat-breathe{from{opacity:.70}to{opacity:1}}}
+@media(orientation:portrait) and (max-height:575px),(orientation:landscape) and (max-height:360px){#game .table .seat.active .thinking-dots{font-size:8px;line-height:8px;padding:0 2px;bottom:0}}

@@ -31,3 +31,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R33 — make exact saved-game resume first-class（候选）
 真实存档时恢复入席为首要操作；三屏触控出牌、回大厅准确个人余张与刷新恢复。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
+
+## R34 — show team turn and finished-seat status（候选）
+团队身份、行动中与头游至末游真实标记，三屏及八窗口牌桌压力；无动画偏好得到尊重。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
