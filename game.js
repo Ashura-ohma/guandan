@@ -317,7 +317,7 @@ function installCardNavigation(container){
 installCardNavigation($('#hand'));
 installCardNavigation($('#modal-content'));
 
-function cardSelection(id){if(!state||state.result||auto||paused||document.hidden||$('#game').hidden||tributePending(state))return;userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();selectionLabel();if(pickerOpen)pickerStatus();sound('select')}
+function cardSelection(id){if(!state||state.result||auto||paused||document.hidden||$('#game').hidden||tributePending(state))return;userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();const assessment=selectionLabel();if(pickerOpen)pickerStatus(assessment);sound('select')}
 let handRenderState=null,handRenderKey='';
 function renderHand(){
  document.body?.classList.toggle('large-cards',settings.cardSize==='large');
@@ -363,7 +363,7 @@ function selectionLabel(){
    a.reason==='wrong-pattern'?'需'+comboLabel(state.trick.combo):a.reason==='need-power'?'需更强火力':a.reason==='too-small'?'压不过桌面':'暂不成牌';
   el.textContent=verdict+(a.combo?' · '+(a.choices.length>1?declarationTitle(a.combo):comboLabel(a.combo)):'')+' · '+n+' 张';
  }
- el.title=el.textContent;$('#play').title=el.textContent;
+ el.title=el.textContent;$('#play').title=el.textContent;return a;
 }
 function declarationTitle(c){
  const label=comboLabel(c),safeRank=r=>Number.isInteger(r)&&r>=2&&r<=16?rank(r):'?',suit=({S:'黑桃',H:'红桃',D:'方块',C:'梅花'})[c.suit]||'';
@@ -418,14 +418,14 @@ function togglePickerGroup(){
  const group=pickerRankGroup();if(!group)return;
  userGesture();rememberSelection();selectionMove=null;
  for(const card of group.cards)if(group.all)selected.delete(card.id);else selected.add(card.id);
- syncSelectedButtons();selectionLabel();pickerStatus();sound('select');
+ syncSelectedButtons();pickerStatus(selectionLabel());sound('select');
 }
-function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;$('#picker-undo').disabled=selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0);paintPickerGroup()}
+function pickerStatus(a=selectionAssessment()){$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;$('#picker-undo').disabled=selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0);paintPickerGroup()}
 function showPicker(){
  modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-group" hidden>同点</button><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-undo" aria-label="撤销最近一次选牌">撤销</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
  pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true,false,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
- $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}selectionLabel();pickerStatus()};
+ $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}pickerStatus(selectionLabel())};
  $('#picker-group').onclick=togglePickerGroup;$('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
 }
 $('#expand-hand').onclick=showPicker;
@@ -442,7 +442,7 @@ $('#play').onclick=()=>{userGesture();if(tributePending(state))return showTribut
 function undoSelection(){
  const previous=selectionHistory.pop();if(!previous)return;
  selected=new Set(previous.ids.filter(id=>state.hands[0].some(c=>c.id===id)));selectionMove=previous.move;
- renderHand();selectionLabel();if(pickerOpen)pickerStatus();
+ renderHand();const assessment=selectionLabel();if(pickerOpen)pickerStatus(assessment);
 }
 $('#undo').onclick=undoSelection;
 function tributeReport(){

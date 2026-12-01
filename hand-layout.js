@@ -1,4 +1,4 @@
-import { sortHand, classify, classifyAll, canBeat } from './engine.js';
+import { sortHand, classifyAll, canBeat } from './engine.js';
 
 /** Pure layout: each row fits its available width, and every rank/suit corner stays exposed. */
 export function computeHandLayout(count, width, height, large = false) {
@@ -32,7 +32,11 @@ export function assessSelection(cards, level, target = null, declaration = null)
   const all=classifyAll(cards,level), natural=all[0]||null;
   const choices=all.filter(combo=>canBeat(combo,target));
   const explicit=choices.find(combo=>sameDeclaration(combo,declaration));
-  const legal=explicit||(!target?choices[0]:classify(cards,level,target));
+  // classifyAll already orders strongest first; follow needs the weakest
+  // comparison group, preserving the first (least wildcard use) of any tie.
+  const weakest=choices.at(-1);
+  const follow=weakest&&choices.find(c=>c.bombTier===weakest.bombTier&&c.key===weakest.key&&c.size===weakest.size&&c.type===weakest.type);
+  const legal=explicit||(!target?choices[0]:follow);
   if (legal) return { valid:true, combo:legal, reason:'ready', choices };
   let reason=natural?'too-small':'invalid';
   if(natural&&target){

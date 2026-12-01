@@ -77,6 +77,7 @@ jobs:
           node qa/feel-declaration.cjs
           node qa/picker-face.cjs
           node qa/venue-smoke.cjs
+          node qa/feel-selection-work.cjs
           node qa/feel-selection-reason.cjs
           node qa/feel-dialog-focus.cjs
           node qa/feel-picker-group.cjs

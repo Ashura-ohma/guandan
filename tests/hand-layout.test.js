@@ -37,3 +37,24 @@ test('feedback differentiates an incompatible shape from same-shape size and a p
  const bomb=classify([c(6,'b1'),c(6,'b2'),c(6,'b3'),c(6,'b4')],2);
  assert.equal(assessSelection(pair,2,bomb).reason,'need-power');
 });
+test('single-enumeration default precisely agrees with engine classify on real seeded legal and illegal selections',async()=>{
+ const {createGame,getLegalMoves}=await import('../engine.js');
+ let comparisons=0;
+ for(let seed=1;seed<=24;seed++){
+  const level=2+seed%13,s=createGame({seed,level}),own=s.hands[0],moves=getLegalMoves(s,0);
+  const targets=moves.slice(0,12).map(m=>m.combo);
+  for(let i=0;i<Math.min(70,moves.length);i+=3){
+   const chosen=moves[i].cards;
+   for(const target of [null,...targets]){
+    const expected=classify(chosen,level,target),actual=assessSelection(chosen,level,target);
+    assert.equal(actual.valid,!!expected);if(expected)assert.deepEqual(actual.combo,expected);comparisons++;
+   }
+  }
+  for(let i=0;i<10;i++){
+   const chosen=own.slice(i,i+5);const target=targets[i%targets.length];
+   const expected=classify(chosen,level,target),actual=assessSelection(chosen,level,target);
+   assert.equal(actual.valid,!!expected);if(expected)assert.deepEqual(actual.combo,expected);comparisons++;
+  }
+ }
+ assert.ok(comparisons>=3000);
+});
