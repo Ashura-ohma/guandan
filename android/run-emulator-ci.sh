@@ -17,14 +17,25 @@ fi
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo chown "$(id -u):$(id -g)" /dev/kvm; fi
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 export PATH="$SDK/emulator:$SDK/platform-tools:$SDK/cmdline-tools/latest/bin:$PATH"
-if ! emulator -accel-check > "$OUT/acceleration.log" 2>&1; then
+# A fresh runner may have cmdline tools but no emulator executable. Provision
+# the official binaries first; a missing installation is a setup error, not
+# an unavailable KVM result. Avoid downloading the large image until KVM works.
+if ! sdkmanager --sdk_root="$SDK" 'platform-tools' 'emulator' > "$OUT/sdk-tools-install.log" 2>&1; then
+  printf '{"status":"NOT_RUN","reason":"Official Android emulator tools installation failed","emulator_verified":false,"native_device_verified":false}\n' > "$OUT/emulator-result.json"
+  exit 1
+fi
+if [[ ! -x "$SDK/emulator/emulator" ]]; then
+  printf '{"status":"NOT_RUN","reason":"SDK manager did not install the expected emulator binary","emulator_verified":false,"native_device_verified":false}\n' > "$OUT/emulator-result.json"
+  exit 1
+fi
+if ! "$SDK/emulator/emulator" -accel-check > "$OUT/acceleration.log" 2>&1; then
   printf '{"status":"NOT_RUN","reason":"Official emulator acceleration check failed","emulator_verified":false,"native_device_verified":false}\n' > "$OUT/emulator-result.json"
   exit 0
 fi
 # Standard official x86_64 AOSP image, no Play account or third-party action.
-sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
+sdkmanager --sdk_root="$SDK" 'system-images;android-35;default;x86_64'
 printf 'no\n' | avdmanager create avd --force --name guandan_ci --package 'system-images;android-35;default;x86_64' --device 'pixel_6'
-emulator -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > "$OUT/emulator.log" 2>&1 &
+"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > "$OUT/emulator.log" 2>&1 &
 EMU=$!
 trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$EMU" 2>/dev/null || true' EXIT
 if ! timeout 240 adb -s emulator-5554 wait-for-device; then

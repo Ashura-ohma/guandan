@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - name: Verify emulator provisioning order and failure evidence
+        run: python3 android/test-emulator-provision.py
       - name: Verify Android SDK components
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
