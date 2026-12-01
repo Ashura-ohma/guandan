@@ -580,3 +580,11 @@ test('R59 tactical explicit declarations retain the selected wildcard meaning in
  const result=h.sandbox.loadTactic(saved.key,saved.suffix),def=vm.runInContext('TACTIC_SCENARIOS.find(d=>d.key==="wild-route")',h.sandbox);
  assert.ok(handLayout.sameDeclaration(result.history[def.prefix.length].combo,explicit));
 });
+
+test('R60 tactical undo restores the exact last human turn and all subsequent AI decisions atomically',()=>{
+ const h=harness();h.sandbox.openTactic('defend');h.click('tactic-pass');
+ const first=JSON.parse(h.storage.get('guandan-tactics-state-v1'));assert.ok(first.suffix.length);assert.equal(h.sandbox.previousTacticDecision(first.suffix).length,0);
+ h.click('tactic-undo');const restored=JSON.parse(h.storage.get('guandan-tactics-state-v1'));assert.equal(restored.suffix.length,0);assert.equal(h.sandbox.loadTactic(restored.key,restored.suffix).turn,0);
+ assert.deepEqual(restored.sessions.defend,[]);assert.match(h.node('modal-content').innerHTML,/已回到上次决策/);
+ assert.equal(h.sandbox.previousTacticDecision([]),null);assert.deepEqual(Array.from(h.sandbox.previousTacticDecision([[0],[1],[0],[2]]),a=>Array.from(a)),[[0],[1]]);
+});

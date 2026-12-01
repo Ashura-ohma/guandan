@@ -650,3 +650,8 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 .tactic-actions{flex-wrap:wrap}
 .tactic-actions .tactic-declaration{flex:0 0 100%;width:100%;max-width:100%;min-height:44px;border:1px solid #d0b57487;background:#163327;color:#fae7bc;border-radius:8px;padding:7px 10px;font-size:13px}
 .tactic-actions .tactic-declaration[hidden]{display:none}
+
+/* R60: reversible learning routes, not real-table undo. */
+.tactic-footer{flex-wrap:wrap}
+.tactic-footer button{min-height:44px}
+.tactic-decision-summary{display:block;color:#e3d6ad;line-height:1.45;font-size:12px}

@@ -103,3 +103,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R59 — require explicit wildcard interpretation in tactics（候选）
 残局多声明选择，保留真实合法牌型，不自动出牌。 集成：ℹ tests 191；ℹ pass 191；ℹ fail 0。
+
+## R60 — enable real previous-decision tactical replay（候选）
+真引擎回退上一决策，公开后果及非胜负反馈，恢复状态精确。 集成：ℹ tests 192；ℹ pass 192；ℹ fail 0。

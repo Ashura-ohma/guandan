@@ -717,6 +717,19 @@ function showTactics(back=showSchool){
  TACTIC_SCENARIOS.forEach((d,i)=>$('#tactic-scenario-'+i).onclick=()=>openTactic(d.key,back));
  $('#tactic-menu-back').onclick=back;
 }
+// Each persisted suffix ends at a human turn or result. Roll back one whole decision,
+ // including every standard AI response, by replaying the previous validated boundary.
+function previousTacticDecision(suffix){
+ for(let i=suffix.length-1;i>=0;i--)if(suffix[i][0]===0)return suffix.slice(0,i);
+ return null;
+}
+function tacticDecisionSummary(training,prefixLength){
+ const actions=training.history.slice(prefixLength),human=actions.filter(a=>a.seat===0),last=human.at(-1);
+ if(!last)return '';
+ const kind=last.type==='pass'?'不出':publicComboLabel(last.combo);
+ const ownCards=human.filter(a=>a.type==='play').reduce((n,a)=>n+a.cards.length,0);
+ return '你共作出 '+human.length+' 次决策，打出 '+ownCards+' 张；最近一次 '+kind+'。'+(training.result?'可以回到最后一次决策，尝试另一种合法路线。':'');
+}
 function tacticSelection(training,selected,declaration=null){
  return assessSelection(training.hands[0].filter(c=>selected.has(c.id)),training.level,training.trick?.combo,declaration);
 }
@@ -733,9 +746,15 @@ function openTactic(key,back=showSchool,restart=false){
  }
  function renderPractice(){
   const finished=!!training.result,won=training.result?.winnerTeam===0,hand=sortHand(training.hands[0],training.level),trick=training.trick;
+  const suffix=training.history.slice(def.prefix.length).map(tacticRecord),canUndo=previousTacticDecision(suffix)!==null;
   const recent=training.history.slice(def.prefix.length).slice(-4);
-  modal(`<section class="tactics tactic-deal"><div class="modal-eyebrow">战术残局 · 打 ${rank(training.level)} · 标准AI</div><h2>${def.title}</h2><div class="tactic-objective">目标 · 我和阿曜赢下本局 · 不计正式胜率</div><div class="tactic-board"><div class="tactic-counts">${[2,1,3,0].map(i=>`<span>${names[i]} <b>${training.hands[i].length} 张</b></span>`).join('')}</div><div class="tactic-target"><small>${trick?names[trick.seat]+' 当前最大':'自由领出'}</small><strong>${trick?comboLabel(trick.combo):'轮到你领牌'}</strong><div class="replay-cards">${trick?trick.cards.map(c=>`<span class="replay-card ${['H','D'].includes(c.suit)||c.rank===16?'red':''}">${cardLabel(c)}</span>`).join(''):''}</div></div></div>${finished?`<div id="tactic-result" class="tactic-summary"><strong>${won?'目标达成 · 我方胜利':'目标未达成 · 对方胜利'}</strong><p>${def.lesson} 这只是一组固定局面的结果，实战选择需随牌况调整。</p></div>`:`<div class="tactic-hand school-hand" aria-label="残局练习手牌">${hand.map((c,i)=>`<button class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}" id="tactic-card-${i}" data-tactic-card="${c.id}" aria-label="${cardLabel(c)}" aria-pressed="${selected.has(c.id)}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit]}</span></button>`).join('')}</div><p class="tactic-tip" id="tactic-tip" role="status">${tip}</p><div class="tactic-actions"><select id="tactic-declaration" class="tactic-declaration" aria-label="选择百搭声明" hidden></select><button class="secondary" id="tactic-pass" ${trick?'':'disabled'}>不出</button><button class="secondary" id="tactic-hint">教练提示</button><button class="play-button" id="tactic-submit">出牌</button></div>`}<div class="tactic-recent"><small>最近动态</small>${recent.map(a=>`<p>${names[a.seat]} · ${a.type==='pass'?'不出':comboLabel(a.combo)+' '+a.cards.map(cardLabel).join(' ')}${a.trickClosed?' · 本轮结束':''}</p>`).join('')||'<p>当前局面来自固定真实发牌。</p>'}</div><div class="tactic-footer"><button class="text-button" id="tactic-back">‹ 选择残局</button><button class="secondary" id="tactic-retry">重新练习</button></div></section>`);
+  modal(`<section class="tactics tactic-deal"><div class="modal-eyebrow">战术残局 · 打 ${rank(training.level)} · 标准AI</div><h2>${def.title}</h2><div class="tactic-objective">目标 · 我和阿曜赢下本局 · 不计正式胜率</div><div class="tactic-board"><div class="tactic-counts">${[2,1,3,0].map(i=>`<span>${names[i]} <b>${training.hands[i].length} 张</b></span>`).join('')}</div><div class="tactic-target"><small>${trick?names[trick.seat]+' 当前最大':'自由领出'}</small><strong>${trick?comboLabel(trick.combo):'轮到你领牌'}</strong><div class="replay-cards">${trick?trick.cards.map(c=>`<span class="replay-card ${['H','D'].includes(c.suit)||c.rank===16?'red':''}">${cardLabel(c)}</span>`).join(''):''}</div></div></div>${finished?`<div id="tactic-result" class="tactic-summary"><strong>${won?'目标达成 · 我方胜利':'目标未达成 · 对方胜利'}</strong><p>${def.lesson} 这只是一组固定局面的结果，实战选择需随牌况调整。</p><small class="tactic-decision-summary">${tacticDecisionSummary(training,def.prefix.length)}</small></div>`:`<div class="tactic-hand school-hand" aria-label="残局练习手牌">${hand.map((c,i)=>`<button class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}" id="tactic-card-${i}" data-tactic-card="${c.id}" aria-label="${cardLabel(c)}" aria-pressed="${selected.has(c.id)}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit]}</span></button>`).join('')}</div><p class="tactic-tip" id="tactic-tip" role="status">${tip}</p><div class="tactic-actions"><select id="tactic-declaration" class="tactic-declaration" aria-label="选择百搭声明" hidden></select><button class="secondary" id="tactic-pass" ${trick?'':'disabled'}>不出</button><button class="secondary" id="tactic-hint">教练提示</button><button class="play-button" id="tactic-submit">出牌</button></div>`}<div class="tactic-recent"><small>最近动态</small>${recent.map(a=>`<p>${names[a.seat]} · ${a.type==='pass'?'不出':comboLabel(a.combo)+' '+a.cards.map(cardLabel).join(' ')}${a.trickClosed?' · 本轮结束':''}</p>`).join('')||'<p>当前局面来自固定真实发牌。</p>'}</div><div class="tactic-footer"><button class="text-button" id="tactic-back">‹ 选择残局</button>${canUndo?'<button class="secondary" id="tactic-undo">↶ 回到上次决策</button>':''}<button class="secondary" id="tactic-retry">重新练习</button></div></section>`);
   $('#tactic-back').onclick=()=>showTactics(back);$('#tactic-retry').onclick=()=>openTactic(key,back,true);
+  if(canUndo)$('#tactic-undo').onclick=()=>{
+   const previous=loadTactic(key,previousTacticDecision(suffix));
+   if(!previous)return toast('无法回到该决策');
+   training=previous;selected.clear();declaration=null;tip='已回到上次决策，可以尝试另一种打法。';checkpoint();renderPractice();
+  };
   if(finished)return;
   function status(text){tip=text;$('#tactic-tip').textContent=text}
   function mark(){hand.forEach((c,i)=>$('#tactic-card-'+i).setAttribute('aria-pressed',String(selected.has(c.id))))}
