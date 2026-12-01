@@ -33,3 +33,8 @@ test('R12 portrait atlas and silk surface meet exact WebP asset budget',()=>{
   }
   assert.match(css,/background-size:300% 100%/);assert.match(css,/writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0;flex-shrink:0/);
 });
+
+
+test('R32 morning venue is a bounded local WebP, not a remote asset',()=>{
+ const bytes=readFileSync(new URL('../art_bamboo_hall.webp',import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=140*1024);assert.match(css,/url\("art_bamboo_hall\.webp"\)/);
+});

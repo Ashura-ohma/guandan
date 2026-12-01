@@ -74,6 +74,7 @@ jobs:
           node qa/feel-grouped.cjs
           node qa/feel-declaration.cjs
           node qa/picker-face.cjs
+          node qa/venue-smoke.cjs
           node qa/replay-smoke.cjs
           node qa/tactics-smoke.cjs
           node qa/acoustic-audio.cjs

@@ -12,7 +12,7 @@ CODE=31
 LABEL='星曜掼蛋 雅集珍藏体验'
 APK_NAME='neon-guandan-collectors-preview-4.0.0.apk'
 # Explicitly mirror the reviewed offline allowlist. Runtime art stays offline.
-ASSETS={'index.html','style.css','game.js','engine.js','audio.js','hand-layout.js','art_lantern_hall.webp','art_avatars.webp','art_felt.webp','third_party/guandan-poker-platform.LICENSE'}
+ASSETS={'index.html','style.css','game.js','engine.js','audio.js','hand-layout.js','art_lantern_hall.webp','art_avatars.webp','art_felt.webp','art_bamboo_hall.webp','third_party/guandan-poker-platform.LICENSE'}
 HASH=re.compile(r'[0-9a-f]{64}')
 COMMIT=re.compile(r'[0-9a-f]{40}')
 ORIGINAL_CERT=(HERE/'signer-certificate.sha256').read_text().strip()

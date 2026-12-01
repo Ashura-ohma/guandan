@@ -4,7 +4,7 @@ package io.neonguandan.game;
 final class ResourcePolicy {
     private static final String PREFIX = NavigationPolicy.ORIGIN + "/assets/www/";
     private static final String[] NAMES = {
-        "index.html", "style.css", "game.js", "engine.js", "audio.js", "hand-layout.js", "art_lantern_hall.webp", "art_avatars.webp", "art_felt.webp"
+        "index.html", "style.css", "game.js", "engine.js", "audio.js", "hand-layout.js", "art_lantern_hall.webp", "art_avatars.webp", "art_felt.webp", "art_bamboo_hall.webp"
     };
 
     private ResourcePolicy() { }

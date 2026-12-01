@@ -525,3 +525,17 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 @media(orientation:landscape) and (max-height:420px){.picker-grid .card .face-pip{font-size:8px}.picker-grid .card .face-court span{font-size:15px}.picker-grid .card .face-court small{font-size:10px}.picker-grid .card .face-joker span{font-size:17px}}
 /* The existing expanded-hand grid remains 44+ CSS px; these decorations do not
    receive input or change card geometry. */
+/* R32 — A separate, user-selectable illustrated venue, saved locally. */
+.venue-switch{margin-left:auto;flex-shrink:0;color:#fff0c7;background:#244736;border:1px solid #c8a96a91;border-radius:6px;font-size:11px;font-weight:650;min-height:30px;padding:4px 8px;line-height:1.15;white-space:nowrap;box-shadow:0 2px 0 #0a261c}
+.venue-switch:before{content:"◈";color:#e6c887;margin-right:4px}.venue-switch:active{transform:translateY(1px)}
+.atelier-hero .hero-tags{flex-wrap:wrap;gap:7px;align-items:center;margin-top:8px}
+body[data-venue="bamboo"]{background:radial-gradient(ellipse at 17% 0%,#45634a,#1a342a 48%,#0d231c);--gold:#eed69a}
+body[data-venue="bamboo"] .atelier-poster:before{background-image:linear-gradient(90deg,#0b2b25bb 0%,#173d2996 34%,transparent 63%),url("art_bamboo_hall.webp");background-position:center right 40%}
+body[data-venue="bamboo"] .atelier-poster{border-color:#dcc281;box-shadow:0 16px 42px #0007,0 0 0 1px #1d3929,inset 0 0 30px #2d4127}
+body[data-venue="bamboo"].playing{background:linear-gradient(160deg,#314c3599,#0f2d24ee),url("art_bamboo_hall.webp") center / cover no-repeat fixed,#0f2d24}
+body[data-venue="bamboo"] #game .table{background:radial-gradient(ellipse at 38% 28%,#b7d38e1e,#203e2624 70%,#0b211e8b),url("art_felt.webp"),#234c34;background-size:cover,100% 100%,auto;border-color:#c79d61;box-shadow:inset 0 0 0 2px #f7d691c9,inset 0 0 0 5px #8c6a3d,inset 0 0 0 7px #ba9156,inset 0 0 0 10px #1c4330,0 3px 0 #78552d,0 5px 0 #1a291d,0 10px 20px #0c231b}
+body[data-venue="bamboo"] #game .player-zone{background:linear-gradient(135deg,#1f3f30f2,#142d24f7)}
+body[data-venue="bamboo"] .mode-grid .mode{background:linear-gradient(138deg,#355944,#204334);border-color:#c3ab7478}
+@media(orientation:landscape) and (max-height:440px){.atelier-hero .hero-tags{gap:6px;margin-top:5px;flex-wrap:nowrap}.atelier-hero .hero-tags span{font-size:9px}.venue-switch{font-size:10px;min-height:26px;padding:4px 5px}}
+@media(orientation:portrait) and (max-width:360px){.atelier-hero .hero-tags{gap:6px}.venue-switch{font-size:10px;padding:4px 6px;min-height:30px}.atelier-hero .hero-tags span{font-size:9px}}
+body[data-venue="bamboo"] #game .matchbar{background:#102e25e0;border-radius:0 0 9px 9px;padding:0 4px}
