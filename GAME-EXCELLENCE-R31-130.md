@@ -256,3 +256,6 @@ Actual ordered integrated source: ℹ tests 233; ℹ pass 233; ℹ fail 0. Indep
 
 ## R108 — evidence-driven targeted review, not engagement score (candidate)
 Actual ordered integrated source: ℹ tests 234; ℹ pass 234; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R109 — compare two real tactical completion routes (candidate)
+Actual ordered integrated source: ℹ tests 235; ℹ pass 235; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

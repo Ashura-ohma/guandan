@@ -741,3 +741,15 @@ test('R108 optional targeted review uses actual evidence and does not move gener
  h.click('school-lab-skip');assert.match(h.node('modal-content').innerHTML,/定向复练.*经济跟牌/);assert.equal(h.storage.get('guandan-school-lab-v1'),'13');
  h.click('school-back');assert.match(h.node('modal-content').innerHTML,/我的练习证据/);
 });
+
+test('R109 two true completed routes retain first public divergence and actual outcomes',()=>{
+ const h=harness(),d=h.sandbox.tacticDefinition('defend');
+ function finish(firstPass){const s=h.sandbox.loadTactic(d.key);if(firstPass)engine.pass(s,0);else{const m=engine.chooseMove(s);engine.play(s,0,m.ids,m.combo)}
+  while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+  return s.history.slice(d.prefix.length).map(h.sandbox.tacticRecord)}
+ const fail=finish(true),win=finish(false);h.sandbox.recordTacticAttempt(d.key,fail);h.sandbox.recordTacticAttempt(d.key,win);h.sandbox.recordTacticAttempt(d.key,win);
+ const routes=h.sandbox.tacticAttemptHistory()[d.key];assert.equal(routes.length,2);
+ const comparison=h.sandbox.tacticRouteComparison(d.key);assert.equal(comparison.routes[0].won,true);assert.equal(comparison.routes[1].won,false);assert.equal(comparison.divergence.index,0);assert.equal(comparison.divergence.actions[1].type,'pass');
+ h.sandbox.openTactic(d.key);h.click('tactic-routes');assert.match(h.node('modal-content').innerHTML,/首个不同选择/);h.click('tactic-routes-back');assert.match(h.node('modal-content').innerHTML,/火力该出手/);
+ assert.equal(h.storage.get('guandan-game'),undefined);assert.equal(h.sandbox.normalizeTacticAttempts({defend:[[[99]]]}).defend,undefined);
+});
