@@ -62,6 +62,7 @@ jobs:
           node qa/feel-input.cjs
           node qa/journey-smoke.cjs
           node qa/a-challenge-smoke.cjs
+          node qa/audio-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

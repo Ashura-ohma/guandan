@@ -63,9 +63,10 @@ function fixture(settings = {}, options = {}) {
     suspendCalls = 0;
     closeCalls = 0;
     pending = [];
-    constructor() { super(); contexts.push(this); }
+    constructor() { super(); contexts.push(this); if(options.mono) this.createStereoPanner=undefined; }
     createGain() { return new Node(this, 'gain'); }
     createOscillator() { return new Node(this, 'oscillator'); }
+    createStereoPanner() { const n=new Node(this,'panner'); n.pan=new Param(); return n; }
     createBiquadFilter() { return new Node(this, 'filter'); }
     createBufferSource() { return new Node(this, 'buffer-source'); }
     createBuffer(channels, size) {
@@ -479,4 +480,69 @@ test('settlement and bomb duck only the music fader; muting effects or pausing c
   f.audio.setActive(false);
   assert.equal(fader.value,1);
   await f.audio.destroy();
+});
+
+
+test('adaptive score morphs four layers without restarting notes or resetting user volume',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true,musicVolume:.7}); 
+ assert.equal(f.audio.setScene('opening'),true);
+ assert.equal(f.audio.setScene('bogus'),false);
+ assert.equal(f.contexts.length,0);
+ await f.audio.unlock();
+ const buses=f.context.nodes.filter(n=>n.destination===f.context.nodes[0] && n.nodeType==='gain');
+ assert.equal(buses.length,4);
+ assert.deepEqual(buses.map(n=>n.gain.value),[.88,.73,.38,.65]);
+ const existing=[...f.context.sources],timer=[...f.timers.keys()][0];
+ f.audio.setScene('endgame');
+ assert.deepEqual([...f.timers.keys()],[timer]);
+ assert.deepEqual(buses.map(n=>n.gain.events.at(-1).method),Array(4).fill('setTargetAtTime'));
+ assert.deepEqual(buses.map(n=>n.gain.value),[.92,1.08,1.26,1.08]);
+ assert.deepEqual(f.context.sources,existing);
+ assert.ok(existing.every(n=>!n.disconnected));
+ assert.equal(f.context.nodes[0].gain.value,.7*.58);
+ const before=buses[0].gain.events.length;f.audio.setScene('endgame');
+ assert.equal(buses[0].gain.events.length,before);
+ f.audio.setScene('settled');
+ assert.equal(buses[2].gain.value,.1);
+ f.audio.setActive(false);
+ f.audio.setScene('opening');
+ f.audio.setActive(true);await flush();
+ assert.equal(f.audio.getState().scene,'opening');
+ assert.deepEqual(buses.map(n=>n.gain.value),[.88,.73,.38,.65]);
+ assert.equal(f.timers.size,1);
+ await f.audio.destroy();
+ assert.ok(buses.every(n=>n.disconnected));
+});
+
+test('cue weights and seat placement follow public action metadata without breaking mono fallback',async()=>{
+ const f=fixture({effectsEnabled:true});await f.audio.unlock();
+ function cue(seat,count){const n=f.context.sources.length;assert.equal(f.audio.playEffect('play',{seat,count}),true);const result=f.context.sources.slice(n);f.context.advance(.26);return result;}
+ const left=cue(1,1),right=cue(3,7),center=cue(2,3);
+ function terminal(source){let node=source;while(node.destination?.destination) {if(node.nodeType==='panner')return node;node=node.destination;}return node;}
+ assert.equal(terminal(left[0]).pan.value,-.24);
+ assert.equal(terminal(right[0]).pan.value,.24);
+ assert.equal(terminal(center[0]),f.context.nodes[1]);
+ assert.ok(right.length>left.length,'multi-card weight adds a second table contact');
+ for(const name of ['pairExchange','lead','hint']){assert.equal(f.audio.playEffect(name),true);f.context.advance(1);}
+ assert.equal(f.timers.size,0);
+ await f.audio.destroy();
+ const mono=fixture({effectsEnabled:true},{mono:true});
+ await mono.audio.unlock();assert.equal(mono.audio.playEffect('play',{seat:3,count:7}),true);
+ assert.equal(terminal(mono.context.sources[0]),mono.context.nodes[1]);
+ await mono.audio.destroy();
+});
+
+test('voice pressure bounds resources without evicting live result cues for lower-priority sounds',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true});await f.audio.unlock();
+ const offset=f.context.sources.length;f.audio.playEffect('win');
+ const result=f.context.sources.slice(offset).map(n=>[n,n.stopTime]);
+ let reachedCap=false;
+ for(let i=0;i<60;i++){
+   for(const name of ['play','bomb','select','pass','pairExchange','hint','lead'])f.audio.playEffect(name);
+   assert.ok(result.filter(([,expectedEnd])=>expectedEnd>f.context.currentTime).every(([n])=>!n.disconnected),'active result voices retain priority');
+   const size=f.context.sources.filter(s=>!s.disconnected).length;assert.ok(size<=96);reachedCap ||= size===96;
+   f.tick(.04);
+ }
+ assert.ok(reachedCap,'stress actually exercises the voice limit');
+ await f.audio.destroy();
 });

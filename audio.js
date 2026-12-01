@@ -8,8 +8,12 @@
  * configure({ musicEnabled, effectsEnabled, musicVolume, effectsVolume }) accepts
  * volumes in [0, 1]. The caller owns persistence; this module never uses storage.
  * setActive(false) pauses all audio; true resumes previously unlocked audio.
+ * setScene('opening'|'table'|'endgame'|'settled') morphs four score layers.
+ * playEffect(name, { seat, count }) may spatialize public table actions,
+ * but never reveals private card data or changes the rules.
  * Visibility, page lifecycle and guandan-pause/resume events are also observed.
- * playEffect('select'|'deal'|'play'|'pass'|'bomb'|'win'|'lose'|'error') returns
+ * playEffect('select'|'deal'|'play'|'pass'|'bomb'|'win'|'lose'|'error'|
+ *            'pairExchange'|'lead'|'hint') returns
  * whether a sound was scheduled. Unknown names and unavailable audio are no-ops.
  * settings/getState() return snapshots; destroy() releases listeners and audio.
  * environment is optional dependency injection for tests, not required in a UI.
@@ -57,6 +61,18 @@ const FIGURES = [
   [54,57,64],[54,59,64],[52,57,62],[50,57,62],
 ];
 
+// [lead, low, pulse, harmony]. The melodic grid continues across scenes; gain
+// morphs carry existing note tails into the new orchestration without a restart.
+const SCENE_MIX = Object.freeze({
+  opening: [0.88, 0.73, 0.38, 0.65],
+  table:   [1.00, 1.00, 0.88, 0.72],
+  endgame: [0.92, 1.08, 1.26, 1.08],
+  settled: [0.76, 0.55, 0.10, 0.86],
+});
+const LAYERS = ['lead','low','pulse','harmony'];
+const SEAT_PAN = [0,-0.24,0,0.24];
+const CUE_PRIORITY = {select:2,pass:2,play:3,deal:3,pairExchange:3,hint:3,lead:4,error:4,bomb:5,win:6,lose:6};
+
 function cleanSettings(previous, patch = {}) {
   const next = { ...previous };
   if (!patch || typeof patch !== 'object') return next;
@@ -81,6 +97,9 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   const cancel = injected('clearTimeout', globalThis.clearTimeout.bind(globalThis));
   let settings = cleanSettings(AUDIO_DEFAULTS, initialSettings);
   let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null;
+  let scene = 'table', musicLayer = 'lead', effectRoute = null, effectPriority = 2;
+  const layerBuses = new Map(), seatBuses = new Map();
+  const variations = new Map();
   let unlocked = false, destroyed = false, active = true, pageVisible = true, platformActive = true;
   let visible = !document?.hidden;
   let timer = null, generation = 0, step = 0, nextTime = 0, musicPlaying = false;
@@ -139,6 +158,30 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     setGain(effectsBus, effectsAudible() ? settings.effectsVolume * 0.66 : 0);
   }
 
+  function setScene(name) {
+    if (destroyed || !Object.prototype.hasOwnProperty.call(SCENE_MIX,name)) return false;
+    if (name === scene) return true;
+    scene = name;
+    morphScene();
+    return true;
+  }
+
+  function morphScene(immediate = false) {
+    if (!context) return;
+    const now = context.currentTime;
+    LAYERS.forEach((name, i) => {
+      const gain = layerBuses.get(name)?.gain;
+      if (!gain) return;
+      if (!immediate && musicPlaying && typeof gain.cancelAndHoldAtTime==='function') gain.cancelAndHoldAtTime(now);
+      else gain.cancelScheduledValues(now);
+      if (immediate || !musicPlaying) gain.setValueAtTime(SCENE_MIX[scene][i], now);
+      else gain.setTargetAtTime(SCENE_MIX[scene][i], now, 0.55);
+    });
+  }
+  function route(kind) {
+    return kind === 'music' ? (layerBuses.get(musicLayer) || musicBus) : (effectRoute || effectsBus);
+  }
+
   function ensureContext() {
     if (context) return true;
     if (destroyed || typeof Context !== 'function') return false;
@@ -156,6 +199,24 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       musicBus = music;
       effectsBus = effects;
       musicFader = fader;
+      for (const layer of LAYERS) {
+        const bus = candidate.createGain();
+        layerBuses.set(layer, bus);
+        bus.connect(music);
+      }
+      morphScene(true);
+      // Optional small stereo placement on wide headphones; mono / older
+      // WebViews use the exact same effect timing and level.
+      if (typeof candidate.createStereoPanner === 'function') {
+        try {
+          for (const [seat, pan] of [[1,SEAT_PAN[1]],[3,SEAT_PAN[3]]]) {
+            const node = candidate.createStereoPanner();
+            node.pan.value = pan;
+            node.connect(effects);
+            seatBuses.set(seat,node);
+          }
+        } catch { for (const node of seatBuses.values()) node.disconnect(); seatBuses.clear(); }
+      }
       listen(context, 'statechange', () => {
         if (destroyed) return;
         if (context.state !== 'running') {
@@ -168,14 +229,26 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } catch (reason) {
       error(reason);
       try { Promise.resolve(candidate?.close()).catch(() => {}); } catch { /* No viable context. */ }
+      layerBuses.clear(); seatBuses.clear();
       context = musicBus = effectsBus = musicFader = null;
       return false;
     }
   }
 
   function track(source, nodes, kind, when, duration) {
-    if (voices.size >= MAX_VOICES) cleanVoice(voices.values().next().value, true);
-    const voice = { source, nodes, kind };
+    const priority = kind==='music' ? 1 : effectPriority;
+    if (voices.size >= MAX_VOICES) {
+      // Prefer lowest priority, then oldest. An established result cue cannot
+      // be evicted by rapid clicks or music under pressure.
+      let victim = null;
+      for (const v of voices) if (!victim || v.priority < victim.priority) victim = v;
+      if (victim.priority > priority) {
+        for (const node of nodes) { try { node.disconnect(); } catch {} }
+        return;
+      }
+      cleanVoice(victim, true);
+    }
+    const voice = { source, nodes, kind, priority };
     voices.add(voice);
     source.onended = () => cleanVoice(voice);
     try {
@@ -205,7 +278,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     if (endFrequency !== null) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, when + duration);
     envelope(gain, when, duration, volume, attack, body);
     oscillator.connect(gain);
-    gain.connect(kind === 'music' ? musicBus : effectsBus);
+    gain.connect(route(kind));
     track(oscillator, [oscillator, gain], kind, when, duration);
   }
 
@@ -226,7 +299,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     envelope(gain, when, duration, volume, 0.002);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(kind === 'music' ? musicBus : effectsBus);
+    gain.connect(route(kind));
     track(source, [source, filter, gain], kind, when, duration);
   }
 
@@ -273,6 +346,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function scheduleStep(index, when) {
+    musicLayer = 'low';
     const bar = Math.floor(index / 16) % PHRASES.length, beat = index % 16;
     const root = ROOTS[bar], fig = FIGURES[bar], bridge = bar >= 8 && bar < 12;
     const lift = bar % 4 === 3;
@@ -281,15 +355,30 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       tone('music', MIDI(bass), when, 0.49, 0.17, 'sine', null, 0.009, 0.30);
       tone('music', MIDI(bass + 12), when, 0.14, 0.025, 'triangle', null, 0.004);
     }
+    musicLayer = 'harmony';
     const position = [0,6,10,14].indexOf(beat);
     if (position >= 0 && !(lift && beat >= 10)) {
       const n = fig[[0,2,1,2][position]];
       string('music', n, when + (position % 2 ? 0.014 : 0.006), 0.29, position ? 0.083 : 0.105);
     }
+    // A sustained fifth / sixth makes a warm chamber foundation rather than
+    // a second competing tune. An answering upper string appears on offbeats.
+    if (beat === 0) {
+      tone('music', MIDI(fig[0]), when, 1.16, 0.043, 'sine', null, .10, .64);
+      tone('music', MIDI(fig[1]), when + .032, 1.03, 0.029, 'triangle', null, .16, .59);
+    }
+    if (beat === 5 || (beat === 13 && !lift))
+      string('music', fig[2]+12, when+.022, .28, beat===5 ? .044 : .033);
+    musicLayer = 'pulse';
+    if (beat === 3 || beat === 11) {
+      tone('music', 178,when+.007,.10,.059,'sine',86,.004,.24);
+      noise('music',when,.031,.022,2350);
+    }
     if (beat === 0 || beat === 4 || (beat === 12 && !lift)) {
       wood('music', when + 0.008, beat ? 1070 : 710, beat ? 0.044 : 0.052);
     }
     if (beat === 7 && (bar % 2 === 0)) noise('music', when + 0.012, 0.052, 0.029, 4100);
+    musicLayer = 'lead';
     const entry = PHRASES[bar].find(row => row[0] === beat);
     if (entry) {
       const [,n,len] = entry, length = len * STEP_SECONDS;
@@ -304,6 +393,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
 
   function startMusic() {
     if (musicPlaying || !canPlay() || !musicAudible()) return;
+    morphScene(true);
     musicPlaying = true;
     nextTime = context.currentTime + 0.035;
     const token = ++generation;
@@ -384,20 +474,27 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     return unlockPromise;
   }
 
-  function playEffect(name) {
+  function playEffect(name, details = {}) {
     if (!canPlay() || !effectsAudible()) return false;
-    const supported = ['select', 'deal', 'play', 'pass', 'bomb', 'win', 'lose', 'error'];
-    if (!supported.includes(name)) return false;
+    if (!Object.prototype.hasOwnProperty.call(CUE_PRIORITY,name)) return false;
     const now = context.currentTime, previous = effectTimes.get(name);
     // Bound noisy repeated pointer events and duplicate result notifications.
-    const cooldown = name === 'win' || name === 'lose' ? 0.8 : 0.035;
+    const cooldown = name === 'win' || name === 'lose' ? 0.8 :
+      name === 'lead' ? 0.16 : name === 'hint' ? 0.12 : 0.035;
     if (previous !== undefined && now - previous < cooldown) return false;
     effectTimes.set(name, now);
     const when = now + 0.008;
+    const seat = Number.isInteger(details?.seat) ? details.seat : 0;
+    const count = Number.isInteger(details?.count) ? Math.max(1,Math.min(10,details.count)) : 1;
+    const variant = variations.get(name) || 0;
+    variations.set(name,(variant+1)%3);
+    const tune = [0.97,1,1.035][variant];
+    effectRoute = seatBuses.get(seat) || effectsBus;
+    effectPriority = CUE_PRIORITY[name];
     try {
       if (name === 'select') {
         // A short wooden index click: no sparkling tail during rapid selection.
-        wood('effects', when, 1270, 0.14);
+        wood('effects', when, 1270*tune, 0.14);
       } else if (name === 'deal') {
         // Four riffles moving around the four seats; the last card settles.
         [0,0.062,0.121,0.177].forEach((dt, i) => {
@@ -406,11 +503,25 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
         });
         string('effects', 74, when + 0.235, 0.23, 0.10);
       } else if (name === 'play') {
-        noise('effects', when, 0.061, 0.14, 1450);
-        wood('effects', when + 0.013, 430, 0.15);
+        const weight = (count-1)/9;
+        noise('effects', when, 0.061 + weight*.027, 0.14, (1450-weight*290)*tune);
+        wood('effects', when + 0.013, (430-weight*105)*tune, 0.15+weight*.035);
+        if (count >= 3) wood('effects',when+.028,360*tune,.055);
         string('effects', 69, when + 0.035, 0.14, 0.075);
+
       } else if (name === 'pass') {
-        tone('effects', MIDI(66), when, 0.12, 0.1, 'sine', MIDI(61));
+        tone('effects', MIDI(66)*tune, when, 0.12, 0.071, 'sine', MIDI(61));
+      } else if (name === 'pairExchange') {
+        noise('effects',when,.045,.08,1850*tune);
+        string('effects',69,when+.022,.21,.071);
+        string('effects',74,when+.085,.23,.058);
+      } else if (name === 'lead') {
+        wood('effects',when,690*tune,.067);
+        string('effects',74,when+.036,.24,.096);
+        string('effects',78,when+.095,.19,.069);
+      } else if (name === 'hint') {
+        bell('effects',74,when,.095,.19);
+        bell('effects',78,when+.073,.064,.22);
       } else if (name === 'bomb') {
         duck(0.52, 0.39);
         // Drum, paper fan, then a short ascending three-string flourish.
@@ -435,7 +546,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       error(reason);
       stopVoices('effects');
       return false;
-    }
+    } finally { effectRoute = null; effectPriority = 2; }
   }
 
   function configure(patch = {}) {
@@ -457,11 +568,12 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     stopMusic();
     stopVoices();
     for (const remove of listeners.splice(0)) remove();
-    for (const bus of [musicBus, effectsBus, musicFader]) {
+    for (const bus of [musicBus, effectsBus, musicFader, ...layerBuses.values(), ...seatBuses.values()]) {
       try { bus?.disconnect(); } catch { /* A closed context is already silent. */ }
     }
     noiseBuffer = null;
     effectTimes.clear();
+    variations.clear(); layerBuses.clear(); seatBuses.clear();
     try { closePromise = Promise.resolve(context?.close()).catch(error); }
     catch (reason) { error(reason); closePromise = Promise.resolve(); }
     return closePromise;
@@ -478,9 +590,9 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     getState: () => ({
       supported: typeof Context === 'function', unlocked, active,
       effectiveActive: effectiveActive(), running: context?.state === 'running',
-      musicPlaying, destroyed, error: lastError,
+      musicPlaying, scene, destroyed, error: lastError,
     }),
-    unlock, configure, setActive, playEffect, destroy,
+    unlock, configure, setActive, setScene, playEffect, destroy,
   };
 }
 

@@ -12,8 +12,8 @@ function harness(storage=new Map(),width=390,height=844){
  ['classic','quick','practice'].forEach(m=>{node('mode:'+m).dataset.mode=m});
  const document={body:node('body'),documentElement:node('root'),hidden:false,querySelector:s=>node(s.slice(1)),querySelectorAll:s=>s==='[data-mode]'?[...nodes.values()].filter(n=>n.dataset.mode):s==='[data-card]'?[...nodes.values()].filter(n=>n.dataset.card):[],addEventListener:(t,f)=>events[t]=f};
  const window={innerWidth:width,innerHeight:height,addEventListener:(t,f)=>events[t]=f};
- const audioState={active:false,settings:{},unlocks:0,effects:[]};
- const sandbox={...engine,...handLayout,createGameAudio:()=>({configure:s=>audioState.settings={...s},setActive:a=>audioState.active=a,unlock:()=>{audioState.unlocks++;return Promise.resolve(true)},playEffect:n=>audioState.effects.push(n)}),console,Math,Set,JSON,document,window,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{const id=next++;tasks.set(id,{fn,ms});return id},clearTimeout:id=>tasks.delete(id)};
+ const audioState={active:false,settings:{},unlocks:0,effects:[],scenes:[]};
+ const sandbox={...engine,...handLayout,createGameAudio:()=>({configure:s=>audioState.settings={...s},setActive:a=>audioState.active=a,setScene:n=>audioState.scenes.push(n),unlock:()=>{audioState.unlocks++;return Promise.resolve(true)},playEffect:n=>audioState.effects.push(n)}),console,Math,Set,JSON,document,window,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{const id=next++;tasks.set(id,{fn,ms});return id},clearTimeout:id=>tasks.delete(id)};
  vm.createContext(sandbox);vm.runInContext(code+';globalThis.inspect=()=>({state,mode,selected,paused,auto,match,stats,reviewIndex});globalThis.startGame=start;globalThis.renderUI=render;globalThis.showResults=showResult;globalThis.assess=selectionAssessment;',sandbox);
  return{sandbox,node,events,tasks,storage,audioState,click:id=>{const n=node(id);if(!n.disabled)n.onclick?.({target:n})},tick(){const item=[...tasks].find(([,t])=>t.ms===650||t.ms===1300||t.ms===1900||t.ms===600);if(!item)return false;tasks.delete(item[0]);item[1].fn();return true}};
 }
@@ -369,4 +369,17 @@ test('optional three-failed-A rule is frozen on deal; displays actual demotion a
 test('old match ignores invalid optional counters; enabling only takes effect on next classic deal',()=>{
  const conf=new Map([['guandan-settings',JSON.stringify({aChallengeEnabled:true})],['guandan-match',JSON.stringify({levels:[14,2],level:14,aFailures:[3,1]})]]),h=harness(conf);
  h.click('mode:classic');assert.deepEqual([...h.sandbox.inspect().state.aFailures],[0,0]);const a=harness(new Map([['guandan-settings',JSON.stringify({aChallengeEnabled:true})]]));a.click('mode:practice');assert.equal(a.sandbox.inspect().state.aFailures,undefined);
+});
+
+
+test('live public counts drive opening, table, endgame and result music and reset on the next deal',()=>{
+ const h=harness();h.click('mode:classic');
+ const st=h.sandbox.inspect().state;
+ assert.equal(h.audioState.scenes.at(-1),'opening');
+ h.click('hint');assert.equal(h.audioState.effects.at(-1),'hint');
+ st.moveNumber=8;h.sandbox.renderUI();assert.equal(h.audioState.scenes.at(-1),'table');
+ st.hands[1]=st.hands[1].slice(0,5);h.sandbox.renderUI();assert.equal(h.audioState.scenes.at(-1),'endgame');
+ const ending=harness();completeFixture(ending);assert.equal(ending.audioState.scenes.at(-1),'settled');
+ ending.sandbox.startGame('quick');assert.equal(ending.audioState.scenes.at(-1),'opening');
+ ending.click('home');assert.equal(ending.audioState.active,false);
 });
