@@ -100,3 +100,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R58 — persist each tactical checkpoint independently（候选）
 五种残局独立持久恢复，兼容旧存档，不影响正式牌局。 集成：ℹ tests 190；ℹ pass 190；ℹ fail 0。
+
+## R59 — require explicit wildcard interpretation in tactics（候选）
+残局多声明选择，保留真实合法牌型，不自动出牌。 集成：ℹ tests 191；ℹ pass 191；ℹ fail 0。

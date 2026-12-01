@@ -565,3 +565,18 @@ test('R58 multiple independent tactical sessions migrate legacy progress and sur
  const tampered={...saved,sessions:{...saved.sessions,follow:[[99]],unknown:[1]}};
  assert.equal(h.sandbox.tacticSavedSession(tampered,'follow'),null);assert.equal(h.sandbox.tacticSavedSession(tampered,'unknown'),null);
 });
+
+test('R59 tactical explicit declarations retain the selected wildcard meaning in the real engine',()=>{
+ const h=harness(),s=h.sandbox.loadTactic('wild-route'),sorted=engine.sortHand(s.hands[0],s.level);
+ const moves=engine.getLegalMoves(s),m=moves.find(a=>moves.some(b=>a.ids.length===b.ids.length&&a.ids.every(id=>b.ids.includes(id))&&!handLayout.sameDeclaration(a.combo,b.combo)));
+ const chosen=sorted.filter(c=>m.ids.includes(c.id)),a=h.sandbox.tacticSelection(s,new Set(m.ids));
+ assert.ok(a.choices.length>1);
+ h.sandbox.openTactic('wild-route');
+ for(const c of chosen)h.click('tactic-card-'+sorted.indexOf(c));
+ assert.equal(h.node('tactic-declaration').hidden,false);
+ const explicit=a.choices[1];h.node('tactic-declaration').onchange({target:{value:'1'}});
+ assert.match(h.node('tactic-tip').textContent,/百搭/);h.click('tactic-submit');
+ const saved=JSON.parse(h.storage.get('guandan-tactics-state-v1'));
+ const result=h.sandbox.loadTactic(saved.key,saved.suffix),def=vm.runInContext('TACTIC_SCENARIOS.find(d=>d.key==="wild-route")',h.sandbox);
+ assert.ok(handLayout.sameDeclaration(result.history[def.prefix.length].combo,explicit));
+});

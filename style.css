@@ -645,3 +645,8 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 
 /* R55: distinguish live legal preview from completed lesson. */
 .school #school-response[data-kind=ready]{color:#d6efb1;border-left:2px solid #aacb81;padding-left:10px}
+
+/* R59: a separate legal declaration control in bounded残局 hand controls. */
+.tactic-actions{flex-wrap:wrap}
+.tactic-actions .tactic-declaration{flex:0 0 100%;width:100%;max-width:100%;min-height:44px;border:1px solid #d0b57487;background:#163327;color:#fae7bc;border-radius:8px;padding:7px 10px;font-size:13px}
+.tactic-actions .tactic-declaration[hidden]{display:none}

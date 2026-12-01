@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
      if(s.result)return s;
      const move=E.chooseMove(s);
      assert.equal(s.turn,0);
-     if(move){for(const id of move.ids)await page.locator('[data-tactic-card="'+id+'"]').tap();await tap('tactic-submit')}else await tap('tactic-pass');
+     if(move){for(const id of move.ids)await page.locator('[data-tactic-card="'+id+'"]').tap();if(await page.locator('#tactic-declaration').isVisible()){const choices=E.classifyAll(move.cards,s.level).filter(c=>E.canBeat(c,s.trick?.combo));const idx=choices.findIndex(c=>c.type===move.combo.type&&c.key===move.combo.key&&c.pairRank===move.combo.pairRank&&c.suit===move.combo.suit);assert.ok(idx>=0);await page.locator('#tactic-declaration').selectOption(String(idx));}await tap('tactic-submit')}else await tap('tactic-pass');
     }
     throw Error('tactical challenge did not terminate');
    }
