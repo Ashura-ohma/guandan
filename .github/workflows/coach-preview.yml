@@ -63,6 +63,8 @@ jobs:
           node qa/journey-smoke.cjs
           node qa/a-challenge-smoke.cjs
           node qa/audio-browser.cjs
+          node qa/commercial-device-audit.cjs
+          QA_CONTRAST_GATE=1 node qa/contrast-audit.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

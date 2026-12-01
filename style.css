@@ -211,3 +211,22 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
  #modal-content:has(>.journey-result)>.journey-result p{font-size:11px;margin:5px 0}
  #modal-content:has(>.journey-result)>#next-round,#modal-content:has(>.journey-result)>#back-lobby{min-height:44px;margin:8px 0 0;padding:6px 7px;font-size:12px}
 }
+
+/* R19: the game fits the available WebView, not just the nominal phone screen.
+   On unusually short windows give the table remaining flex space instead of
+   clipping the primary action bar; preserve card size and the expanded picker. */
+@media (orientation:portrait) and (max-height:520px){
+  #game .table{min-height:0;max-height:none;flex:1 1 0}
+  #game .actionbar button{height:44px}
+}
+@media (orientation:landscape) and (max-height:400px){
+  #game .table{min-height:0;flex:1 1 0}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #game .matchbar{height:34px}
+  #game .matchbar .text-button{min-height:32px}
+  #game .hand-tools .text-button{min-height:24px}
+}
+/* R19: measured legibility on light gold action tiles and textured seat art. */
+.mode.primary p{opacity:1}
+#game .seat-name{background:rgba(10,40,31,.96);border-radius:6px;padding:1px 3px}
