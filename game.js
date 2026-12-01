@@ -156,7 +156,15 @@ function spokenCard(c){
  const special=c.rank===state.level?(c.suit==='H'?'，逢人配':'，级牌'):'';
  return suit+rank(c.rank)+special+(c.pack===0?'，第一副':c.pack===1?'，第二副':'');
 }
-function cardHTML(c,interactive=false){const red=c.suit==='H'||c.suit==='D'||c.rank===16,wild=c.suit==='H'&&c.rank===state.level,joker=c.rank>14,suit=({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit];return `<${interactive?'button':'div'} class="card ${red?'red':''} ${wild?'wild':''} ${c.rank===state.level?'level':''} ${joker?'joker':''} ${selected.has(c.id)&&interactive?'selected':''}" ${interactive?`data-card="${c.id}" aria-label="${spokenCard(c)}" aria-pressed="${selected.has(c.id)}"`:''}>${rank(c.rank)}<span class="suit">${suit}</span>${!joker?`<span class="big-suit">${suit}</span>`:''}${wild?'<span class="wild-label">百搭</span>':''}</${interactive?'button':'div'}>`}
+function cardHTML(c,interactive=false,stacked=false){
+ const red=c.suit==='H'||c.suit==='D'||c.rank===16,wild=c.suit==='H'&&c.rank===state.level,
+  joker=c.rank>14,suit=({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit];
+ // Grouped cards overlap vertically: their entire rank and suit must occupy
+ // the exposed top strip, not the default button's vertically centered text.
+ const content=stacked?`<span class="stack-corner" aria-hidden="true"><span class="stack-rank">${rank(c.rank)}</span>${joker?'':`<span class="stack-suit">${suit}</span>`}</span><span class="stack-pip" aria-hidden="true">${suit}</span>`:
+  `${rank(c.rank)}<span class="suit">${suit}</span>${!joker?`<span class="big-suit">${suit}</span>`:''}`;
+ return `<${interactive?'button':'div'} class="card ${red?'red':''} ${wild?'wild':''} ${c.rank===state.level?'level':''} ${joker?'joker':''} ${selected.has(c.id)&&interactive?'selected':''} ${stacked?'stack-card':''}" ${interactive?`data-card="${c.id}" aria-label="${spokenCard(c)}" aria-pressed="${selected.has(c.id)}"`:''}>${content}${wild?'<span class="wild-label">百搭</span>':''}</${interactive?'button':'div'}>`;
+}
 function statsUI(){$('#resume-table').hidden=!state||!!state.result;if(state&&!state.result)$('#resume-summary').textContent=`${{classic:'经典升级',quick:'快速开局',practice:'明牌练习'}[mode]} · 打 ${rank(state.level)} · 还剩 ${state.hands[0].length} 张`;$('#stat-rounds').textContent=stats.rounds;$('#stat-wins').textContent=stats.wins;$('#stat-rate').textContent=stats.rounds?Math.round(stats.wins/stats.rounds*100)+'%':'—';paintStorageNotice()}
 function start(m){const ready=userGesture();cancelResult();clearSelectionHistory();mode=m;auto=false;roundSaved=false;selected.clear();hintIndex=0;state=createGame({level:m==='classic'?match.level:m==='quick'?2+Math.floor(Math.random()*13):2,difficulty:settings.difficulty,teamLevels:m==='classic'?match.levels:[2,2],...(m==='classic'&&settings.aChallengeEnabled?{aFailures:validAFailures(match.aFailures,match.levels)?match.aFailures:[0,0]}:{})});if(m==='classic'&&settings.tributeEnabled&&match.lastOrder){try{beginTribute(state,{order:match.lastOrder});if(state.tribute?.phase==='resisted')toast(tributeReport())}catch{toast('缺少有效上局名次，这副不贡还')}}$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();persist();syncAudio();cueAfterGesture('deal',ready);dealFeedback();schedule()}
 for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{if(state&&!state.result){modal('<div class="modal-eyebrow">YOUR TABLE IS WAITING</div><h2>还有一局没打完</h2><p>继续当前牌局，或放弃当前牌局重新开局。</p><button class="play-button wide" id="resume">继续牌局</button><button class="secondary wide" id="restart">开始新牌局</button>');$('#resume').onclick=()=>{userGesture();closeModal();$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();syncAudio();schedule()};$('#restart').onclick=()=>{closeModal();start(btn.dataset.mode)}}else start(btn.dataset.mode)};
@@ -281,17 +289,29 @@ function renderHand(){
  // AI responses often change only another seat. Preserve actual hand controls,
  // scroll, focus and active pointer targets rather than rebuilding the fan.
  if(handRenderState===state&&handRenderKey===key){syncSelectedButtons();return}
+ // A real rotation or sort may replace the fan. Keep focus on that same
+ // physical card, never a different duplicate, only within the same round.
+ const focused=document.activeElement;
+ const focusedID=handRenderState===state&&hand.contains?.(focused)?focused?.dataset?.card:null;
  abortRange(true);handRenderState=state;handRenderKey=key;
  hand.classList.toggle('grouped',settings.handOrder==='group');
  hand.style.setProperty('--card-width',layout.cardWidth+'px');hand.style.setProperty('--card-step',layout.step+'px');hand.style.setProperty('--row-width',layout.rowWidth+'px');hand.classList.toggle('scrollable',layout.scrollable);hand.dataset.scrollable=String(layout.scrollable);
  $('#sort').textContent=({rank:'点数排序',group:'同点分组',suit:'花色排序'})[settings.handOrder]+' ⇅';
  if(settings.handOrder==='group'){
   const groups=[];for(const c of cards){let g=groups[groups.length-1];if(!g||g[0].rank!==c.rank||g.length===3)groups.push(g=[]);g.push(c)}
-  hand.innerHTML='<div class="hand-groups">'+groups.map(g=>'<div class="rank-stack">'+g.map((c,i)=>'<div class="stack-slot" style="--stack-index:'+i+'">'+cardHTML(c,true)+'</div>').join('')+'</div>').join('')+'</div>';
+  hand.innerHTML='<div class="hand-groups">'+groups.map(g=>'<div class="rank-stack">'+g.map((c,i)=>'<div class="stack-slot" style="--stack-index:'+i+'">'+cardHTML(c,true,true)+'</div>').join('')+'</div>').join('')+'</div>';
  }else{
   let html='';for(let i=0;i<cards.length;i+=layout.perRow)html+='<div class="hand-row">'+cards.slice(i,i+layout.perRow).map(c=>cardHTML(c,true)).join('')+'</div>';hand.innerHTML=html||'<div class="hand-empty">手牌已出完 · 为搭档加油</div>';
  }
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
+ if(settings.handOrder==='group'&&Number.isFinite(hand.scrollWidth)){
+  const scroll=hand.scrollWidth>hand.clientWidth+1;
+  hand.classList.toggle('scrollable',scroll);hand.dataset.scrollable=String(scroll);
+ }
+ if(focusedID){
+  const next=[...(hand.querySelectorAll?.('[data-card]')||[])].find(c=>c.dataset.card===focusedID);
+  if(next){next.focus({preventScroll:true});next.scrollIntoView?.({block:'nearest',inline:'nearest'})}
+ }
 }
 
 function selectionAssessment(){return assessSelection(state.hands[0].filter(c=>selected.has(c.id)),state.level,state.trick?.combo,selectionMove?.combo)}

@@ -384,3 +384,18 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 /* Short play docks: no caption spills into the adjacent owner/card row. */
 @media(orientation:portrait) and (max-height:575px),(orientation:landscape) and (max-height:360px){#game .table .seat-play .mini-hand{padding:0;margin:1px 0;flex-shrink:0}#game .table .seat-play .play-owner{min-height:0;height:auto;line-height:1;flex-shrink:0}#game .table .seat-play .play-combo{flex-shrink:0;margin:0;line-height:1.05;white-space:nowrap}#game .table .seat-play .mini-hand .card{height:21px}}
 /* End R22 */
+
+/* R23 Grouped hands: the printed top corner always fits in the exposed strip.
+   The entire physical card stays a button; vertical highlighting cannot hide
+   an adjacent card's rank/suit. Non-grouped and picker art is unchanged. */
+#hand.grouped .stack-card{display:block;padding:0;letter-spacing:0}
+#hand.grouped .stack-card.selected{transform:none;border-color:#f6df98;box-shadow:inset 0 0 0 2px #ffdfa0,0 2px 0 #97733d}
+#hand.grouped .stack-card.selected:before,#hand.grouped .stack-card.joker:before,#hand.grouped .stack-card.joker:after{content:none;display:none}
+#hand.grouped .stack-corner{position:absolute;inset:0 0 auto;height:calc(var(--stack-peek) - 1px);padding:0 2px;display:flex;gap:2px;justify-content:flex-start;align-items:center;line-height:1;pointer-events:none;font:800 clamp(12px,calc(var(--stack-peek) - 4px),17px)/1 system-ui,"Microsoft YaHei",sans-serif;white-space:nowrap}
+#hand.grouped .stack-rank,#hand.grouped .stack-suit{display:block;flex:none;line-height:1}
+#hand.grouped .stack-card.selected .stack-corner{background:#ffe6a9;border-radius:5px 5px 0 0;color:#213e2c}
+#hand.grouped .stack-card.red.selected .stack-corner{color:#9e2635}
+#hand.grouped .stack-card.selected .stack-corner:after{content:"✓";font-size:10px;line-height:1;margin-left:auto;color:#254635}
+#hand.grouped .stack-pip{position:absolute;bottom:3px;right:4px;font-size:24px;line-height:1;opacity:.7;pointer-events:none}
+#hand.grouped .stack-card.wild .wild-label{bottom:2px}
+@media(orientation:landscape) and (max-height:360px){#hand.grouped .stack-pip{font-size:15px}}
