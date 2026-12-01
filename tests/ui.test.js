@@ -551,3 +551,17 @@ test('R57 high-pressure branch and wildcard route are real seeded exercises',()=
   else{const ms=engine.getLegalMoves(s);assert.ok(ms.some(m=>ms.some(n=>m.ids.length===n.ids.length&&m.ids.every(id=>n.ids.includes(id))&&!handLayout.sameDeclaration(m.combo,n.combo))))}
  }
 });
+
+test('R58 multiple independent tactical sessions migrate legacy progress and survive switching',()=>{
+ const h=harness();
+ const old=h.sandbox.loadTactic('follow'),move=engine.chooseMove(old);engine.play(old,0,move.ids,move.combo);
+ while(!old.result&&old.turn!==0){const m=engine.chooseMove(old);m?engine.play(old,old.turn,m.ids,m.combo):engine.pass(old,old.turn)}
+ const def=vm.runInContext('TACTIC_SCENARIOS[0]',h.sandbox),suffix=JSON.parse(JSON.stringify(old.history.slice(def.prefix.length).map(h.sandbox.tacticRecord)));
+ h.storage.set('guandan-tactics-state-v1',JSON.stringify({key:'follow',suffix}));
+ h.sandbox.openTactic('defend');h.click('tactic-pass');
+ const saved=JSON.parse(h.storage.get('guandan-tactics-state-v1'));assert.deepEqual(saved.sessions.follow,suffix);assert.ok(saved.sessions.defend.length);
+ h.sandbox.openTactic('follow');assert.deepEqual(JSON.parse(h.storage.get('guandan-tactics-state-v1')).suffix,suffix);
+ h.click('tactic-retry');const reset=JSON.parse(h.storage.get('guandan-tactics-state-v1'));assert.equal(reset.sessions.follow.length,0);assert.deepEqual(reset.sessions.defend,saved.sessions.defend);
+ const tampered={...saved,sessions:{...saved.sessions,follow:[[99]],unknown:[1]}};
+ assert.equal(h.sandbox.tacticSavedSession(tampered,'follow'),null);assert.equal(h.sandbox.tacticSavedSession(tampered,'unknown'),null);
+});

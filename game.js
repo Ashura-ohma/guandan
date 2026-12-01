@@ -701,19 +701,31 @@ function tacticProgress(){
  const raw=read('tactics-completed-v1',[]);
  return TACTIC_SCENARIOS.map(d=>d.key).filter(k=>Array.isArray(raw)&&raw.includes(k));
 }
+// Keep the existing key and active projection for compatibility; one atomic write per checkpoint.
+function tacticSavedSession(raw,key){
+ if(!tacticDefinition(key))return null;
+ const suffix=raw?.key===key?raw.suffix:raw?.sessions?.[key];
+ return Array.isArray(suffix)&&loadTactic(key,suffix)?suffix:null;
+}
+function tacticSessions(raw){
+ const result={};for(const d of TACTIC_SCENARIOS){const suffix=tacticSavedSession(raw,d.key);if(suffix)result[d.key]=suffix}
+ return result;
+}
 function showTactics(back=showSchool){
- const progress=tacticProgress(),resume=read('tactics-state-v1',null),resumable=tacticDefinition(resume?.key)&&Array.isArray(resume?.suffix)&&resume.suffix.length;
- modal(`<section class="tactics tactics-menu"><div class="modal-eyebrow">进阶训练 · 固定实战局面</div><h2>战术残局</h2><p>从真实发牌和历史出牌走到关键时刻，亲自接手剩余牌局。三位 AI 会正常应对，胜负由引擎结算；不计正式胜率。</p><p class="tactic-progress">已达成 ${progress.length} / ${TACTIC_SCENARIOS.length} · 无时间限制，可随时重练</p><div class="tactic-list">${TACTIC_SCENARIOS.map((d,i)=>`<button class="school-row tactic-scenario" id="tactic-scenario-${i}"><strong>0${i+1}</strong><span><b>${d.title}</b><small>${d.scene}</small></span><em>${resume?.key===d.key&&resumable?'上次练习':progress.includes(d.key)?'已达成':'挑战 →'}</em></button>`).join('')}</div><button class="secondary wide" id="tactic-menu-back">返回</button></section>`);
+ const progress=tacticProgress(),sessions=tacticSessions(read('tactics-state-v1',null));
+ modal(`<section class="tactics tactics-menu"><div class="modal-eyebrow">进阶训练 · 固定实战局面</div><h2>战术残局</h2><p>从真实发牌和历史出牌走到关键时刻，亲自接手剩余牌局。三位 AI 会正常应对，胜负由引擎结算；不计正式胜率。</p><p class="tactic-progress">已达成 ${progress.length} / ${TACTIC_SCENARIOS.length} · 无时间限制，可随时重练</p><div class="tactic-list">${TACTIC_SCENARIOS.map((d,i)=>`<button class="school-row tactic-scenario" id="tactic-scenario-${i}"><strong>0${i+1}</strong><span><b>${d.title}</b><small>${d.scene}</small></span><em>${sessions[d.key]?.length?'上次练习':progress.includes(d.key)?'已达成':'挑战 →'}</em></button>`).join('')}</div><button class="secondary wide" id="tactic-menu-back">返回</button></section>`);
  TACTIC_SCENARIOS.forEach((d,i)=>$('#tactic-scenario-'+i).onclick=()=>openTactic(d.key,back));
  $('#tactic-menu-back').onclick=back;
 }
 function openTactic(key,back=showSchool,restart=false){
  const def=tacticDefinition(key),saved=read('tactics-state-v1',null);
- let training=!restart&&saved?.key===key?loadTactic(key,saved.suffix)||loadTactic(key):loadTactic(key);
+ const sessions=tacticSessions(saved);
+ let training=!restart&&sessions[key]?loadTactic(key,sessions[key])||loadTactic(key):loadTactic(key);
  if(!def||!training){toast('此规则版本无法载入该训练');return}
  const selected=new Set();let declaration=null,tip='点牌操作，或向教练要一个建议。';
  function checkpoint(){
-  save('tactics-state-v1',{key,suffix:training.history.slice(def.prefix.length).map(tacticRecord)});
+  const suffix=training.history.slice(def.prefix.length).map(tacticRecord);sessions[key]=suffix;
+  save('tactics-state-v1',{key,suffix,sessions});
   if(training.result?.winnerTeam===0)save('tactics-completed-v1',[...new Set([...tacticProgress(),key])]);
  }
  function renderPractice(){

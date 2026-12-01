@@ -97,3 +97,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R57 — introduce tested tactical endgames（候选）
 两个新增真实残局，累计五局标准AI各有胜负可验证分支，实际训练不影响正式局。 集成：ℹ tests 189；ℹ pass 189；ℹ fail 0。
+
+## R58 — persist each tactical checkpoint independently（候选）
+五种残局独立持久恢复，兼容旧存档，不影响正式牌局。 集成：ℹ tests 190；ℹ pass 190；ℹ fail 0。
