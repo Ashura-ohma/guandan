@@ -18,14 +18,14 @@ for filename in files:
     source = root / filename
     (out / filename).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, out / filename)
-html = (out / 'index.html').read_text()
+html = (out / 'index.html').read_bytes()
 csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
-html = html.replace('<head>', f'<head><meta http-equiv="Content-Security-Policy" content="{csp}">', 1)
-html = html.replace('保存在当前浏览器', '保存在此设备')
-(out / 'index.html').write_text(html)
+html = html.replace(b'<head>', f'<head><meta http-equiv="Content-Security-Policy" content="{csp}">'.encode('utf-8'), 1)
+html = html.replace('保存在当前浏览器'.encode('utf-8'), '保存在此设备'.encode('utf-8'))
+(out / 'index.html').write_bytes(html)
 # Preserve the same responsive app in portrait and landscape; only suppress overscroll.
-with (out / 'style.css').open('a') as css:
-    css.write('\n/* Offline Android WebView shell. */\nhtml,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}\n')
+with (out / 'style.css').open('ab') as css:
+    css.write(b'\n/* Offline Android WebView shell. */\nhtml,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}\n')
 manifest = {'source': {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files},
             'bundled': {name: hashlib.sha256((out / name).read_bytes()).hexdigest() for name in files}}
 (root / 'android/build/asset-checksums.json').write_text(json.dumps(manifest, indent=2) + '\n')

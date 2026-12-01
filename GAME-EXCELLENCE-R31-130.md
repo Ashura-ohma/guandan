@@ -307,3 +307,6 @@ Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Indep
 
 ## R125 — exact synthetic native HTTPS origin route isolation and full real-engine round; browser not physical (candidate)
 Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R126 — require exact source-to-packaged asset proof and explicit deterministic transformations (candidate)
+Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

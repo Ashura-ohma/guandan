@@ -35,6 +35,16 @@ def sha(data):return hashlib.sha256(data).hexdigest()
 def exact_hash(h):return isinstance(h,str) and HASH.fullmatch(h) is not None
 def require(condition,message):
     if not condition:raise ValueError(message)
+def expected_prepared_bytes(name,raw):
+    # Independently reviewed package-only deltas. Copying source and recording
+    # unrelated hashes is not sufficient proof of the released game bytes.
+    if name=='index.html':
+        policy='; '.join(k+' '+v for k,v in CSP.items())
+        return raw.replace(b'<head>',f'<head><meta http-equiv="Content-Security-Policy" content="{policy}">'.encode('utf-8'),1).replace('保存在当前浏览器'.encode('utf-8'),'保存在此设备'.encode('utf-8'))
+    if name=='style.css':
+        return raw+b'\n/* Offline Android WebView shell. */\nhtml,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}\n'
+    return raw
+
 def verify_apk(apk,checks,expected_cert,source=True,entry_record=None):
     require(exact_hash(expected_cert) and expected_cert not in OLD_CERTS,'Invalid independent signing certificate pin')
     require(set(checks)=={'source','bundled'},'Unexpected checksum manifest keys')
@@ -61,9 +71,15 @@ def verify_apk(apk,checks,expected_cert,source=True,entry_record=None):
         require(z.read('AndroidManifest.xml').startswith(b'\x03\x00\x08\x00'),'Compiled APK manifest is not binary XML')
         for n in ASSETS:
             for kind in ('source','bundled'):require(exact_hash(checks[kind][n]),'Malformed hash: '+n)
-            require(sha(z.read('assets/www/'+n))==checks['bundled'][n],'Bundled asset mismatch: '+n)
-            if source:require(sha((HERE.parent/n).read_bytes())==checks['source'][n],'Source asset mismatch: '+n)
-            if n.endswith('.webp'):require(z.read('assets/www/'+n)[:4]==b'RIFF' and z.read('assets/www/'+n)[8:12]==b'WEBP','Unexpected raster asset encoding: '+n)
+            bundled=z.read('assets/www/'+n)
+            require(sha(bundled)==checks['bundled'][n],'Bundled asset mismatch: '+n)
+            if n not in ('index.html','style.css'):
+                require(checks['source'][n]==checks['bundled'][n],'Source/bundle digest mismatch: '+n)
+            if source:
+                raw=(HERE.parent/n).read_bytes()
+                require(sha(raw)==checks['source'][n],'Source asset mismatch: '+n)
+                require(bundled==expected_prepared_bytes(n,raw),'Prepared transformation mismatch: '+n)
+            if n.endswith('.webp'):require(bundled[:4]==b'RIFF' and bundled[8:12]==b'WEBP','Unexpected raster asset encoding: '+n)
         parser=CSPParser();parser.feed(z.read('assets/www/index.html').decode())
         require(len(parser.csp)==1,'Expected exactly one offline CSP')
         actual={};
