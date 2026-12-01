@@ -306,8 +306,45 @@ export function submitTribute(s,seat,id){
   s.tribute=t;s.turn=turn;return s;
 }
 
+function tributeOrder(t){return t.double?[t.head,(t.head+2)%4,...t.payers]:[t.head,...[0,1,2,3].filter(n=>n!==t.head&&n!==t.payers[0]).sort((a,b)=>(a%2===t.head%2)-(b%2===t.head%2)),t.payers[0]];}
+/** Storage audit only: reconstruct each post-exchange hand with public history,
+ * undo the actual exchanges, then replay the legal selections. Unlike the AI,
+ * integrity validation of a full checkpoint may inspect the saved deal. */
+function validCompletedTribute(s,t){
+  if(!Array.isArray(s.hands)||s.hands.length!==4||!s.hands.every(Array.isArray)||!Array.isArray(s.history))return false;
+  const canonical=new Map(createDeck().map(c=>[c.id,c])),post=s.hands.map(h=>h.slice());
+  for(const a of s.history)if(a?.type==='play'){
+    if(!seatOk(a.seat)||!Array.isArray(a.cards)||!a.cards.length)return false;
+    post[a.seat].push(...a.cards);
+  }
+  if(post.some(h=>h.length!==27))return false;
+  for(const c of post.flat()){
+    const expected=canonical.get(c?.id);if(!expected||expected.rank!==c.rank||expected.suit!==c.suit)return false;
+    canonical.delete(c.id);
+  }
+  if(canonical.size)return false;
+  const pre=post.map(h=>h.slice());
+  const transfer=(from,to,id)=>{const index=pre[from]?.findIndex(c=>c.id===id);if(index===undefined||index<0)throw Error('invalid tribute ownership');pre[to].push(pre[from].splice(index,1)[0]);};
+  if(t.phase==='done'){
+    // Invert both batches in reverse order, including a returned gift itself.
+    for(const pair of t.pairs.slice().reverse())transfer(pair.from,pair.to,t.returns[pair.to]);
+    for(const pair of t.pairs.slice().reverse())transfer(pair.to,pair.from,t.offers[pair.from]);
+  }
+  const shadow={...s,tribute:undefined,hands:pre,moveNumber:0,history:[],result:null,trick:null,finished:[]};
+  beginTribute(shadow,{order:tributeOrder(t)});
+  for(let i=0;i<4&&tributePending(shadow);i++){
+    const choices=shadow.tribute.phase==='offer'?t.offers:t.returns;
+    if(!Object.hasOwn(choices,shadow.turn))return false;
+    submitTribute(shadow,shadow.turn,choices[shadow.turn]);
+  }
+  const a=shadow.tribute;
+  return a.phase===t.phase&&a.leader===t.leader&&JSON.stringify(a.pairs)===JSON.stringify(t.pairs)
+    &&JSON.stringify(a.offers)===JSON.stringify(t.offers)&&JSON.stringify(a.returns)===JSON.stringify(t.returns)
+    &&post.every((h,i)=>h.every(c=>shadow.hands[i].some(other=>other.id===c.id)));
+}
+
 /** Validate staged submissions against the original unmodified deal on restore.
- * Completed exchanges need no replay (the deal may already have many plays). */
+ * Completed exchanges are reconstructed and replayed without changing state. */
 export function validTributeSnapshot(s){
   if(!s?.tribute)return true;
   try{
@@ -318,12 +355,13 @@ export function validTributeSnapshot(s){
     if(t.double&&(t.payers[0] !== (t.head+1)%4||t.payers[1] !== (t.head+3)%4))return false;
     if(t.phase==='done'||t.phase==='resisted'){
       if(!seatOk(t.leader))return false;
-      if(t.phase==='resisted')return t.leader===t.head && !t.pairs.length && !Object.keys(t.offers).length && !Object.keys(t.returns).length;
-      return t.pairs.length===t.payers.length&&t.leader===t.pairs[0].from&&t.pairs.every((p,i)=>t.payers.includes(p.from)&&p.to===(i?(t.head+2)%4:t.head)
-        &&typeof t.offers[p.from]==='string'&&typeof t.returns[p.to]==='string')&&new Set(t.pairs.map(p=>p.from)).size===t.payers.length;
+      if(t.phase==='resisted'&&(t.leader!==t.head||t.pairs.length||Object.keys(t.offers).length||Object.keys(t.returns).length))return false;
+      if(t.phase==='done'&&(t.pairs.length!==t.payers.length||t.leader!==t.pairs[0]?.from||!t.pairs.every((p,i)=>t.payers.includes(p.from)&&p.to===(i?(t.head+2)%4:t.head)
+        &&typeof t.offers[p.from]==='string'&&typeof t.returns[p.to]==='string')||new Set(t.pairs.map(p=>p.from)).size!==t.payers.length))return false;
+      return validCompletedTribute(s,t);
     }
     if(!tributePending(s))return false;
-    const order=t.double?[t.head,(t.head+2)%4,...t.payers]:[t.head,...[0,1,2,3].filter(n=>n!==t.head&&n!==t.payers[0]).sort((a,b)=>(a%2===t.head%2)-(b%2===t.head%2)),t.payers[0]];
+    const order=tributeOrder(t);
     const shadow={...s,tribute:undefined};beginTribute(shadow,{order});
     for(let i=0;i<4&&tributePending(shadow);i++){
       const choices=shadow.tribute.phase==='offer'?t.offers:t.returns,id=choices[shadow.turn];if(id===undefined)break;
