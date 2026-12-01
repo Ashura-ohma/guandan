@@ -665,3 +665,17 @@ test('published combination classes have distinct original cue scores rather tha
  assert.ok(f.context.sources.length-next>plain);
  await f.audio.destroy();
 });
+
+
+test('music-only users hear a distinct cadence while effect-only users retain normal result cue',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:false});await f.audio.unlock();
+ const before=f.context.sources.length;assert.equal(f.audio.finishRound(true),true);
+ const result=f.context.sources.slice(before);assert.ok(result.length>=8);
+ assert.ok(result.some(n=>n.destination?.destination!==f.context.nodes[0]));
+ f.audio.configure({musicEnabled:false});
+ assert.ok(result.every(n=>n.disconnected));
+ await f.audio.destroy();
+ const fx=fixture({effectsEnabled:true});await fx.audio.unlock();
+ assert.equal(fx.audio.finishRound(false),true);assert.equal(fx.timers.size,0);
+ await fx.audio.destroy();
+});

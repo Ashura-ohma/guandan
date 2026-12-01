@@ -644,3 +644,10 @@ test('undo Space activation arms once, releases once, and cancels on lost owners
  button.isConnected=true;assert.equal(key('keydown'),true);assert.equal(key('keyup'),true);assert.equal(h.sandbox.inspect().selected.size,0);
  assert.equal(key('keydown'),false);assert.equal(h.sandbox.inspect().state.moveNumber,0);
 });
+
+
+test('reopening a completed table result never repeats its sound',()=>{
+ const h=harness();completeFixture(h);
+ h.sandbox.showResults();h.sandbox.showResults();h.click('modal-close');h.sandbox.showResults();
+ assert.equal(h.audioState.effects.filter(n=>n==='win'||n==='lose').length,1);
+});

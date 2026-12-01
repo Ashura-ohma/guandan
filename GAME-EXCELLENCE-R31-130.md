@@ -124,3 +124,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R65 — distinguish ordinary and special combination sound cues（候选）
 同花顺/王炸独立原创语汇，实际PCM峰值不同，反馈真实牌型。 集成：ℹ tests 199；ℹ pass 199；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R66 — add dedicated settlement music ownership（候选）
+音乐-only结算过渡、新开局不重播旧结果。 集成：ℹ tests 201；ℹ pass 201；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

@@ -135,7 +135,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   const later = injected('setTimeout', globalThis.setTimeout.bind(globalThis));
   const cancel = injected('clearTimeout', globalThis.clearTimeout.bind(globalThis));
   let settings = cleanSettings(AUDIO_DEFAULTS, initialSettings);
-  let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null, previewBus = null;
+  let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null, previewBus = null, cadenceBus = null;
   let previewMode = null, previewTimer = null, previewEpoch = 0, previewEnd = null;
   let scene = 'table', musicLayer = 'lead', effectRoute = null, effectPriority = 2;
   const layerBuses = new Map(), seatBuses = new Map();
@@ -198,6 +198,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function updateGains() {
     setGain(musicBus, musicAudible() ? settings.musicVolume * 0.58 : 0);
     setGain(effectsBus, effectsAudible() ? settings.effectsVolume * 0.66 : 0);
+    setGain(cadenceBus,musicAudible()?settings.musicVolume*.58:0);
     setGain(previewBus, previewMode==='music' ? settings.musicVolume*.58 : previewMode==='effects' ? settings.effectsVolume*.66 : 0);
   }
 
@@ -222,7 +223,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     });
   }
   function route(kind) {
-    return kind === 'preview' ? previewBus : kind === 'music' ? (layerBuses.get(musicLayer) || musicBus) : (effectRoute || effectsBus);
+    return kind === 'cadence' ? cadenceBus : kind === 'preview' ? previewBus : kind === 'music' ? (layerBuses.get(musicLayer) || musicBus) : (effectRoute || effectsBus);
   }
 
   function ensureContext() {
@@ -261,6 +262,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
         } catch { for (const node of seatBuses.values()) node.disconnect(); seatBuses.clear(); }
       }
       previewBus=candidate.createGain();previewBus.gain.value=0;previewBus.connect(candidate.destination);
+      cadenceBus=candidate.createGain();cadenceBus.gain.value=0;cadenceBus.connect(candidate.destination);
       listen(context, 'statechange', () => {
         if (destroyed) return;
         if (context.state !== 'running') {
@@ -274,13 +276,13 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       error(reason);
       try { Promise.resolve(candidate?.close()).catch(() => {}); } catch { /* No viable context. */ }
       layerBuses.clear(); seatBuses.clear();
-      context = musicBus = effectsBus = musicFader = previewBus = null;
+      context = musicBus = effectsBus = musicFader = previewBus = cadenceBus = null;
       return false;
     }
   }
 
   function track(source, nodes, kind, when, duration, offset = 0) {
-    const priority = kind==='music' ? 1 : effectPriority;
+    const priority = kind==='music' ? 1 : kind==='cadence'?6:effectPriority;
     if (voices.size >= MAX_VOICES) {
       // Prefer lowest priority, then oldest. An established result cue cannot
       // be evicted by rapid clicks or music under pressure.
@@ -493,7 +495,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     if (destroyed || !context) return;
     updateGains();
     if (!lifecycleActive()&&previewMode) clearPreview();
-    if (!musicAudible() || !tableAudio()) stopMusic();
+    if (!musicAudible() || !tableAudio()) {stopMusic();stopVoices('cadence');}
     if (!effectsAudible() || !tableAudio()) { stopVoices('effects'); resetDuck(); }
     if (transition || unlockPromise) return;
     if (!wantsAudio()) {
@@ -649,6 +651,18 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } finally { effectRoute = null; effectPriority = 2; }
   }
 
+  function finishRound(won) {
+    if(effectsAudible())return playEffect(won?'win':'lose');
+    if(!canPlay()||!musicAudible())return false;
+    try{
+      stopVoices('cadence');duck(.24,.92);
+      const at=context.currentTime+.025, notes=won?[69,74,78,81]:[78,76,74];
+      notes.forEach((note,i)=>string('cadence',note,at+i*.17,.43,won?.18:.135));
+      string('cadence',won?50:62,at+notes.length*.17,.39,.115);
+      return true;
+    }catch(reason){error(reason);stopVoices('cadence');return false}
+  }
+
   function clearPreview(notify=true) {
     ++previewEpoch;
     if(previewTimer!==null)cancel(previewTimer);
@@ -707,7 +721,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     stopMusic();
     stopVoices();
     for (const remove of listeners.splice(0)) remove();
-    for (const bus of [musicBus, effectsBus, musicFader, previewBus, ...layerBuses.values(), ...seatBuses.values()]) {
+    for (const bus of [musicBus, effectsBus, musicFader, previewBus, cadenceBus, ...layerBuses.values(), ...seatBuses.values()]) {
       try { bus?.disconnect(); } catch { /* A closed context is already silent. */ }
     }
     noiseBuffer = null;
@@ -731,7 +745,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       effectiveActive: effectiveActive(), running: context?.state === 'running',
       musicPlaying, previewMode, scene, cachedTones:toneCache.size, destroyed, error: lastError,
     }),
-    unlock, configure, setActive, setScene, playEffect, preview, cancelPreview, destroy,
+    unlock, configure, setActive, setScene, playEffect, finishRound, preview, cancelPreview, destroy,
   };
 }
 
