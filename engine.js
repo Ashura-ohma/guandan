@@ -876,9 +876,9 @@ export function pendingOpponentFinishThreats(state,seat=state.turn){
  * Public hand sizes and the unseen pool are upper bounds, not locations. The
  * original coarse proof is retained first for AI policy continuity; expanded
  * mode covers exact strength/suit feasibility across all combination families. */
-function certifiedExit(state, seat, moves, expanded = false, tributeAware = false) {
+function certifiedExit(state, seat, moves, expanded = false, tributeAware = false, allowPartner=false) {
   const hand = state.hands[seat], target = state.trick;
-  if (hand.length < 2 || hand.length > 10 || target?.seat === (seat+2)%4) return null;
+  if (hand.length < 2 || hand.length > 10 || target?.seat === (seat+2)%4&&!allowPartner) return null;
   const largest = Math.max(...state.hands.map((cards,i)=>i===seat?0:cards.length));
   const publicModel=expanded?publicThreatModel(state,seat,tributeAware):null;
   if(expanded&&!publicModel)return null;
@@ -919,9 +919,14 @@ export function coachAdvice(state, seat = state?.turn) {
   const danger = Math.min(...otherCounts, 27);
   const partnerLeading = !!target && state.trick.seat === partner;
   let move = chooseFromLegalMoves(state, seat, moves);
+  const threats=partnerLeading&&!move&&moves.length&&danger<=10?pendingOpponentFinishThreats(state,seat):null;
+  const interception=threats?.length?certifiedExit(state,seat,moves,true,true,true):null;
   const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves,true,true);
   let reason, lesson;
-  if (certificate) {
+  if(interception){
+    move=interception.move;lesson='安全抢牌收尾';reason='搭档当前领先，过牌后对手仍有可能一手走完。公开剩牌已证明这一手无人能压，收回牌权后可将剩余的'
+      +interception.tailCards.map(cardLabel).join(' ')+' 组成'+comboLabel(interception.tail)+'走完；不是预测对手真的持有某张牌。';
+  } else if (certificate) {
     move=certificate.move;
     lesson='两手收尾'; reason='按公开剩牌，没有人能压住这一手。拿回领出权后，剩下的'
       +certificate.tailCards.map(cardLabel).join(' ')+' 可以组成'+comboLabel(certificate.tail)+'，再出一次走完。';
@@ -930,7 +935,6 @@ export function coachAdvice(state, seat = state?.turn) {
   } else if (!moves.length && target) {
     lesson='合法跟牌'; reason='手中没有能压过桌面的合法牌，不出是当前的合法选择。';
   } else if (partnerLeading && !move) {
-    const threats=danger<=10?pendingOpponentFinishThreats(state,seat):null;
     if(threats?.length){const sizes=[...new Set(threats.map(i=>state.hands[i].length))].sort((a,b)=>a-b).join('、');
       lesson='搭档尾牌风险';reason='搭档掌握牌权，但有对手剩 '+sizes+' 张，按公开剩牌可能压过并一次出完；这不代表对手一定持有这些牌。先让牌可保留己方火力，也值得比较抢牌权的风险。';
     }else{lesson='搭档配合'; reason='搭档当前掌握牌权，通常先让牌，保留己方火力；并非每次都必须让。';}
@@ -946,7 +950,7 @@ export function coachAdvice(state, seat = state?.turn) {
     lesson='经济跟牌'; reason='普通牌能够接住当前牌型时，优先比较较小的合法跟牌，尽量保留高牌与炸弹。';
   }
   return {move,reason,lesson,partnerLeading,danger,handSize:hand.length,
-    ...(certificate?{certifiedExit:true}:{}),
+    ...((certificate||interception)?{certifiedExit:true}:{}),
     hasOrdinary:moves.some(m=>!m.combo.bomb), legalCount:moves.length,
     targetType:target?.type||null};
 }

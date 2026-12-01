@@ -85,3 +85,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R53 — explain public opponent whole-hand finish threats（候选）
 公开记牌及精确剩牌数，区分能反压与能一手走完；搭档领先时仅提示过牌后仍有机会响应的对手，末家过牌收墩不误报。55独立穷举及暗牌Proxy。 集成：ℹ tests 185；ℹ pass 185；ℹ fail 0。
+
+## R54 — recommend only provably safe partnership overcalls（候选）
+公开信息证明无人反压且自己余牌一组，实际建议→三家合法不出→本人走完，300自然局2228位置、5严格保障和48风险提示无真实反例。自动困难候选1505:1495不达p<.05且贡还仅501:499，撤回策略、留真人教练。 集成：ℹ tests 186；ℹ pass 186；ℹ fail 0。
