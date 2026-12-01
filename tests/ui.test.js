@@ -291,3 +291,17 @@ test('every checkpoint of a complete real seeded AI round can be loaded without 
   assert.ok(s.result);assert.equal(h.sandbox.inspect().stats.rounds,1);assert.ok(h.sandbox.inspect().state?.result);
  }
 });
+
+test('a rival turn preserves the physical hand and preselected cards; a changed hand redraws',()=>{
+ const h=harness();h.click('mode:classic');h.click('hint');h.click('play');const s=h.sandbox.inspect().state;
+ const id=s.hands[0][0].id;h.click('card:'+id);
+ const card=h.node('card:'+id);
+ h.sandbox.renderUI();assert.equal(h.node('card:'+id),card,'plain render must not replace untouched hand buttons');
+ assert.equal(h.tick(),true);assert.equal(h.node('card:'+id),card,'AI action must not cancel ongoing touch/focus');
+ assert.equal(h.sandbox.inspect().selected.has(id),true);
+ h.click('sort');assert.notEqual(h.node('card:'+id),card,'layout/order changes do rebuild');
+});
+test('deal feedback never changes card hit geometry during a first tap',()=>{
+ const h=harness(),frames=[];h.node('hand').querySelectorAll=()=>[{animate:(keyframes)=>frames.push(...keyframes)}];
+ h.click('mode:classic');assert.ok(frames.length);assert.ok(frames.every(f=>!('transform' in f)),'deal must not displace the tap targets');
+});

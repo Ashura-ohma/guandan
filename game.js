@@ -21,7 +21,7 @@ function dealFeedback(){
  // Animate only rows, not 27 independent buttons. Their hit areas remain active.
  const rows=$('#hand').querySelectorAll?.('.hand-row,.hand-groups')||[];
  for(let i=0;i<rows.length;i++)feelMotion(rows[i],[
-  {opacity:.78,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}
+  {opacity:.78},{opacity:1}
  ],{duration:210+i*40});
 }
 function actionFeedback(action){
@@ -222,11 +222,16 @@ function installHandStroke(hand){
 }
 installHandStroke($('#hand'));
 function cardSelection(id){if(state?.result||auto||tributePending(state))return;userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();selectionLabel();if(pickerOpen)pickerStatus();sound('select')}
+let handRenderState=null,handRenderKey='';
 function renderHand(){
- abortRange();
  document.body?.classList.toggle('large-cards',settings.cardSize==='large');
  const cards=arrangeHand(state.hands[0],state.level,settings.handOrder),hand=$('#hand');
  const layout=computeHandLayout(cards.length,hand.clientWidth||window.innerWidth,window.innerHeight,settings.cardSize==='large');
+ const key=JSON.stringify([state.level,settings.handOrder,settings.cardSize,layout,cards.map(c=>[c.id,c.rank,c.suit])]);
+ // AI responses often change only another seat. Preserve actual hand controls,
+ // scroll, focus and active pointer targets rather than rebuilding the fan.
+ if(handRenderState===state&&handRenderKey===key){syncSelectedButtons();return}
+ abortRange();handRenderState=state;handRenderKey=key;
  hand.classList.toggle('grouped',settings.handOrder==='group');
  hand.style.setProperty('--card-width',layout.cardWidth+'px');hand.style.setProperty('--card-step',layout.step+'px');hand.style.setProperty('--row-width',layout.rowWidth+'px');hand.classList.toggle('scrollable',layout.scrollable);hand.dataset.scrollable=String(layout.scrollable);
  $('#sort').textContent=({rank:'点数排序',group:'同点分组',suit:'花色排序'})[settings.handOrder]+' ⇅';
@@ -291,7 +296,7 @@ function showTributeChoice(){
 
 function showCoachAdvice(){const a=coachAdvice(state,0);if(!a)return;modal(`<div class="modal-eyebrow">教练 · ${a.lesson}</div><h2>${a.move?comboLabel(a.move.combo):'建议不出'}</h2><p>${a.reason}</p><div class="coach-cards">${a.move?a.move.cards.map(cardLabel).join(' '):'保留手牌'}</div><p class="coach-note">仅依据公开信息与当前手牌，建议不保证最佳。你仍然决定怎么打。</p><button class="play-button wide" id="coach-select">${a.move?'选中这些牌':'返回牌桌'}</button>`);$('#coach-select').onclick=()=>{if(a.move&&state.turn===0&&!state.result&&!auto){rememberSelection();selected=new Set(a.move.ids);selectionMove=a.move;hintIndex=0}closeModal()}}
 function showCoachFeedback(f){if(!f)return;modal(`<div class="modal-eyebrow">教练 · ${f.lesson}</div><h2>${f.title}</h2><p>${f.explanation}</p><div class="coach-card"><b>教练原建议</b><p>${f.suggested}</p><small>${f.recommendation}</small></div><p class="coach-note">这是教学建议，不按胜负倒推判断，也不读取对手暗牌。</p><button class="play-button wide" id="coach-continue">继续牌局</button>`);$('#coach-continue').onclick=closeModal}
-$('#hint').onclick=()=>{userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=legalMoves();if(!moves.length)return toast('没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);render();sound('select')};
+$('#hint').onclick=()=>{userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=legalMoves();if(!moves.length)return toast('没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);syncSelectedButtons();selectionLabel();$('#hint').textContent='换个提示';sound('select')};
 $('#sort').onclick=()=>{const orders=['rank','group','suit'];settings.handOrder=orders[(orders.indexOf(settings.handOrder)+1)%orders.length];save('settings',settings);renderHand();selectionLabel()};
 $('#auto').onclick=()=>{userGesture();auto=!auto;selected.clear();clearSelectionHistory();render();schedule();toast(auto?'已托管，再点一次就能接手':'已接手，轮到你时可出牌')};
 $('#home').onclick=()=>{clearTimeout(timer);cancelResult();persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()};
