@@ -71,3 +71,18 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 .hand .card.feel-drop{outline:2px dashed #783e35;outline-offset:-3px;background:#f4d8c1}
 /* A lifted card must not cover the exposed corner of the following card. */
 .hand .hand-row .card.selected{z-index:auto}
+
+/* 阿曜的牌课: self-contained, no changes to the game board or runtime asset list. */
+.school .school-meter{height:5px;border-radius:4px;background:#0a2019;overflow:hidden}.school-meter b{display:block;height:100%;background:#dab974}.school p.school-notice{margin:7px 0 12px;color:#cad3b8;font-size:12px}.school-list{display:grid;gap:7px}.school-row{min-height:48px;padding:8px 11px;background:#102e24;border:1px solid #dcbf7c42;border-radius:11px;display:flex;align-items:center;text-align:left;gap:12px;color:#f5eace}.school-row strong,.school-row small{color:#ebc88a}.school-row small{margin-left:auto}.school-board{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:10px;border:1px solid #bd9f6255;border-radius:9px;background:#092d24;color:#fff0bf}.school-board small{color:#d2dbc1}.school h3{line-height:1.55}.school-hand{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.school-card{min-width:44px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;border-radius:7px;border:2px solid #e8dcc5;background:#fff2d6;color:#18372d;box-shadow:0 2px 0 #846f4f}.school-card b{font-size:21px}.school-red{color:#a72435}.school-card[aria-pressed=true]{border-color:#f6cb59;background:#fbdb91;box-shadow:0 0 0 2px #f6cb59;transform:translateY(-3px)}.school-card:disabled{opacity:.82}.school-commands,.school-links{display:flex;gap:8px;align-items:center}.school-commands button{flex:1;min-height:44px;border-radius:10px}.school-links{justify-content:space-between}.school #school-response{min-height:2.6em;margin:12px 0;line-height:1.5;color:#d9e3cb}.school #school-response[data-kind=success]{color:#ffe0a6}.school #school-response[data-kind=rule]{color:#ffbcb0}.school #school-response[data-kind=legal]{color:#ffdca7}
+@media(orientation:landscape) and (max-height:520px) and (min-width:600px){
+ dialog:has(.school-lesson){width:min(94vw,840px);max-width:94vw;padding:16px 21px}
+ .school-lesson{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:7px 20px;align-items:start}
+ .school-lesson>.modal-eyebrow{grid-column:1;grid-row:1}.school-lesson>h2{grid-column:1;grid-row:2;margin:0;font-size:23px}
+ .school-lesson>p:first-of-type{grid-column:1;grid-row:3;margin:0}.school-lesson>.school-board{grid-column:1;grid-row:4;padding:8px 10px}
+ .school-lesson>h3{grid-column:2;grid-row:1/3;padding-right:25px;align-self:center;margin:0;font-size:15px}
+ .school-lesson>.school-hand{grid-column:2;grid-row:3/5;align-self:center;margin:0}
+ .school-lesson>.school-commands{grid-column:2;grid-row:5}
+ .school-lesson>#school-response{grid-column:1;grid-row:5/7;align-self:center;margin:0}
+ .school-lesson>#school-next{grid-column:2;grid-row:6;margin:0;min-height:44px}
+ .school-lesson>.school-links{grid-column:1/-1;grid-row:7}
+}

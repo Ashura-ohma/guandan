@@ -191,8 +191,74 @@ $('#music').onclick=async()=>{settings.musicEnabled=!settings.musicEnabled;save(
 
 function settleRound(){if(!state?.result||roundSaved)return;const r=state.result;stats.rounds++;if(r.winnerTeam===0)stats.wins++;save('stats',stats);if(mode==='classic'){match=r.matchWon?{levels:[2,2],level:2}:{levels:r.teamLevels||state.teamLevels,level:r.nextLevel};save('match',match)}roundSaved=true;persist();statsUI()}
 function showResult(){if(!state?.result)return;settleRound();const r=state.result,win=r.winnerTeam===0;sound(win?'win':'lose');modal(`<div class="modal-eyebrow">ROUND COMPLETE</div><div class="result-icon">${win?'✦':'♠'}</div><h2 class="result-title">${win?'默契制胜！':'再来，下一局！'}</h2><p style="text-align:center">${win?'你与阿曜赢下本局':'小岚与星野赢下本局'} · 升 ${r.upgrade} 级</p><div class="result-ranks">${r.order.map((s,i)=>`<div><b>${r.tiedLast?.includes(s)?'双下': ['头游','二游','三游','末游'][i]}</b>${names[s]}</div>`).join('')}</div><p>${mode==='classic'?`${r.matchWon?'打过 A，本场升级赛完成！下一场从 2 开始。':'下一局打 '+rank(r.nextLevel)+'。'}休闲升级模式不进行进贡、还贡。`:'换副牌，再试试新的配合。'}</p><button class="play-button wide" id="next-round">再来一局 ↗</button><button class="secondary wide" id="back-lobby">返回大厅</button>`);$('#next-round').onclick=()=>{closeModal();start(mode)};$('#back-lobby').onclick=()=>{closeModal();state=null;persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()}}
-function showHelp(){modal(`<div class="modal-eyebrow">3 步上手</div><h2>和对面的阿曜，一起赢</h2><div class="guide-step"><b>1</b><div><h3>先选牌，再出牌</h3><p>点击牌面选中。牌型合法且能压过桌面时，「出牌」才会亮起。牌太密？点「展开选牌」。</p><div class="guide-cards">A♠ A♥ <span>对子</span>　7♠ 7♥ 7♣ 8♠ 8♥ <span>三带二</span></div></div></div><div class="guide-step"><b>2</b><div><h3>接不上，也可以不出</h3><p>跟牌要同类型、同张数并且更大。点「提示」会选好一手，再点可换一个建议；不会替你出牌。自由领出时不能不出。</p></div></div><div class="guide-step"><b>3</b><div><h3>帮搭档先出完</h3><p>你和阿曜同队，拿到头游就赢。搭档二游升 3 级、三游升 2 级、末游升 1 级。红桃级牌是百搭，但不能代替王。</p></div></div><details><summary>支持的牌型与大小</summary><p>单张、对子、三张、三带二；5 张顺子、3 连对、2 连三张（钢板）；4 张以上同点数炸弹、同花顺、四王炸。</p><p>级牌高于 A，小王和大王更大。顺子按自然点数，A 可在最小或最大端，不能绕回。炸弹压普通牌；同花顺压 5 张及以下炸弹，低于 6 张及以上炸弹；四王炸最大。</p></details><details><summary>接风、升级与休闲规则</summary><p>其余有效玩家都不出，本轮最后出牌者重新领出；若已出完，仍有牌的搭档接风。A 必须实打，打 A 时搭档进前三即可通关并重置为 2。</p><p>本版为离线休闲升级，不含进贡、还贡、抗贡及连续三次不过 A 退级，不支持真人联网。</p></details><details><summary>音乐、存档和练习</summary><p>背景音乐和音效默认关闭，点击 ♫ 或在设置中开启；各自音量单独保存。切到后台会暂停。返回大厅会保存当前牌局。「明牌练习」可在记录中查看四家手牌。在设置中开启掼蛋教练，点击教练提示会说明建议；每次手动出牌或不出后可查看点评。</p></details>`)}
-$('#help').onclick=showHelp;$('#quick-guide').onclick=showHelp;$('#table-help').onclick=showHelp;
+function showHelp(){modal(`<div class="modal-eyebrow">3 步上手</div><h2>和对面的阿曜，一起赢</h2><button class="play-button wide" id="school-start">去牌桌小练 · 亲自试四手</button><div class="guide-step"><b>1</b><div><h3>先选牌，再出牌</h3><p>点击牌面选中。牌型合法且能压过桌面时，「出牌」才会亮起。牌太密？点「展开选牌」。</p><div class="guide-cards">A♠ A♥ <span>对子</span>　7♠ 7♥ 7♣ 8♠ 8♥ <span>三带二</span></div></div></div><div class="guide-step"><b>2</b><div><h3>接不上，也可以不出</h3><p>跟牌要同类型、同张数并且更大。点「提示」会选好一手，再点可换一个建议；不会替你出牌。自由领出时不能不出。</p></div></div><div class="guide-step"><b>3</b><div><h3>帮搭档先出完</h3><p>你和阿曜同队，拿到头游就赢。搭档二游升 3 级、三游升 2 级、末游升 1 级。红桃级牌是百搭，但不能代替王。</p></div></div><details><summary>支持的牌型与大小</summary><p>单张、对子、三张、三带二；5 张顺子、3 连对、2 连三张（钢板）；4 张以上同点数炸弹、同花顺、四王炸。</p><p>级牌高于 A，小王和大王更大。顺子按自然点数，A 可在最小或最大端，不能绕回。炸弹压普通牌；同花顺压 5 张及以下炸弹，低于 6 张及以上炸弹；四王炸最大。</p></details><details><summary>接风、升级与休闲规则</summary><p>其余有效玩家都不出，本轮最后出牌者重新领出；若已出完，仍有牌的搭档接风。A 必须实打，打 A 时搭档进前三即可通关并重置为 2。</p><p>本版为离线休闲升级，不含进贡、还贡、抗贡及连续三次不过 A 退级，不支持真人联网。</p></details><details><summary>音乐、存档和练习</summary><p>背景音乐和音效默认关闭，点击 ♫ 或在设置中开启；各自音量单独保存。切到后台会暂停。返回大厅会保存当前牌局。「明牌练习」可在记录中查看四家手牌。在设置中开启掼蛋教练，点击教练提示会说明建议；每次手动出牌或不出后可查看点评。</p></details>`);$('#school-start').onclick=showSchool;}
+// Fixed practice hands, independent of the current match, using the live rules engine.
+const SCHOOL_LEVEL = 2;
+const schoolCard = (rank,suit,id) => ({rank,suit,id});
+const schoolDeal = pairs => pairs.map(([rank,suit],i)=>schoolCard(rank,suit,'school-'+i));
+const schoolLessons = [
+  {key:'pair',name:'刚好压过',scene:'对手领出一对 6。你还握着两对牌，想留住最大的那对。',goal:'用最小的合法对子接住。',hint:'单张再大也不能接对子。数一数，哪两张相同、又刚好比 6 大？',
+   table:schoolDeal([[6,'D'],[6,'S']]), hand:schoolDeal([[5,'H'],[7,'C'],[7,'D'],[12,'S'],[12,'H']]),owner:'对手'},
+  {key:'wild',name:'补一张顺子',scene:'本局打 2，你自由领出。5、6、8、9 中间只空了一格。',goal:'选出五张顺子，把 K 留在手里。',hint:'红桃级牌是百搭。本题把 ♥2 放到 6 和 8 之间，不能用 K 来凑。',
+   table:[],hand:schoolDeal([[5,'C'],[6,'D'],[8,'S'],[9,'C'],[2,'H'],[13,'D']]),owner:''},
+  {key:'partner',name:'把牌权留给搭档',scene:'搭档的 K 目前最大。两位对手都还有八张，搭档只剩一张；你手里还有一对和一张 A。',goal:'练习一次不拆牌、不抢搭档牌权的选择。',hint:'可以接不等于非接不可。搭档此刻领先，你没有一手走完的机会。',
+   table:schoolDeal([[13,'D']]),hand:schoolDeal([[5,'S'],[5,'D'],[14,'C']]),owner:'搭档'},
+  {key:'finish',name:'最后一手，不必让',scene:'搭档这一轮打出一对 7，轮到你。你手里只剩一对 Q，还没有人出完。',goal:'抓住机会，争取头游。',hint:'先数自己的余牌。如果一次能全部打完，接搭档不一定是坏事。',
+   table:schoolDeal([[7,'H'],[7,'S']]),hand:schoolDeal([[12,'D'],[12,'C']]),owner:'搭档'}
+];
+function schoolStars(){
+  const raw=read('school-v1',[]);
+  return schoolLessons.map(l=>l.key).filter(key=>Array.isArray(raw)&&raw.includes(key));
+}
+function gradeSchool(lesson,indices,passAction){
+  const cards=lesson.hand.filter((_,i)=>indices.has(i)), target=lesson.table.length?classify(lesson.table,SCHOOL_LEVEL):null;
+  if(passAction){
+    if(!target) return {kind:'rule',text:'现在是自由领出，不能选择不出。试试选出五张牌。'};
+    if(lesson.key==='partner') return {kind:'success',text:'你没有盖过搭档，也没有拆散手里的对子。若另外两家也不压，搭档就能再领一手；并不是保证搭档一定能赢。'};
+    return {kind:'legal',text:lesson.key==='finish'?'不出是合法的，但你手上只剩两张，眼前就有争头游的机会。':'不出是合法的。这一题专练跟牌，试着找一对比 6 大的。'};
+  }
+  if(!cards.length) return {kind:'rule',text:'先点手牌选中，再点「试着出牌」。'};
+  const natural=classify(cards,SCHOOL_LEVEL),combo=classify(cards,SCHOOL_LEVEL,target);
+  if(!natural) return {kind:'rule',text:'这几张还不能组成合法牌型，可以点回已选的牌重新搭配。'};
+  if(!combo) return {kind:'rule',text:(target&&natural.type!==target.type&&!natural.bomb?'牌型对不上：':'这手压不住：')+'桌面是'+comboLabel(target)+'，你选了'+comboLabel(natural)+'。'};
+  if(lesson.key==='pair')return combo.type==='pair'&&combo.rank===7?{kind:'success',text:'一对 7 刚好大过一对 6，而一对 Q 还在手中。对方后面若再出对子，你仍有高牌可用。'}:{kind:'legal',text:'这对 Q 确实能接，但会先用掉大对子。还有更节省的跟法，再试一次。'};
+  if(lesson.key==='wild')return combo.type==='straight'&&combo.wildAssignments?.some(a=>a.rank===7)?{kind:'success',text:'♥2 在这手牌中当 7：5、6、7、8、9 成顺，手里还剩 K。离开这手牌，♥2 不会永远变成 7。'}:{kind:'legal',text:'这手可以领出，但还不是本题要练的五张顺子。缺口在 6 和 8 之间。'};
+  if(lesson.key==='partner')return {kind:'legal',text:'用 A 接 K 在规则上没错，但你还剩一对 5。此题想让搭档保留领下一手的机会，试试另一种选择。'};
+  return {kind:'success',text:'一对 Q 压过一对 7，你的两张手牌一次出完，拿到头游。让搭档是策略，不是硬性规则。'};
+}
+function showSchool(){
+  const done=schoolStars();
+  modal(`<section class="school"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>四手，四个决定</h2><p>不用开整局。亲自点牌、试着出，再听阿曜讲这一手。做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 4 课"><b style="width:${25*done.length}%"></b></div><p class="school-notice">已掌握 ${done.length} / 4 · 不计胜率，不动当前牌局</p><div class="school-list">${schoolLessons.map((l,i)=>`<button id="school-lesson-${i}" class="school-row"><strong>0${i+1}</strong><span>${l.name}</span><small>${done.includes(l.key)?'✓ 已练':'演练 →'}</small></button>`).join('')}</div><button id="school-rules" class="secondary wide">查看基础规则</button></section>`);
+  schoolLessons.forEach((_,i)=>$('#school-lesson-'+i).onclick=()=>openSchoolLesson(i));
+  $('#school-rules').onclick=showHelp;
+}
+function openSchoolLesson(index){
+  const l=schoolLessons[index], picked=new Set();let cleared=false;
+  modal(`<section class="school school-lesson"><div class="modal-eyebrow">牌桌小练 · ${index+1} / 4</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${index<3?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button></div></section>`);
+  const answer=$('#school-response');
+  $('#school-next').hidden=true;
+  const clearFeedback=()=>{answer.textContent=picked.size?'已选 '+picked.size+' 张，可以继续选或试着出牌。':'尚未选牌。'; answer.dataset.kind='';};
+  l.hand.forEach((_,i)=>{
+    const card=$('#school-card-'+i);
+    card.onclick=()=>{if(cleared)return; if(picked.has(i))picked.delete(i);else picked.add(i);card.setAttribute('aria-pressed',String(picked.has(i)));clearFeedback();};
+  });
+  const submit=passAction=>{
+    if(cleared)return;
+    const result=gradeSchool(l,picked,passAction);answer.dataset.kind=result.kind;
+    answer.textContent=({rule:'规则提醒：',legal:'合法，但换个思路：',success:'这一手过关：'})[result.kind]+result.text;
+    if(result.kind==='success'){
+      cleared=true; save('school-v1',[...new Set([...schoolStars(),l.key])]);
+      l.hand.forEach((_,i)=>$('#school-card-'+i).disabled=true);
+      for(const id of ['school-submit','school-pass','school-hint'])$('#'+id).disabled=true;
+      $('#school-next').hidden=false;
+    }
+  };
+  $('#school-pass').onclick=()=>submit(true);$('#school-submit').onclick=()=>submit(false);
+  $('#school-hint').onclick=()=>{answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
+  $('#school-next').onclick=()=>{if(cleared){if(index<3)openSchoolLesson(index+1);else showSchool();}};
+  $('#school-back').onclick=showSchool;
+}
+$('#help').onclick=showHelp;$('#quick-guide').onclick=showSchool;$('#table-help').onclick=showHelp;
 $('#settings').onclick=showSettings;$('#game-settings').onclick=showSettings;
 function showSettings(){modal(`<div class="modal-eyebrow">牌桌设置</div><h2>打得舒服，最重要</h2><div class="settings-row"><span>掼蛋教练<small>出牌建议与逐手点评</small></span><button class="toggle ${settings.coachEnabled?'on':''}" id="coach-toggle">${settings.coachEnabled?'开启':'关闭'}</button></div><div class="settings-row"><label for="difficulty">AI 难度 <small>下局生效</small></label><select id="difficulty"><option value="easy">轻松</option><option value="normal">标准</option><option value="hard">挑战</option></select></div><div class="settings-row"><label for="speed">出牌节奏</label><select id="speed"><option value="slow">慢慢打</option><option value="normal">舒适</option><option value="fast">快速</option></select></div><div class="settings-row"><label for="card-size">手牌字号</label><select id="card-size"><option value="normal">标准</option><option value="large">大字</option></select></div><div class="settings-row"><span>背景音乐<small>原创轻松旋律 · 离线播放</small></span><button class="toggle ${settings.musicEnabled?'on':''}" id="music-toggle">${settings.musicEnabled?'开启':'关闭'}</button></div><div class="volume-row"><label for="music-volume">音乐音量</label><input id="music-volume" type="range" min="0" max="100" step="5" value="${Math.round(settings.musicVolume*100)}"><output id="music-value">${Math.round(settings.musicVolume*100)}%</output></div><div class="settings-row"><span>操作音效<small>选牌、出牌、炸弹、结算</small></span><button class="toggle ${settings.effectsEnabled?'on':''}" id="sound">${settings.effectsEnabled?'开启':'关闭'}</button></div><div class="volume-row"><label for="effect-volume">音效音量</label><input id="effect-volume" type="range" min="0" max="100" step="5" value="${Math.round(settings.effectsVolume*100)}"><output id="effect-value">${Math.round(settings.effectsVolume*100)}%</output></div>${customMusicAvailable?`<div class="settings-row"><label for="local-music">本地背景音乐<small>仅浏览器当前会话，文件不上传</small></label><input type="file" id="local-music" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac"></div><p id="local-track-name"></p><button class="secondary wide" id="local-music-clear">恢复原创音乐</button>`:''}<p>声音只会在你开启后播放，切到后台自动暂停。AI 只读自己的牌和公开信息；提示是合法建议，不代表最佳打法。</p>`);
  $('#card-size').value=settings.cardSize;$('#card-size').onchange=e=>{settings.cardSize=e.target.value;save('settings',settings);if(state)renderHand()};$('#difficulty').value=settings.difficulty;$('#speed').value=settings.speed;$('#difficulty').onchange=e=>{settings.difficulty=e.target.value;save('settings',settings)};$('#speed').onchange=e=>{settings.speed=e.target.value;save('settings',settings)};

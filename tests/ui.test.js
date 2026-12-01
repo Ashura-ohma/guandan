@@ -175,3 +175,46 @@ test('passes do not cover the hand; a closed trick is announced in the turn bar'
  for(let i=0;i<3;i++){vm.runInContext('passTurn()',h.sandbox);assert.equal(h.node('toast').classList.contains('visible'),false)}
  assert.match(h.node('table-status').textContent,/本轮结束/);assert.equal(h.sandbox.inspect().state.turn,0);
 });
+
+test('school lessons use the live engine: exhaustive selections have just the intended goal',()=>{
+ const h=harness();const all=vm.runInContext('schoolLessons',h.sandbox);
+ for(const l of all){
+  const success=[];
+  for(let mask=0;mask<2**l.hand.length;mask++){
+   const indices=new Set(l.hand.map((_,i)=>i).filter(i=>mask&(1<<i)));
+   const graded=h.sandbox.gradeSchool(l,indices,false);
+   if(graded.kind==='success')success.push([...indices]);
+   if(graded.kind==='success'||graded.kind==='legal'){
+    const selected=l.hand.filter((_,i)=>indices.has(i)),target=l.table.length?engine.classify(l.table,2):null;
+    assert.ok(engine.classify(selected,2,target),l.key+' cannot credit an illegal play');
+   }
+  }
+  assert.deepEqual(success,{pair:[[1,2]],wild:[[0,1,2,3,4]],partner:[],finish:[[0,1]]}[l.key]);
+  assert.equal(h.sandbox.gradeSchool(l,new Set(),true).kind,{pair:'legal',wild:'rule',partner:'success',finish:'legal'}[l.key]);
+ }
+});
+test('school entry and playable drills give rule, strategy, and completion feedback; persist only lesson badges',()=>{
+ const h=harness();h.click('quick-guide');assert.match(h.node('modal-content').innerHTML,/四手，四个决定/);h.click('school-lesson-0');
+ h.click('school-submit');assert.match(h.node('school-response').textContent,/先点手牌/);
+ h.click('school-card-4');h.click('school-submit');assert.match(h.node('school-response').textContent,/牌型对不上/);
+ h.click('school-card-3');h.click('school-submit');assert.match(h.node('school-response').textContent,/合法，但换个思路/);
+ assert.equal(h.node('school-next').hidden,true);assert.equal(h.storage.get('guandan-school-v1'),undefined);
+ h.click('school-card-4');h.click('school-card-3');h.click('school-card-2');h.click('school-card-1');h.click('school-submit');
+ assert.equal(h.node('school-next').hidden,false);assert.equal(h.node('school-response').dataset.kind,'success');
+ assert.deepEqual(JSON.parse(h.storage.get('guandan-school-v1')),['pair']);assert.equal(h.storage.get('guandan-game'),undefined);
+ h.click('school-next');assert.match(h.node('modal-content').innerHTML,/补一张顺子/);
+ const restored=harness(h.storage);restored.click('quick-guide');assert.match(restored.node('modal-content').innerHTML,/已掌握 1 \/ 4/);
+ restored.click('school-rules');assert.match(restored.node('modal-content').innerHTML,/3 步上手/);restored.click('school-start');assert.match(restored.node('modal-content').innerHTML,/四手，四个决定/);
+});
+test('school cannot mutate a live table and its timer pauses until leaving',()=>{
+ const h=harness();h.click('mode:classic');h.click('hint');h.click('play');const saved=h.storage.get('guandan-game'),real=JSON.stringify(h.sandbox.inspect().state);
+ h.click('table-help');h.click('school-start');h.click('school-lesson-2');assert.equal(h.tick(),false);
+ h.click('school-card-2');h.click('school-submit');assert.match(h.node('school-response').textContent,/规则上没错/);
+ h.click('school-pass');assert.match(h.node('school-response').textContent,/并不是保证/);
+ assert.equal(h.storage.get('guandan-game'),saved);assert.equal(JSON.stringify(h.sandbox.inspect().state),real);
+ h.click('modal-close');assert.equal(h.node('modal').open,false);assert.ok(h.tick());
+});
+test('lesson progress survives malformed storage without rewarding bogus badges',()=>{
+ for(const bad of [null,{},'pair',['pair','pair','unknown',5]]){const storage=new Map([['guandan-school-v1',JSON.stringify(bad)]]),h=harness(storage);
+ h.click('quick-guide');assert.match(h.node('modal-content').innerHTML,Array.isArray(bad)?/已掌握 1 \/ 4/:/已掌握 0 \/ 4/);}
+});
