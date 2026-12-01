@@ -88,6 +88,20 @@ card-conservation and termination assertions.
 - `publicCardCount(state, seat)`: aggregate unseen rank counts based only on own hand and public play history.
 - `suggestHandPlan(hand, level)`: a non-optimal greedy legal partition of own cards; no hidden information.
 
+## Bounded endgame coaching and paired AI evaluation
+
+`coachAdvice` can certify **两手收尾** for 2–10 cards: the first play is legal now, nobody (including partner) can overcall it, and every remaining card forms a single legal free lead. A proof uses only the acting hand, public sizes and public plays. It will decline many true lines rather than assume that a bomb is absent. Flat rank counts do not identify which seat holds a card. Guards for partner control and immediate finish take precedence. `chooseMove` strategy is unchanged; this is an optional coaching explanation, not a stronger-difficulty claim. Hidden-hand permutations, impossible counters, positive replay and abstention are regression tested.
+
+`benchmarks/paired-ai.mjs` compares on identical deals with teams swapped, rotating dealer and level. The unshipped general two-play policy in `benchmarks/experiments/` scored 107–93 on 100 exploratory pairs. On an independent, frozen 750-pair holdout: **760–740**, 33 both won, 694 split, 23 both lost; net upgrade points **−12**. No decision to replace the production policy. Against the actual shipping policy with the experimental switch off, 100/100 pairs split, 100–100 games and net upgrade 0. For reproducing with the original snapshot, save the baseline as an ES module and run:
+
+```sh
+git show 37a625a8a899eb951ac94d8447fba27be550e767:engine.js > /tmp/guandan-baseline.mjs
+node benchmarks/paired-ai.mjs /tmp/guandan-baseline.mjs 0 750 holdout-v1 benchmarks/experiments/two-play-candidate.mjs
+node benchmarks/movegen.mjs /tmp/guandan-baseline.mjs 120 9
+```
+
+The coach reuses its already-enumerated legal candidates instead of asking the bot to enumerate them again. On 240 fixed early/middle-of-trick positions (120 seeded openings plus the first response), median of 9 alternating Node runs: 430.5 → 245.8 ms **for the entire batch** (−42.9%). Independent legal generation 163.4 → 162.0 ms, no material speed claim. Candidate lists (including physical IDs, order and wildcard maps) and early advice were deep-equal on all 240. These are local CPU measurements, not mobile frame times or a universal speed guarantee.
+
 ## Optional club-profile tribute (`club-v1`)
 
 Classic mode may opt in to exchanges **between** deals. Fresh matches and old saves with no last standings start without tribute. Default classic, quick, and practice rules are unchanged. This is a named offline house profile of the exchange rules, not tournament certification: A-failure demotion, clocks and referee decisions remain out of scope.

@@ -164,7 +164,18 @@ export function getLegalMoves(state, seat = state.turn) {
     if (size > hand.length) return;
     const base = makeCombo(type, rank, size, level, extra);
     if (!canBeat(base, target)) return;
-    const pools = demands.map(([r]) => (byRank.get(r) || []).filter(c => !suit || c.suit === suit));
+    // A missing unrelated rank must not branch all suit/copy choices of the
+    // earlier ranks. This is a necessary feasibility check, not a heuristic:
+    // every physical wildcard may fill at most one non-joker demand.
+    let shortfall = 0;
+    const pools = [];
+    for (const [r, count] of demands) {
+      let pool = byRank.get(r) || [];
+      if (suit) pool = pool.filter(c => c.suit === suit);
+      pools.push(pool);
+      const missing = Math.max(0, count - pool.length);
+      if ((r > 14 && missing) || (shortfall += missing) > wilds.length) return;
+    }
     const walk = (index, usedWilds, chosen, assignments) => {
       if (index === demands.length) {
         add(chosen, { ...base, wildAssignments: assignments,
@@ -552,7 +563,9 @@ export function suggestHandPlan(hand, level) {
 }
 /** Fair heuristic AI: reads own cards, public played cards and opponents' hand sizes only. */
 export function chooseMove(state, seat = state.turn) {
-  const moves = getLegalMoves(state, seat);
+  return chooseFromLegalMoves(state, seat, getLegalMoves(state, seat));
+}
+function chooseFromLegalMoves(state, seat, moves) {
   if (!moves.length) return null;
   const hand = state.hands[seat], partner = (seat + 2) % 4;
   const target = state.trick?.combo || null;
@@ -594,6 +607,37 @@ export function chooseMove(state, seat = state.turn) {
   return best;
 }
 
+/** Conservative, checkable two-play exit certificate for a late hand.
+ * Prove NO other active seat (partner included) can overcall the first move.
+ * Public hand sizes and rank counts are upper bounds, not locations. We decline
+ * to certify ambiguous bomb/sequence possibilities rather than guess. */
+function certifiedExit(state, seat, moves) {
+  const hand = state.hands[seat], target = state.trick;
+  if (hand.length < 2 || hand.length > 10 || target?.seat === (seat+2)%4) return null;
+  const largest = Math.max(...state.hands.map((cards,i)=>i===seat?0:cards.length));
+  const {remaining,wildRemaining} = publicCardCount(state,seat);
+  function unbeatable(c) {
+    if (c.type === 'jokerBomb') return true;
+    if (largest >= 4) return false; // a concealed bomb could still take control
+    if (c.bomb || c.size > largest) return true;
+    if (!['single','pair','triple'].includes(c.type)) return false;
+    for (let rank=2; rank<=16; rank++) {
+      if (rankStrength(rank,state.level)<=c.key) continue;
+      // A single wild is always its natural level. For pairs/triples it can
+      // supplement a non-level ordinary rank, but may never stand in for jokers.
+      const available=remaining[rank]+(c.size>1 && rank!==state.level && rank<=14 ? wildRemaining : 0);
+      if (available>=c.size) return false;
+    }
+    return true;
+  }
+  for (const move of moves) {
+    if (move.cards.length===hand.length || !unbeatable(move.combo)) continue;
+    const used=new Set(move.ids), rest=hand.filter(c=>!used.has(c.id));
+    const tail=classify(rest,state.level);
+    if(tail) return {move,tail,tailCards:rest};
+  }
+  return null;
+}
 /**
  * Offline coaching is a teaching heuristic, not a perfect-information solver.
  * Only own cards, legal moves, current trick and public hand counts are read.
@@ -605,9 +649,14 @@ export function coachAdvice(state, seat = state?.turn) {
   const otherCounts = [0,1,2,3].filter(i => i % 2 !== seat % 2).map(i=>state.hands[i].length).filter(n=>n>0);
   const danger = Math.min(...otherCounts, 27);
   const partnerLeading = !!target && state.trick.seat === partner;
-  const move = chooseMove(state, seat);
+  let move = chooseFromLegalMoves(state, seat, moves);
+  const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves);
   let reason, lesson;
-  if (move?.cards.length === hand.length) {
+  if (certificate) {
+    move=certificate.move;
+    lesson='两手收尾'; reason='按公开剩牌，没有人能压住这一手。拿回领出权后，剩下的'
+      +certificate.tailCards.map(cardLabel).join(' ')+' 可以组成'+comboLabel(certificate.tail)+'，再出一次走完。';
+  } else if (move?.cards.length === hand.length) {
     lesson='走完优先'; reason='这手合法牌可以一次出完所有手牌，优先争取名次。';
   } else if (!moves.length && target) {
     lesson='合法跟牌'; reason='手中没有能压过桌面的合法牌，不出是当前的合法选择。';
@@ -625,6 +674,7 @@ export function coachAdvice(state, seat = state?.turn) {
     lesson='经济跟牌'; reason='普通牌能够接住当前牌型时，优先比较较小的合法跟牌，尽量保留高牌与炸弹。';
   }
   return {move,reason,lesson,partnerLeading,danger,handSize:hand.length,
+    ...(certificate?{certifiedExit:true}:{}),
     hasOrdinary:moves.some(m=>!m.combo.bomb), legalCount:moves.length,
     targetType:target?.type||null};
 }
@@ -633,7 +683,8 @@ export function coachFeedback(advice, action) {
   const played = action.type === 'play';
   const recommended = advice.move;
   const same = played && recommended && action.combo?.type===recommended.combo.type
-    && action.combo?.key===recommended.combo.key && action.cards?.length===recommended.cards.length;
+    && action.combo?.key===recommended.combo.key && action.cards?.length===recommended.cards.length
+    && (!advice.certifiedExit || action.cards.every(c=>recommended.ids.includes(c.id)));
   let title, explanation;
   if (played && action.finish) {
     title='顺利走完'; explanation='你成功出完了手牌。争取名次是团队升级的重要目标。';
