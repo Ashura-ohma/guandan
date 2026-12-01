@@ -482,3 +482,12 @@ test('a failed archive settlement checkpoint retries atomically without duplicat
  storage.fail=false;h.events.pagehide();assert.equal(h.node('save-warning').hidden,true);
  const restored=harness(storage);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().stats.journey.records.length,1);assert.ok(restored.sandbox.inspect().stats.journey.records[0].replay);
 });
+test('obsolete queued AI callback cannot play after taking back control or leaving the table',()=>{
+ for(const exit of ['auto','home','pause']){
+  const h=harness();h.click('mode:classic');h.click('auto');
+  const stale=[...h.tasks.values()].find(t=>t.ms===1300);assert.ok(stale);
+  if(exit==='pause'){h.events['guandan-pause']();h.events['guandan-resume']()}else h.click(exit);
+  const before=JSON.stringify(h.sandbox.inspect().state);
+  stale.fn();assert.equal(JSON.stringify(h.sandbox.inspect().state),before,exit);
+ }
+});
