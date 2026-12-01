@@ -442,9 +442,23 @@ function revealHintSelection(){
 }
 $('#hand').addEventListener('scroll',paintHiddenSelection);
 function selectionAssessment(){return assessSelection(state.hands[0].filter(c=>selected.has(c.id)),state.level,state.trick?.combo,selectionMove?.combo)}
+// Dynamic controls can disappear or become disabled after keyboard activation.
+ // Keep focus within the currently usable selection controls, not document.body.
+function focusAvailable(selectors){
+ if(!inputAwake())return;
+ for(const selector of selectors){
+  const b=$(selector);
+  if(b&&!b.hidden&&!b.disabled&&b.isConnected!==false&&(!b.getClientRects||b.getClientRects().length)&&typeof b.focus==='function'){
+   b.focus({preventScroll:true});return;
+  }
+ }
+}
 function selectionLabel(){
  if(!state)return;if(tributePending(state)){setDeclarationControl('#choose-declaration',0);return tributeControls()}const a=selectionAssessment(),mine=canHumanTurn(),n=selected.size,el=$('#selection-status');
- $('#play').disabled=!inputAwake()||(!state.result&&(!mine||!a.valid));$('#clear').disabled=!inputAwake()||n===0;$('#undo').disabled=!inputAwake()||selectionHistory.length===0;
+ const clear=$('#clear'),undo=$('#undo'),clearFocused=document.activeElement===clear,undoFocused=document.activeElement===undo;
+ $('#play').disabled=!inputAwake()||(!state.result&&(!mine||!a.valid));clear.disabled=!inputAwake()||n===0;undo.disabled=!inputAwake()||selectionHistory.length===0;
+ if(clearFocused&&clear.disabled)focusAvailable(['#undo','#expand-hand']);
+ if(undoFocused&&undo.disabled)focusAvailable(['#clear','#expand-hand']);
  el.classList.toggle('valid',mine&&a.valid);el.classList.toggle('invalid',mine&&!!n&&!a.valid);setDeclarationControl('#choose-declaration',mine?a.choices.length:0);
  if(!n)el.textContent=auto?'正在自动出牌':settings.handOrder==='group'?'左右滑动看分组 · 点牌选择':$('#hand').dataset.scrollable==='true'?'左右滑动看余牌 · 可展开大牌选择':'点牌单选 · 横划同一行连选，松手确认';
  else {
@@ -470,7 +484,9 @@ function declarationDetail(c){
 }
 function setDeclarationControl(selector,count){
  const button=$(selector);if(!button)return;
+ const held=document.activeElement===button;
  button.hidden=count<2;
+ if(held&&button.hidden)focusAvailable(selector==='#picker-declaration'?['#picker-undo','#picker-done']:['#undo','#expand-hand']);
  if(count>=2){button.textContent='牌型 '+count+'种';button.setAttribute('aria-label','可选择 '+count+' 种合法牌型')}
 }
 function canDeclare(){return !!state&&!state.result&&state.turn===0&&!auto&&!paused&&!document.hidden&&!$('#game').hidden&&!tributePending(state)}
@@ -500,7 +516,9 @@ function pickerRankGroup(){
  return same.length>1?{rank:chosen[0].rank,cards:same,all:same.every(c=>selected.has(c.id))}:null;
 }
 function paintPickerGroup(){
- const button=$('#picker-group'),group=canEditSelection()?pickerRankGroup():null;button.hidden=!group;
+ const button=$('#picker-group'),group=canEditSelection()?pickerRankGroup():null,held=document.activeElement===button;
+ button.hidden=!group;
+ if(held&&!group)focusAvailable(['#picker-undo','#picker-done']);
  if(group)button.textContent=(group.all?'取消':'补齐')+rank(group.rank)+' · '+group.cards.length+'张';
 }
 function togglePickerGroup(){
@@ -513,7 +531,13 @@ function togglePickerGroup(){
 function pickerStatus(a=selectionAssessment()){
  const observing=auto||state.result||!canEditSelection();
  $('#picker-status').textContent=auto?'托管暂停 · 仅查看，关闭后继续':state.result?'牌局已结束 · 仅查看':observing?'牌桌已暂停 · 仅查看':$('#selection-status').textContent;
- $('#picker-done').textContent=auto?'返回托管':observing?'返回牌桌':'选好了';$('#picker-play').disabled=!canHumanTurn()||!a.valid;$('#picker-clear').disabled=!canEditSelection()||!selected.size;$('#picker-undo').disabled=!canEditSelection()||selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0);paintPickerGroup()}
+ $('#picker-done').textContent=auto?'返回托管':observing?'返回牌桌':'选好了';
+ const clear=$('#picker-clear'),undo=$('#picker-undo'),clearFocused=document.activeElement===clear,undoFocused=document.activeElement===undo;
+ $('#picker-play').disabled=!canHumanTurn()||!a.valid;clear.disabled=!canEditSelection()||!selected.size;undo.disabled=!canEditSelection()||selectionHistory.length===0;
+ setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0);paintPickerGroup();
+ if(clearFocused&&clear.disabled)focusAvailable(['#picker-undo','#picker-done']);
+ if(undoFocused&&undo.disabled)focusAvailable(['#picker-clear','#picker-done']);
+}
 function capturePickerViewport(){
  const grid=$('#picker-grid');if(!grid?.querySelectorAll)return null;
  const top=grid.getBoundingClientRect().top,bottom=grid.getBoundingClientRect().bottom;

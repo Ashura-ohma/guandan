@@ -214,3 +214,6 @@ Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Indep
 
 ## R94 — return from trick history to original scroll and focus (candidate)
 Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R95 — restore focus after disappearing/disabled group controls (candidate)
+Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
