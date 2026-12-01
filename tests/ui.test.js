@@ -784,3 +784,36 @@ test('R111 V2 public replay retains verified original progression and only expli
  const bad=JSON.parse(JSON.stringify(archive));bad.context.result.nextLevel=1;assert.equal(h.sandbox.replayModel(bad),null);
  assert.ok(h.sandbox.replayModel({version:1,level:archive.level,actions:archive.actions}));
 });
+
+test('R112 replay quizzes ask only questions provable from actual archived frames',()=>{
+ const h=harness();let types=new Set(),first;
+ for(let i=0;i<10;i++){
+  const s=engine.createGame({seed:'r112/'+i,level:2+i%13});
+  while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+  const model=h.sandbox.replayModel(h.sandbox.publicReplay(s)),questions=h.sandbox.replayQuizQuestions(model);
+  assert.ok(questions.length>=1);
+  for(const q of questions){const before=model.frames[q.step-1],f=model.frames[q.step];types.add(q.key);assert.ok(q.choices.some(c=>c.value===q.answer));assert.equal(new Set(q.choices.map(c=>c.value)).size,q.choices.length);
+   if(q.key==='lead'){assert.equal(f.action.trickClosed,true);assert.equal(q.answer,f.turn)}
+   if(q.key==='count'){assert.equal(q.answer,before.remaining[f.action.seat]-f.action.cards.length)}
+   if(q.key==='wild'){assert.equal(q.answer,f.action.combo.wildAssignments[0].rank)}
+  }
+  first??=model;
+ }
+ assert.deepEqual([...types].sort(),['count','lead','wild']);
+ h.sandbox.showPublicReplay(first.replay,()=>{});h.click('replay-quiz');const q=h.sandbox.replayQuizQuestions(first)[0];
+ h.click('replay-quiz-answer-'+q.choices.findIndex(c=>c.value===q.answer));assert.match(h.node('replay-quiz-feedback').textContent,/正确/);h.click('replay-quiz-step');assert.match(h.node('modal-content').innerHTML,new RegExp(q.step+'/'));
+});
+
+test('R111 metadata matrix: real normal/single/double/resisted replays preserve result and no unrevealed identities',()=>{
+ const h=harness(),phases=new Set();
+ for(let i=0;i<32;i++){
+  const level=i%4===0?14:2+i%13,levels=level===14?[14,12]:[level,3],s=engine.createGame({seed:'r111-matrix/'+i,level,teamLevels:levels,...(level===14?{aFailures:[2,0]}:{})});
+  if(i%3!==0){engine.beginTribute(s,{order:i%3===1?[0,1,2,3]:[0,2,1,3]});while(engine.tributePending(s)){const choices=engine.getTributeChoices(s);engine.submitTribute(s,s.turn,choices.at(-1).id)}}
+  phases.add(s.tribute?.phase??'none');while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+  const archive=h.sandbox.publicReplay(s);assert.ok(archive);assert.deepEqual(JSON.parse(JSON.stringify(h.sandbox.replayModel(archive).result)),s.result);
+  const ids=new Set([...(s.tribute?Object.values(s.tribute.offers):[]),...(s.tribute?Object.values(s.tribute.returns):[])]);
+  for(const c of s.hands.flat())if(!ids.has(c.id))assert.ok(!JSON.stringify(archive).includes('"'+c.id+'"'),'never retain an unrevealed card identity');
+  if(s.tribute?.phase==='resisted')assert.deepEqual(Array.from(archive.context.tribute.transfers),[]);
+ }
+ assert.ok(phases.has('done')&&phases.has('resisted')&&phases.has('none'));
+});
