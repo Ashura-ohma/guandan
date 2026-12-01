@@ -66,6 +66,9 @@ exec "$@"
    assert '--path' in calls and 'emulator -list-avds' in calls and 'adb start-server' in calls,calls
    assert calls.index('avdmanager')<calls.index('emulator -list-avds')<calls.index('adb start-server')<calls.index('emulator -avd'),calls
    assert 'adb -s emulator-5554 shell getprop sys.boot_completed' in calls,calls
+   launch=next(line for line in calls.splitlines() if line.startswith('emulator -avd'))
+   assert '-gpu swangle -accel on' in launch and '-memory 3072 -cores 2' in launch and '-skin' not in launch and '-no-accel' not in launch,launch
+   assert '--device pixel_6' in calls and 'Requested GPU: swangle' in (out/'graphics-config.log').read_text()
    assert not (out/'emulator-result.json').exists()
   else:
    assert p.returncode==1,(scenario,p.returncode,log)
@@ -76,3 +79,4 @@ exec "$@"
    if scenario!='emulator-exits':assert 'emulator -avd' not in calls and 'adb start-server' not in calls,calls
    else:assert 'Unknown AVD name' in log,'Real failure diagnostics omitted from Actions log'
   print('PASS:',scenario)
+

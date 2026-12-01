@@ -77,7 +77,15 @@ adb devices > "$OUT/adb-devices.log" 2>&1
 # The process must remain alive throughout startup. Distinguish an immediate
 # emulator exit from a genuine delayed Android boot; dump evidence into the
 # action log as well as the downloadable artifact.
-"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu swiftshader_indirect -accel on > "$OUT/emulator.log" 2>&1 &
+# Actual run 46673357915: UI thread waited in HWUI DrawFrameTask while
+# Chrome_InProcGpuThread was blocked in qemu_pipe_read/glGetUniformLocation.
+# Use Android Emulator's supported swangle (SwiftShader ANGLE) backend,
+# changing the GLES software-driver path instead of deprecated
+# swiftshader_indirect. Retain the original Pixel 6 display, memory, CPU
+# and KVM gate; never disable hardware acceleration in the APK.
+printf 'Requested GPU: swangle (SwiftShader ANGLE), KVM on, Pixel 6, 3072MiB, 2 guest cores\n' > "$OUT/graphics-config.log"
+grep -E '^hw.lcd.(width|height|density)=' "$ANDROID_AVD_HOME/guandan_ci.avd/config.ini" >> "$OUT/graphics-config.log" || true
+"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu swangle -accel on > "$OUT/emulator.log" 2>&1 &
 EMU=$!
 deadline=$((SECONDS+240))
 connected=false
@@ -100,6 +108,9 @@ done
 if [[ "$booted" != true ]]; then
   native_failure 'Android boot_complete timed out'
 fi
+# Record actual backend mode selected by the installed emulator.
+grep -E 'Graphics backend:|emuglConfig_init:|androidboot.qemu.skin' "$OUT/emulator.log" >> "$OUT/graphics-config.log" || true
+cat "$OUT/graphics-config.log"
 adb -s emulator-5554 shell input keyevent 82
 adb -s emulator-5554 shell settings put global window_animation_scale 0
 adb -s emulator-5554 shell settings put global transition_animation_scale 0
@@ -142,3 +153,6 @@ if ! python3 android/emulator-smoke.py "$APK" "$OUT" --serial emulator-5554 --pa
   record_system_anr
   exit 1
 fi
+# Compare actual startup markers/graphics mode even if the strict smoke passes.
+record_system_anr
+
