@@ -501,3 +501,14 @@ test('picker undo restores a cleared selection without closing the large-card gr
  assert.equal(h.node('modal').open,true);assert.equal(h.sandbox.inspect().state.moveNumber,0);
  h.click('picker-undo');assert.deepEqual([...h.sandbox.inspect().selected],ids.slice(0,1));
 });
+test('picker same-point operation selects only a deliberate physical rank group as one undoable edit',()=>{
+ const h=harness();h.click('mode:classic');const s=h.sandbox.inspect().state;
+ s.hands[0]=[{id:'a',rank:7,suit:'S'},{id:'b',rank:7,suit:'C'},{id:'c',rank:7,suit:'D'},{id:'w',rank:2,suit:'H'}];h.sandbox.renderUI();h.click('expand-hand');
+ h.click('picker-card:a');assert.equal(typeof h.node('picker-group').onclick,'function');
+ h.click('picker-group');assert.deepEqual([...h.sandbox.inspect().selected].sort(),['a','b','c']);
+ h.click('picker-undo');assert.deepEqual([...h.sandbox.inspect().selected],['a']);
+ h.click('picker-card:w');assert.equal(h.node('picker-group').hidden,true);
+ h.click('picker-undo');h.click('picker-group');h.click('picker-group');
+ assert.equal(h.sandbox.inspect().selected.size,0);h.click('picker-undo');
+ assert.deepEqual([...h.sandbox.inspect().selected].sort(),['a','b','c']);assert.equal(s.moveNumber,0);
+});

@@ -386,13 +386,32 @@ function showDeclarationOptions(fromPicker=false){
  });
 }
 $('#choose-declaration').onclick=()=>showDeclarationOptions(false);
-function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;$('#picker-undo').disabled=selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0)}
+// A rank-group action is deliberately limited to one printed rank; it never
+// adds a different-rank wildcard by inference or submits any move.
+function pickerRankGroup(){
+ const chosen=state.hands[0].filter(c=>selected.has(c.id));
+ if(!chosen.length||!chosen.every(c=>c.rank===chosen[0].rank))return null;
+ const same=state.hands[0].filter(c=>c.rank===chosen[0].rank);
+ return same.length>1?{rank:chosen[0].rank,cards:same,all:same.every(c=>selected.has(c.id))}:null;
+}
+function paintPickerGroup(){
+ const button=$('#picker-group'),group=pickerRankGroup();button.hidden=!group;
+ if(group)button.textContent=(group.all?'取消':'补齐')+rank(group.rank)+' · '+group.cards.length+'张';
+}
+function togglePickerGroup(){
+ if(!pickerOpen||!state||state.result||auto||paused||document.hidden||tributePending(state))return;
+ const group=pickerRankGroup();if(!group)return;
+ userGesture();rememberSelection();selectionMove=null;
+ for(const card of group.cards)if(group.all)selected.delete(card.id);else selected.add(card.id);
+ syncSelectedButtons();selectionLabel();pickerStatus();sound('select');
+}
+function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;$('#picker-undo').disabled=selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0);paintPickerGroup()}
 function showPicker(){
- modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-undo" aria-label="撤销最近一次选牌">撤销</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
+ modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-group" hidden>同点</button><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-undo" aria-label="撤销最近一次选牌">撤销</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
  pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true,false,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
  $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}selectionLabel();pickerStatus()};
- $('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
+ $('#picker-group').onclick=togglePickerGroup;$('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
 }
 $('#expand-hand').onclick=showPicker;
 

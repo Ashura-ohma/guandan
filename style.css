@@ -637,3 +637,8 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 /* R40: undo directly in the large-card tray, with four compact native buttons. */
 .picker-footer #picker-undo{white-space:nowrap}
 @media(max-width:340px){.picker-footer>div:not(.picker-verdict){gap:4px}.picker-footer>div:not(.picker-verdict)>button{padding-inline:4px;font-size:10px;white-space:nowrap}}
+/* R41: rank-group and declaration controls share the compact status row. */
+.picker-footer .picker-verdict{flex-wrap:wrap}
+.picker-footer .picker-verdict p{min-width:80px}
+.picker-footer #picker-group{font-size:11px}
+@media(max-width:340px){.picker-footer .picker-verdict .declaration-control{font-size:10px;padding-inline:4px}}

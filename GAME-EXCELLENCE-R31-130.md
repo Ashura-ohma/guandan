@@ -55,3 +55,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R40 — offer undo directly in expanded hand（候选）
 真实三屏撤销逐次选择及清空，状态和键盘无误。 集成：ℹ tests 171；ℹ pass 171；ℹ fail 0；CI真实入口专项已加入。
+
+## R41 — offer opt-in exact rank group selection（候选）
+真实三屏同点补齐/取消，仅显式同点选择不推断百搭不代打，Undo可恢复。 集成：ℹ tests 172；ℹ pass 172；ℹ fail 0；CI真实入口专项已加入。
