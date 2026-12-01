@@ -437,3 +437,29 @@ test('public replay preserves the actual non-default wildcard declaration and sh
  const detail=h.sandbox.declarationDetail(declared);
  assert.ok(frame.explanation.includes(detail),'same explicit R24 assignment explanation appears in public replay');
 });
+
+test('three deterministic tactical scenarios replay genuine prefixes and have real winning and losing choices',()=>{
+ const h=harness(),defs=vm.runInContext('TACTIC_SCENARIOS',h.sandbox);assert.equal(defs.length,3);
+ for(const def of defs){
+  const start=h.sandbox.loadTactic(def.key);assert.ok(start);assert.equal(start.turn,0);assert.equal(start.moveNumber,def.prefix.length);assert.equal(start.hands.flat().length+start.history.flatMap(a=>a.cards||[]).length,108);
+  assert.deepEqual(JSON.parse(JSON.stringify(start)),JSON.parse(JSON.stringify(h.sandbox.loadTactic(def.key))));
+  const moves=[...engine.getLegalMoves(start),...(start.trick?[null]:[])],outcomes=[];
+  for(const m of moves){
+   const s=JSON.parse(JSON.stringify(start));m?engine.play(s,0,m.ids,m.combo):engine.pass(s,0);
+   let n=0;while(!s.result&&n++<150){const x=engine.chooseMove(s);x?engine.play(s,s.turn,x.ids,x.combo):engine.pass(s,s.turn)}
+   assert.ok(s.result);outcomes.push(s.result.winnerTeam===0);
+  }
+  assert.ok(outcomes.includes(true)&&outcomes.includes(false),def.key+' must contain a genuine decision');
+ }
+});
+test('tactical scenario manual hint, action, resumable progress and retry do not modify ordinary table',()=>{
+ const h=harness();h.click('mode:classic');h.click('hint');h.click('play');const live=JSON.stringify(h.sandbox.inspect().state);
+ h.click('table-help');h.click('school-start');h.click('school-tactics');assert.match(h.node('modal-content').innerHTML,/战术残局/);
+ h.click('tactic-scenario-0');assert.match(h.node('modal-content').innerHTML,/残局/);const before=JSON.parse(h.storage.get('guandan-tactics-state-v1'));
+ h.click('tactic-hint');assert.deepEqual(JSON.parse(h.storage.get('guandan-tactics-state-v1')),before,'hint never makes move');
+ h.click('tactic-submit');const saved=JSON.parse(h.storage.get('guandan-tactics-state-v1'));assert.ok(saved.suffix.length>0);
+ assert.equal(JSON.stringify(h.sandbox.inspect().state),live);assert.equal(h.sandbox.inspect().stats.rounds,0);
+ h.click('tactic-retry');const reset=JSON.parse(h.storage.get('guandan-tactics-state-v1'));assert.equal(reset.suffix.length,0);
+ h.click('modal-close');assert.equal(JSON.stringify(h.sandbox.inspect().state),live);
+ assert.equal(h.sandbox.loadTactic(saved.key,[[99]]),null,'invalid training continuation is rejected');
+});
