@@ -37,3 +37,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R35 — differentiate actual win and loss settlement（候选）
 六个真实胜负终局触控验收，展示金币式奖励之外的真实队伍和名次（无付费），双下同名同色。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
+
+## R36 — organize settings into accessible sections（候选）
+三个设置分区直达44px、横屏两列，真实三屏键盘音量和设置恢复，39项对比检验。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
