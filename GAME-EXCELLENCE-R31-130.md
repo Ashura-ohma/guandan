@@ -160,3 +160,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R78 — 5.0 independent release evidence (candidate)
 新身份 io.neonguandan.heritagepreview, 5.0.0-heritage-preview/code81；Android8+，不覆盖4.0或其他旧版，不添加权限。全量编译条目及整个 detached bundle-index校验每个证据SHA/size，49项synthetic verifier回归（含旧证书、竹院、截断或篡改sidecar）。CI build输出分别pin APK/index/certificate，原生job下载后独立核对，不能自己从未验证包声明信任；原生runner继续保留真实readiness与ANR严格 gate。待SDK实际CI。
+
+## R79 — Complete-round cross-module acceptance gate (candidate)
+真实Chromium 4×CPU两局完整真人混合触控/键盘（104步22次人工操作）及托管（80步），正常650ms AI计时，不加速虚拟时间，逐手实际引擎复演、108张守恒、暂停/旋转/恢复/重载、真实公开回放无隐藏牌、只结算一次、零pageerror。隔离整合预验收全部通过；该门加入正式CI，允许完整套件20min而非降低测试。相同设备顺序4×CPU A/B八样本触牌p50 112→113ms，提示139→137、发牌367→334；p95提示285→179、恢复448→312，展开尾部184→301值得继续关注，统计样本小，非实体手机性能。Root最终源208 Node通过，实际完整复测104+80动作、22明确真人操作、0异常，两局精确结算及牌组守恒均通过；冷启动400/368ms、发牌400/275ms、展开195/254ms，非手机实测。
