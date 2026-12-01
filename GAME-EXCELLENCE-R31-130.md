@@ -217,3 +217,6 @@ Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Indep
 
 ## R95 — restore focus after disappearing/disabled group controls (candidate)
 Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R96 — cooperative contextual hints based only on actual public state (candidate)
+Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
