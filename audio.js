@@ -406,3 +406,39 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     unlock, configure, setActive, playEffect, destroy,
   };
 }
+
+/**
+ * Browser-only user-selected local audio. No remote URLs, uploads, persistence,
+ * or bundled copyrighted recordings. The caller controls active lifecycle.
+ */
+export function createLocalMusic(environment = {}) {
+  const AudioElement = environment.Audio ?? globalThis.Audio;
+  const urls = environment.URL ?? globalThis.URL;
+  let player=null, objectURL=null, name='', active=false, enabled=false, volume=.28, generation=0;
+  function clear() {
+    generation++;
+    if(player){player.pause();player.removeAttribute?.('src');player.load?.();player=null;}
+    if(objectURL)urls?.revokeObjectURL?.(objectURL);
+    objectURL=null;name='';
+  }
+  function sync({musicEnabled=enabled,musicVolume=volume,isActive=active}={}) {
+    enabled=!!musicEnabled;active=!!isActive;
+    volume=Number.isFinite(musicVolume)?Math.max(0,Math.min(1,musicVolume)):volume;
+    if(!player)return;
+    player.volume=volume;
+    if(!enabled||!active||!volume){player.pause();return;}
+    const current=player, epoch=generation;
+    try { Promise.resolve(current.play()).then(()=>{
+      if(generation!==epoch||player!==current||!active||!enabled||!volume)current.pause();
+    }).catch(()=>{}); }catch{}
+  }
+  function select(file) {
+    if(!file||!file.size||file.size>50*1024*1024||typeof AudioElement!=='function'||typeof urls?.createObjectURL!=='function')return false;
+    if(!/^audio\//i.test(file.type||'')&&!/\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(file.name||''))return false;
+    let next,src;
+    try{next=new AudioElement();src=urls.createObjectURL(file);next.src=src;next.loop=true;next.preload='metadata';}
+    catch{if(src)urls.revokeObjectURL(src);return false;}
+    clear();player=next;objectURL=src;name=String(file.name||'本地音乐');sync();return true;
+  }
+  return {select,clear,sync,hasTrack:()=>!!player,trackName:()=>name};
+}

@@ -499,6 +499,64 @@ export function chooseMove(state, seat = state.turn) {
   return best;
 }
 
+/**
+ * Offline coaching is a teaching heuristic, not a perfect-information solver.
+ * Only own cards, legal moves, current trick and public hand counts are read.
+ */
+export function coachAdvice(state, seat = state?.turn) {
+  if (!state || state.result || seat !== state.turn || !state.hands[seat]?.length) return null;
+  const hand = state.hands[seat], moves = getLegalMoves(state, seat);
+  const partner = (seat + 2) % 4, target = state.trick?.combo || null;
+  const otherCounts = [0,1,2,3].filter(i => i % 2 !== seat % 2).map(i=>state.hands[i].length).filter(n=>n>0);
+  const danger = Math.min(...otherCounts, 27);
+  const partnerLeading = !!target && state.trick.seat === partner;
+  const move = chooseMove(state, seat);
+  let reason, lesson;
+  if (move?.cards.length === hand.length) {
+    lesson='走完优先'; reason='这手合法牌可以一次出完所有手牌，优先争取名次。';
+  } else if (!moves.length && target) {
+    lesson='合法跟牌'; reason='手中没有能压过桌面的合法牌，不出是当前的合法选择。';
+  } else if (partnerLeading && !move) {
+    lesson='搭档配合'; reason='搭档当前掌握牌权，通常先让牌，保留己方火力；并非每次都必须让。';
+  } else if (!move) {
+    lesson='保留火力'; reason='目前可以选择不出以保留手牌，尤其不要轻易用炸弹换取普通牌权。';
+  } else if (move.combo.bomb && target && danger <= 5) {
+    lesson='对手剩牌'; reason='有对手剩牌较少，可以考虑用火力阻止其继续领出，但仍可能被反压。';
+  } else if (move.combo.bomb) {
+    lesson='火力取舍'; reason='这手火力可争取牌权，但消耗较大；比较保留炸弹和尽快减少手牌的价值。';
+  } else if (!target) {
+    lesson='领出结构'; reason='自由领出时优先考虑合法组合、减少手数，并留意搭档与对手公开剩牌。';
+  } else {
+    lesson='经济跟牌'; reason='普通牌能够接住当前牌型时，优先比较较小的合法跟牌，尽量保留高牌与炸弹。';
+  }
+  return {move,reason,lesson,partnerLeading,danger,handSize:hand.length,
+    hasOrdinary:moves.some(m=>!m.combo.bomb), legalCount:moves.length,
+    targetType:target?.type||null};
+}
+export function coachFeedback(advice, action) {
+  if (!advice || !action || !['play','pass'].includes(action.type)) return null;
+  const played = action.type === 'play';
+  const recommended = advice.move;
+  const same = played && recommended && action.combo?.type===recommended.combo.type
+    && action.combo?.key===recommended.combo.key && action.cards?.length===recommended.cards.length;
+  let title, explanation;
+  if (played && action.finish) {
+    title='顺利走完'; explanation='你成功出完了手牌。争取名次是团队升级的重要目标。';
+  } else if ((!played && !recommended) || same) {
+    title='合理选择'; explanation=advice.reason;
+  } else if (played && advice.partnerLeading) {
+    title='留意搭档牌权'; explanation='你压过了搭档。若没有直接走完或紧迫理由，先让搭档领出通常更节省己方手牌。';
+  } else if (played && action.combo?.bomb && advice.targetType && advice.hasOrdinary && advice.danger>5) {
+    title='比较火力成本'; explanation='还有普通合法跟牌，且对手公开剩牌不算少。可以比较保留炸弹的收益与抢牌权的必要性。';
+  } else if (!played && recommended && advice.danger<=2 && !advice.partnerLeading) {
+    title='注意对手尾牌'; explanation='对手剩牌很少。不出有时合理，但要考虑对手可能再次领出并走完。';
+  } else {
+    title='另一种合法选择'; explanation='你的选择符合规则。教练建议只是基于公开信息的启发式比较，不表示你的打法一定错误。';
+  }
+  return {title,explanation,lesson:advice.lesson,recommendation:advice.reason,
+    suggested:recommended?comboLabel(recommended.combo)+' · '+recommended.cards.map(cardLabel).join(' '):'不出'};
+}
+
 /** Fresh casual round using the prior result's progression; no tribute exchange. */
 export function nextRound(state, options = {}) {
   if (!state.result) throw new Error('请先打完本局');

@@ -128,3 +128,20 @@ test('public counting panel shows aggregate estimates and never exposes hidden h
  h.click('card-count-back');assert.match(h.node('modal-content').innerHTML,/整局出牌记录/);h.click('hand-plan');assert.match(h.node('modal-content').innerHTML,/手牌拆解/);assert.match(h.node('modal-content').innerHTML,/不是最佳出牌顺序/);h.click('plan-back');
  h.click('modal-close');assert.equal(JSON.stringify(s),before);
 });
+
+test('coach is opt-in, advice preselects without playing, and feedback pauses AI',()=>{
+ const h=harness();h.click('mode:classic');h.click('settings');h.click('coach-toggle');h.click('modal-close');
+ assert.equal(JSON.parse(h.storage.get('guandan-settings')).coachEnabled,true);
+ const before=JSON.stringify(h.sandbox.inspect().state);h.click('hint');
+ assert.match(h.node('modal-content').innerHTML,/教练/);h.click('coach-select');
+ assert.equal(JSON.stringify(h.sandbox.inspect().state),before);assert.ok(h.sandbox.inspect().selected.size>0);
+ h.click('play');assert.match(h.node('modal-content').innerHTML,/教练原建议/);
+ assert.equal(h.node('modal').open,true);assert.equal(h.tick(),false);
+ h.click('coach-continue');assert.equal(h.node('modal').open,false);
+});
+test('coach final play requeues settlement after feedback closes',()=>{
+ const h=harness();h.click('settings');h.click('coach-toggle');h.click('modal-close');
+ completeFixture(h);assert.equal(h.node('modal').open,true);assert.match(h.node('modal-content').innerHTML,/顺利走完/);
+ assert.equal(h.sandbox.inspect().stats.rounds,1);
+ h.click('coach-continue');h.tick();assert.match(h.node('modal-content').innerHTML,/默契制胜/);
+});

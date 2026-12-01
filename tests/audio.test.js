@@ -412,3 +412,19 @@ test('source is entirely offline and records the original music license', () => 
   assert.match(source, /MIT licensed/);
   assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|https?:\/\/|new Audio\(/);
 });
+
+test('local music source is explicit, offline, lifecycle-controlled and revoked on replacement',async()=>{
+ const {createLocalMusic}=await import('../audio.js');
+ const players=[],revoked=[];let id=0;
+ class Media {constructor(){players.push(this);this.paused=true;}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}removeAttribute(){this.src=''}load(){}}
+ const local=createLocalMusic({Audio:Media,URL:{createObjectURL:()=>`blob:fixture-${++id}`,revokeObjectURL:u=>revoked.push(u)}});
+ assert.equal(local.select({name:'not-audio.exe',type:'application/octet-stream',size:5}),false);
+ assert.equal(local.select({name:'my-local.mp3',type:'audio/mpeg',size:500}),true);
+ assert.equal(players[0].paused,true);
+ local.sync({musicEnabled:true,musicVolume:.4,isActive:true});assert.equal(players[0].paused,false);assert.equal(players[0].volume,.4);
+ local.sync({isActive:false});assert.equal(players[0].paused,true);
+ assert.equal(local.select({name:'second.wav',type:'audio/wav',size:500}),true);
+ assert.deepEqual(revoked,['blob:fixture-1']);assert.equal(players[1].paused,true);
+ local.sync({isActive:true});assert.equal(players[1].paused,false);
+ local.clear();assert.equal(players[1].paused,true);assert.deepEqual(revoked,['blob:fixture-1','blob:fixture-2']);assert.equal(local.hasTrack(),false);
+});

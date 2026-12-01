@@ -63,3 +63,6 @@ async pause/resume races, unavailable audio, disposal, and bounded playback with
 Web Audio stubs. `npm test` includes these alongside the game tests. Auditory
 quality and device-specific Web Audio policies still benefit from a real-device
 listening pass.
+
+## 用户自选音乐
+浏览器端允许用户主动选择合法持有的本地音频，临时 Blob URL，不上传、不持久保存，切换曲目或恢复原创时撤销 URL。Android WebView 不启用此功能。没有在发行源码内打包《欢沁》或其他第三方录音。
