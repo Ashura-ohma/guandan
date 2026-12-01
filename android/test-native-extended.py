@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Regression of real native QA helper decisions with ADB/UI test doubles."""
+from pathlib import Path
+from xml.etree import ElementTree as ET
+import ast,re,time
+base=Path(__file__).resolve().parent
+tree=ast.parse((base/'emulator-smoke.py').read_text())
+def load(name,ns):
+ node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
+ exec(compile(ast.Module(body=[node],type_ignores=[]),'<native smoke helper>','exec'),ns)
+ return ns[name]
+ns={'re':re}
+provider=load('provider_major',ns)
+for text,want in [
+ ('Current WebView package (name, version): (com.android.webview, 138.0.7204.157)',138),
+ ('Current WebView package (name, version): (com.google.android.webview, 61.0.3163.98)',61),
+ ('Current WebView package (name, version): (null, null)',None),
+ ('Other WebView package (name, version): (com.android.webview, 138.0.1)',None)]:
+ assert provider(text)==want,(text,provider(text),want)
+def require(ok,message):
+ if not ok:raise AssertionError(message)
+calls=[]
+def record(*args):calls.append(args)
+def shell(*args):
+ record('shell',*args)
+ if args==('settings','get','system','font_scale'):
+  return '1.0' if calls.count(('shell','settings','get','system','font_scale'))==1 else '1.3'
+ return ''
+def node(label):return ET.Element('node',{'text':label})
+def locate(pattern,*args):
+ if '继续' in pattern:return node('继续当前对局')
+ return node(pattern)
+state={'restored_hand_count':26}
+ns={'re':re,'require':require,'report':state,'shell':shell,'time':type('Clock',(),{'sleep':staticmethod(lambda *_:None)}),'launch':lambda:record('launch'),'locate':locate,'label':lambda n:n.get('text'),'resume_count':lambda:26,'tap':lambda pattern:record('tap',pattern),'screenshot':lambda name:record('screenshot',name),'step':lambda name:record('step',name),'ET':ET}
+font=load('verify_font_scale',ns);font()
+assert state['font_scale']=={'before':'1.0','tested':1.3}
+assert ('tap','展开选牌') in calls and ('tap','选好了') in calls and ('screenshot','large-font-picker') in calls
+ns['resume_count']=lambda:25
+try:font()
+except AssertionError as e:assert 'changed saved hand count' in str(e)
+else:raise AssertionError('font-scale recovery accepted altered hand')
+ns['resume_count']=lambda:26
+ns['window']=lambda:ET.fromstring('<hierarchy><node package="com.android.systemui"/></hierarchy>')
+shade=load('verify_system_ui_interruption',ns);shade()
+assert ('shell','cmd','statusbar','expand-notifications') in calls and ('shell','cmd','statusbar','collapse') in calls
+ns['window']=lambda:ET.fromstring('<hierarchy><node package="io.neonguandan.heritagepreview"/></hierarchy>')
+try:shade()
+except AssertionError as e:assert 'did not appear' in str(e)
+else:raise AssertionError('system shade gate passed without system UI')
+print('PASS: 4 real provider parser cases, 4 font-scale/shade helper positive/negative decisions (test doubles only)')
