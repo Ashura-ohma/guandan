@@ -137,6 +137,25 @@ def tap(pattern):
  shell('input','tap',str(x),str(y))
 def launch():
  result=shell('am','start','-W','-n',ACTIVITY);require('Status: ok' in result,'Android launch failed: '+result)
+def wait_first_visual_frame(name,timeout=40):
+ # The previous implementation tried to enter full screen from PageFinished,
+ # while the WebView's first rendered frame was still expensive. In CI wait
+ # for the actual app's committed-frame marker and immersive transition so
+ # the exact Android teaching overlay cannot race the first UI tap.
+ pid=shell('pidof',PKG).split()
+ require(len(pid)==1 and pid[0].isdigit(),'Native app process missing/ambiguous')
+ end=time.monotonic()+timeout
+ while time.monotonic()<end:
+  lines=adb('logcat','-d','--pid='+pid[0],'-s','GuandanStartup:I',timeout=15).decode(errors='replace')
+  ready=re.findall(r'visualFrame\.committed elapsedMs=(\d+) uptimeMs=(\d+)',lines)
+  immersive=re.findall(r'makeImmersive\.return elapsedMs=(\d+) uptimeMs=(\d+)',lines)
+  if ready and immersive and int(immersive[-1][1])>=int(ready[-1][1]):
+   elapsed,uptime=map(int,ready[-1]);entered=int(immersive[-1][1])
+   report.setdefault('visual_frame_timings',{})[name]={'pid':int(pid[0]),'page_finished_to_commit_ms':elapsed,'commit_uptime_ms':uptime,'immersive_uptime_ms':entered}
+   print('PASS committed first native visual frame before immersive',name,report['visual_frame_timings'][name],flush=True)
+   return
+  time.sleep(.35)
+ raise AssertionError('No actual committed visual frame/immersive transition for '+name)
 def wait_landscape(timeout=25):
  end=time.monotonic()+timeout
  while time.monotonic()<end:
@@ -196,11 +215,11 @@ try:
   raise SystemExit(0)
  # Airplane mode and Wi-Fi off only on isolated emulator; no changes to the user's device.
  shell('cmd','connectivity','airplane-mode','enable');shell('svc','wifi','disable');shell('svc','data','disable');require(shell('settings','get','global','airplane_mode_on')=='1','Could not confirm emulator offline mode')
- launch();locate('经典升级',60,allow_immersive_hint=True);capture_lobby('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
+ launch();wait_first_visual_frame('cold-launch');locate('经典升级',60,allow_immersive_hint=True);capture_lobby('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
  tap('经典升级');locate(r'提示',30);locate(r'27\s*张',15);require(len(own_hand_labels(window()))==27,'Native own hand must expose all 27 cards');screenshot('portrait-table');step('Native touch starts a real 27-card game')
  tap(r'提示');tap(r'^出牌(?: 出牌)?$');time.sleep(8);locate(r'提示',30);played_hand=own_hand_labels(window());require(0<len(played_hand)<27,'Actual human play did not reduce own hand');report['played_hand_labels']=played_hand;screenshot('after-play');step('Native WebView hint and play, then next human turn')
  tap(r'^横屏(?: 横屏)?$');wait_landscape();step('Native orientation command rotates actual emulator')
- shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate(r'继续(?:未完牌局|当前对局)',30);count=resume_count();require(count==len(played_hand),'Saved hand count differs from actual played-table count');report['restored_hand_count']=count;capture_lobby('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);require(own_hand_labels(window())==played_hand,'Relaunched table changed actual accessible card identities');screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
+ shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();wait_first_visual_frame('force-stop-relaunch');locate(r'继续(?:未完牌局|当前对局)',30);count=resume_count();require(count==len(played_hand),'Saved hand count differs from actual played-table count');report['restored_hand_count']=count;capture_lobby('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);require(own_hand_labels(window())==played_hand,'Relaunched table changed actual accessible card identities');screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
  verify_font_scale();verify_system_ui_interruption()
  logs=adb('logcat','-d','-s','AndroidRuntime:E',timeout=30).decode(errors='replace');(args.out/'android-runtime.log').write_text(logs)
  require(not ('FATAL EXCEPTION' in logs and 'Process: '+PKG in logs),'Fatal AndroidRuntime exception for game')

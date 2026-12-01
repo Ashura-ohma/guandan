@@ -35,6 +35,14 @@ def verify(directory, package, apk_sha):
         if name=='landscape-table': assert w>h
         if name=='portrait-table': assert h>w
     if extended:
+        timings=data['visual_frame_timings']
+        assert set(timings)=={'cold-launch','force-stop-relaunch'}, 'Actual first-frame measurements missing'
+        for row in timings.values():
+            assert type(row['pid']) is int and row['pid']>0
+            assert type(row['page_finished_to_commit_ms']) is int and row['page_finished_to_commit_ms']>=0
+            assert type(row['commit_uptime_ms']) is int and row['commit_uptime_ms']>=row['page_finished_to_commit_ms']
+            assert type(row['immersive_uptime_ms']) is int and row['immersive_uptime_ms']>=row['commit_uptime_ms']
+        assert timings['cold-launch']['pid']!=timings['force-stop-relaunch']['pid'], 'Expected distinct cold app processes'
         assert images['large-font-picker']['sha256']!=images['large-font-table']['sha256'], 'Picker screenshot mislabeled as table'
         for name in ('offline-lobby','restored-lobby'):
             xml=directory/(name+'.xml'); assert xml.is_file() and not xml.is_symlink()

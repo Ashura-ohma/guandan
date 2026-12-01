@@ -17,6 +17,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
@@ -48,6 +49,13 @@ public final class MainActivity extends Activity {
     private int lifecycleGeneration;
     private AlertDialog exitDialog;
     private boolean audioRoutePending, webReady, routeReceiverRegistered;
+    // PageFinished is a loaded document, not a rendered frame. Keep normal
+    // system bars until the current WebView's first content draw is committed.
+    private boolean visualFrameRequested, visualFrameReady;
+    private int visualFrameGeneration;
+    private ViewTreeObserver visualFrameObserver;
+    private Runnable visualCommitCallback;
+    private ViewTreeObserver.OnDrawListener visualDrawListener;
     // System-only hint: unplugged wired/A2DP devices should not unexpectedly
     // move previously enabled sound onto the speaker. No audio focus claim.
     private final BroadcastReceiver audioRouteReceiver = new BroadcastReceiver() {
@@ -105,6 +113,7 @@ public final class MainActivity extends Activity {
     }
 
     private void createGameWebView() {
+        resetVisualFrame();
         webReady = false;
         try {
             PackageInfo provider = WebView.getCurrentWebViewPackage();
@@ -117,6 +126,7 @@ public final class MainActivity extends Activity {
             initializeGameWebView();
         } catch (RuntimeException unavailable) {
             ++lifecycleGeneration;
+            resetVisualFrame();
             webReady = false;
             if (web != null) {
                 container.removeView(web);
@@ -172,7 +182,7 @@ public final class MainActivity extends Activity {
                 final long finishedStart = SystemClock.elapsedRealtime();
                 startupTrace("onPageFinished.enter", finishedStart);
                 webReady = true;
-                if (resumed && hasWindowFocus()) makeImmersive();
+                requestFirstVisualFrame(view);
                 flushAudioRouteLoss();
                 dispatchLifecycle(resumed && hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
                 startupTrace("onPageFinished.return", finishedStart);
@@ -198,6 +208,7 @@ public final class MainActivity extends Activity {
     private boolean handleRendererLoss(WebView failed) {
         if (failed != web) return true;
         ++lifecycleGeneration;
+        resetVisualFrame();
         webReady = false;
         web = null;
         if (container != null) container.removeView(failed);
@@ -286,7 +297,98 @@ public final class MainActivity extends Activity {
                 new ByteArrayInputStream("Offline resource unavailable".getBytes(StandardCharsets.UTF_8)));
     }
 
+    private void clearVisualFrameWait() {
+        ViewTreeObserver observer = visualFrameObserver;
+        if (observer != null && observer.isAlive()) {
+            if (Build.VERSION.SDK_INT >= 29 && visualCommitCallback != null) {
+                observer.unregisterFrameCommitCallback(visualCommitCallback);
+            }
+            if (visualDrawListener != null) observer.removeOnDrawListener(visualDrawListener);
+        }
+        visualFrameObserver = null;
+        visualCommitCallback = null;
+        visualDrawListener = null;
+    }
+
+    private void resetVisualFrame() {
+        ++visualFrameGeneration;
+        visualFrameRequested = false;
+        visualFrameReady = false;
+        clearVisualFrameWait();
+    }
+
+    private boolean isCurrentVisualFrame(WebView view, int request) {
+        return web == view && webReady && !visualFrameReady
+                && request == visualFrameGeneration && !isFinishing() && !isDestroyed();
+    }
+
+    private void onVisualFrameCommitted(WebView view, int request, long start) {
+        if (!isCurrentVisualFrame(view, request)) return;
+        clearVisualFrameWait();
+        visualFrameReady = true;
+        startupTrace("visualFrame.committed", start);
+        makeImmersive();
+    }
+
+    private void requestFirstVisualFrame(WebView view) {
+        if (web != view || !webReady || visualFrameRequested || visualFrameReady) return;
+        final int request = ++visualFrameGeneration;
+        final long start = SystemClock.elapsedRealtime();
+        visualFrameRequested = true;
+        startupTrace("visualFrame.request", start);
+        view.postVisualStateCallback(request, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long requestId) {
+                if (requestId != request || !isCurrentVisualFrame(view, request) || visualFrameObserver != null) return;
+                startupTrace("visualFrame.domReady", start);
+                // postVisualStateCallback means the DOM can be drawn on the
+                // next draw; it does not itself mean that pixels are visible.
+                final ViewTreeObserver observer = view.getViewTreeObserver();
+                if (!observer.isAlive()) {
+                    // Detached/replaced renderer cannot enable immersive mode.
+                    visualFrameRequested = false;
+                    return;
+                }
+                visualFrameObserver = observer;
+                if (Build.VERSION.SDK_INT >= 29 && view.isHardwareAccelerated()) {
+                    // Frame commit signals render submission, not mere onDraw
+                    // entry. Always continue on the owning UI looper.
+                    visualCommitCallback = new Runnable() {
+                        @Override public void run() {
+                            view.post(new Runnable() {
+                                @Override public void run() {
+                                    onVisualFrameCommitted(view, request, start);
+                                }
+                            });
+                        }
+                    };
+                    observer.registerFrameCommitCallback(visualCommitCallback);
+                } else {
+                    // API 26–28 or software-rendered windows: defer until the
+                    // next completed UI draw turn; do not remove during onDraw.
+                    visualDrawListener = new ViewTreeObserver.OnDrawListener() {
+                        private boolean posted;
+                        @Override public void onDraw() {
+                            if (posted) return;
+                            posted = true;
+                            view.post(new Runnable() {
+                                @Override public void run() {
+                                    onVisualFrameCommitted(view, request, start);
+                                }
+                            });
+                        }
+                    };
+                    observer.addOnDrawListener(visualDrawListener);
+                }
+                view.invalidate();
+            }
+        });
+    }
+
     private void makeImmersive() {
+        // Never steal focus to the first-run system tutorial while the
+        // WebView is still submitting its first costly content frame.
+        if (!visualFrameReady || !webReady || !resumed || !hasWindowFocus()
+                || (exitDialog != null && exitDialog.isShowing())) return;
         final long immersiveStart = SystemClock.elapsedRealtime();
         startupTrace("makeImmersive.enter", immersiveStart);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -326,7 +428,7 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // Keep the same Activity/WebView and reapply cutout insets after a rotation.
-        if (webReady) makeImmersive();
+        if (webReady && web != null) { requestFirstVisualFrame(web); makeImmersive(); }
         if (container != null) container.requestApplyInsets();
     }
 
@@ -361,7 +463,7 @@ public final class MainActivity extends Activity {
         ++lifecycleGeneration;
         if (web != null) { web.resumeTimers(); web.onResume(); }
         flushAudioRouteLoss();
-        if (webReady) makeImmersive();
+        if (webReady && web != null) { requestFirstVisualFrame(web); makeImmersive(); }
         dispatchLifecycle(hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
         startupTrace("onResume.return", resumeStart);
     }
@@ -369,7 +471,7 @@ public final class MainActivity extends Activity {
         final long focusStart = SystemClock.elapsedRealtime();
         startupTrace("focus.enter." + focused, focusStart);
         super.onWindowFocusChanged(focused);
-        if (focused && webReady) { makeImmersive(); flushAudioRouteLoss(); }
+        if (focused && webReady && web != null) { requestFirstVisualFrame(web); makeImmersive(); flushAudioRouteLoss(); }
         dispatchLifecycle(focused && resumed && (exitDialog == null || !exitDialog.isShowing()));
         startupTrace("focus.return." + focused, focusStart);
     }
@@ -391,6 +493,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         ++lifecycleGeneration;
+        resetVisualFrame();
         if (routeReceiverRegistered) { unregisterReceiver(audioRouteReceiver); routeReceiverRegistered = false; }
         if (exitDialog != null) { exitDialog.setOnDismissListener(null); exitDialog.dismiss(); exitDialog = null; }
         if (web != null) { if (container != null) container.removeView(web); web.destroy(); web = null; }

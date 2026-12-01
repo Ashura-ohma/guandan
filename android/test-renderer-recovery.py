@@ -38,15 +38,17 @@ public class RendererRecoveryTest {
  Dialog exitDialog;
  int lifecycleGeneration=7, recoveryCount;
  boolean webReady=true;
+ int visualResets;
+ void resetVisualFrame(){visualResets++;}
  void showRendererRecovery(){if(web!=null||container.active!=null||webReady)throw new AssertionError("stale renderer survived");recoveryCount++;}
  METHOD
  public static void main(String[] args){
   RendererRecoveryTest h=new RendererRecoveryTest();
   WebView first=new WebView(h.container);h.web=first;Dialog dialog=new Dialog();h.exitDialog=dialog;
-  if(!h.handleRendererLoss(first)||!first.destroyed||!dialog.dismissed||h.exitDialog!=null||h.lifecycleGeneration!=8||h.recoveryCount!=1)throw new AssertionError("first loss not fully recovered");
+  if(!h.handleRendererLoss(first)||!first.destroyed||!dialog.dismissed||h.exitDialog!=null||h.lifecycleGeneration!=8||h.recoveryCount!=1||h.visualResets!=1)throw new AssertionError("first loss not fully recovered");
   WebView second=new WebView(h.container);h.web=second;h.webReady=true;
-  if(!h.handleRendererLoss(first)||h.web!=second||second.destroyed||!h.webReady||h.lifecycleGeneration!=8||h.recoveryCount!=1)throw new AssertionError("stale renderer invalidated its replacement");
-  if(!h.handleRendererLoss(second)||!second.destroyed||h.lifecycleGeneration!=9||h.recoveryCount!=2)throw new AssertionError("second renderer loss not independently recoverable");
+  if(!h.handleRendererLoss(first)||h.web!=second||second.destroyed||!h.webReady||h.lifecycleGeneration!=8||h.recoveryCount!=1||h.visualResets!=1)throw new AssertionError("stale renderer invalidated its replacement");
+  if(!h.handleRendererLoss(second)||!second.destroyed||h.lifecycleGeneration!=9||h.recoveryCount!=2||h.visualResets!=2)throw new AssertionError("second renderer loss not independently recoverable");
   System.out.println("PASS: three actual host recovery transitions using JVM test doubles");
  }
 }

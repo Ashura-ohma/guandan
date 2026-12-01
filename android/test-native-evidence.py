@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # bounds. Historical real corrupted/clean captures are independently tested.
     labels=('星曜掼蛋','和搭档，好好打一局','单机离线','自动存档','玩法说明')
     xml=('<hierarchy>'+''.join(('<node package="%s" class="android.widget.%s" text="%s" bounds="[2,%s][18,%s]"/>'%(pkg,'Button' if i==4 else 'TextView',label,2+i*8,8+i*8)) for i,label in enumerate(labels))+'</hierarchy>')
+    extended['visual_frame_timings']={'cold-launch':{'pid':41,'page_finished_to_commit_ms':120,'commit_uptime_ms':200,'immersive_uptime_ms':201},'force-stop-relaunch':{'pid':42,'page_finished_to_commit_ms':100,'commit_uptime_ms':500,'immersive_uptime_ms':501}}
     extended['lobby_visual_landmarks']={}
     for name in ('offline-lobby','restored-lobby'):
         b=png(20,44,True);(p/(name+'.png')).write_bytes(b)
@@ -39,10 +40,12 @@ with tempfile.TemporaryDirectory() as tmp:
         extended['screenshots'][name]={'width':20,'height':44,'sha256':hashlib.sha256(b).hexdigest()}
         extended['lobby_visual_landmarks'][name]={label:.5 for label in labels}
     run(extended,True)
+    bad=copy.deepcopy(extended);bad['visual_frame_timings']['cold-launch']['immersive_uptime_ms']=199;run(bad,False)
+    bad=copy.deepcopy(extended);bad['visual_frame_timings']['force-stop-relaunch']['pid']=41;run(bad,False)
     bad=copy.deepcopy(extended);bad['lobby_visual_landmarks']['offline-lobby'][labels[0]]=0;run(bad,False)
     old=(p/'offline-lobby.png').read_bytes();b=png(20,44);(p/'offline-lobby.png').write_bytes(b);bad=copy.deepcopy(extended);bad['screenshots']['offline-lobby']['sha256']=hashlib.sha256(b).hexdigest();run(bad,False);(p/'offline-lobby.png').write_bytes(old)
     old=(p/'large-font-table.png').read_bytes();b=(p/'large-font-picker.png').read_bytes();(p/'large-font-table.png').write_bytes(b);bad=copy.deepcopy(extended);bad['screenshots']['large-font-table']['sha256']=hashlib.sha256(b).hexdigest();run(bad,False);(p/'large-font-table.png').write_bytes(old)
     bad=copy.deepcopy(extended);bad['font_scale']['tested']=1.0;run(bad,False)
     bad=copy.deepcopy(extended);bad['webview_chromium_major']=107;run(bad,False)
     (p/'system-shade.png').write_bytes(png(3,2));run(extended,False)
-print('PASS: 2 valid and 17 invalid detached native evidence fixtures (synthetic only)')
+print('PASS: 2 valid and 19 invalid detached native evidence fixtures (synthetic only)')
