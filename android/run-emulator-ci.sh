@@ -77,15 +77,14 @@ adb devices > "$OUT/adb-devices.log" 2>&1
 # The process must remain alive throughout startup. Distinguish an immediate
 # emulator exit from a genuine delayed Android boot; dump evidence into the
 # action log as well as the downloadable artifact.
-# Actual run 46673357915: UI thread waited in HWUI DrawFrameTask while
-# Chrome_InProcGpuThread was blocked in qemu_pipe_read/glGetUniformLocation.
-# Use Android Emulator's supported swangle (SwiftShader ANGLE) backend,
-# changing the GLES software-driver path instead of deprecated
-# swiftshader_indirect. Retain the original Pixel 6 display, memory, CPU
-# and KVM gate; never disable hardware acceleration in the APK.
-printf 'Requested GPU: swangle (SwiftShader ANGLE), KVM on, Pixel 6, 3072MiB, 2 guest cores\n' > "$OUT/graphics-config.log"
+# Actual runs: legacy swiftshader_indirect stalled the GLES render pipe;
+# swangle eliminated ANRs but both 5.0 and 6.0 showed missing lobby text
+# layers and art overdraw despite correct accessibility trees. Try Android's
+# supported Mesa lavapipe software graphics backend. Keep full Pixel 6
+# resolution, KVM, guest memory/CPU and APK hardware acceleration unchanged.
+printf 'Requested GPU: lavapipe (Mesa 3D), KVM on, Pixel 6, 3072MiB, 2 guest cores\n' > "$OUT/graphics-config.log"
 grep -E '^hw.lcd.(width|height|density)=' "$ANDROID_AVD_HOME/guandan_ci.avd/config.ini" >> "$OUT/graphics-config.log" || true
-"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu swangle -accel on > "$OUT/emulator.log" 2>&1 &
+"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu lavapipe -accel on > "$OUT/emulator.log" 2>&1 &
 EMU=$!
 deadline=$((SECONDS+240))
 connected=false

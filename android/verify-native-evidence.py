@@ -3,6 +3,7 @@
 Never label emulator evidence as physical-device testing."""
 import argparse, hashlib, json, re, struct
 from pathlib import Path
+from native_visual import verify_lobby
 
 def verify(directory, package, apk_sha):
     data=json.loads((directory/'emulator-result.json').read_text())
@@ -33,6 +34,12 @@ def verify(directory, package, apk_sha):
         assert hashlib.sha256(raw).hexdigest()==row['sha256']
         if name=='landscape-table': assert w>h
         if name=='portrait-table': assert h>w
+    if extended:
+        assert images['large-font-picker']['sha256']!=images['large-font-table']['sha256'], 'Picker screenshot mislabeled as table'
+        for name in ('offline-lobby','restored-lobby'):
+            xml=directory/(name+'.xml'); assert xml.is_file() and not xml.is_symlink()
+            scores=verify_lobby((directory/(name+'.png')).read_bytes(),xml.read_bytes(),package,name=='restored-lobby')
+            assert scores==data['lobby_visual_landmarks'][name], 'Lobby screenshot visual evidence differs from report'
     print('PASS: exact APK emulator checks, real screenshot hashes, chronological steps, restored pack-distinct hand, no game ANR; physical device not verified')
 
 if __name__=='__main__':

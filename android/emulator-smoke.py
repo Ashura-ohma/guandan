@@ -5,6 +5,7 @@ Do not run against a physical or user device, never bypass Play Protect or alter
 import argparse,json,re,struct,subprocess,time,traceback,hashlib
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from native_visual import verify_lobby
 
 parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');parser.add_argument('--package',choices=['io.neonguandan.collectorspreview','io.neonguandan.heritagepreview','io.neonguandan.masterpiecepreview'],default='io.neonguandan.collectorspreview');parser.add_argument('--expected-apk-sha256');parser.add_argument('--compatibility-only',action='store_true',help='On a deliberately isolated older AVD, verify the native outdated/unavailable WebView fallback');args=parser.parse_args()
 PKG=args.package;ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
@@ -27,6 +28,36 @@ def step(label):
 def screenshot(name):
  data=adb('exec-out','screencap','-p');require(data[:8]==b'\x89PNG\r\n\x1a\n','Invalid emulator screenshot')
  (args.out/(name+'.png')).write_bytes(data);w,h=struct.unpack('>II',data[16:24]);require(w>0 and h>0,'Invalid screenshot dimensions');report['screenshots'][name]={'width':w,'height':h,'sha256':hashlib.sha256(data).hexdigest()};return w,h
+def capture_lobby(name):
+ # Fresh native XML maps expected glyph bounds onto the actual screen.
+ window()
+ xml=(args.out/'window-last.xml').read_bytes()
+ (args.out/(name+'.xml')).write_bytes(xml)
+ # Permit ordinary compositor settling, but never pass a persistent broken layer.
+ end=time.monotonic()+12;consecutive=0;last_error=''
+ while time.monotonic()<end:
+  screenshot(name)
+  try:
+   scores=verify_lobby((args.out/(name+'.png')).read_bytes(),xml,PKG,name=='restored-lobby')
+   consecutive+=1
+   if consecutive>=2:
+    report.setdefault('lobby_visual_landmarks',{})[name]=scores
+    print('PASS visible lobby glyph landmarks',name,scores,flush=True);return
+  except AssertionError as e:
+   consecutive=0;last_error=str(e)
+  time.sleep(.35)
+ raise AssertionError('Lobby did not reach two visually valid frames: '+name+' '+last_error)
+def screenshot_after_picker():
+ # UIAutomator must observe the actual table, and the captured frame must no
+ # longer be the picker. Recheck exact physical cards through their labels.
+ locate(r'提示',30)
+ require(own_hand_labels(window())==report['played_hand_labels'],'Font-scale/picker changed actual hand identities')
+ end=time.monotonic()+6
+ while time.monotonic()<end:
+  screenshot('large-font-table')
+  if report['screenshots']['large-font-table']['sha256']!=report['screenshots']['large-font-picker']['sha256']:return
+  time.sleep(.35)
+ raise AssertionError('Post-picker screenshot never changed to table')
 def window():
  shell('uiautomator','dump','/sdcard/guandan-ci-window.xml')
  raw=adb('shell','cat','/sdcard/guandan-ci-window.xml')
@@ -133,7 +164,7 @@ def verify_font_scale():
   require(resume_count()==report['restored_hand_count'],'Font-scale recreation changed saved hand count')
   tap(r'继续(?:未完牌局|当前对局)')
  locate(r'提示',30);tap(r'展开选牌');locate(r'每张牌，看清再选',15)
- screenshot('large-font-picker');tap(r'选好了');screenshot('large-font-table')
+ screenshot('large-font-picker');tap(r'选好了');screenshot_after_picker()
  step('System font scale 1.3, native expanded picker and controls survive configuration change')
 def verify_system_ui_interruption():
  shell('cmd','statusbar','expand-notifications');time.sleep(1)
@@ -143,7 +174,7 @@ def verify_system_ui_interruption():
  shell('cmd','statusbar','collapse');locate(r'提示',30);screenshot('after-system-shade')
  # Return through the app UI and compare exact hand count before resuming.
  tap(r'大厅');require(resume_count()==report['restored_hand_count'],'System shade interruption changed saved hand count')
- tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);screenshot('post-shade-restored-table')
+ tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);require(own_hand_labels(window())==report['played_hand_labels'],'System shade changed actual hand identities');screenshot('post-shade-restored-table')
  step('System panel collapse restores same durable hand and usable controls')
 
 try:
@@ -165,11 +196,11 @@ try:
   raise SystemExit(0)
  # Airplane mode and Wi-Fi off only on isolated emulator; no changes to the user's device.
  shell('cmd','connectivity','airplane-mode','enable');shell('svc','wifi','disable');shell('svc','data','disable');require(shell('settings','get','global','airplane_mode_on')=='1','Could not confirm emulator offline mode')
- launch();locate('经典升级',60,allow_immersive_hint=True);screenshot('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
+ launch();locate('经典升级',60,allow_immersive_hint=True);capture_lobby('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
  tap('经典升级');locate(r'提示',30);locate(r'27\s*张',15);require(len(own_hand_labels(window()))==27,'Native own hand must expose all 27 cards');screenshot('portrait-table');step('Native touch starts a real 27-card game')
  tap(r'提示');tap(r'^出牌(?: 出牌)?$');time.sleep(8);locate(r'提示',30);played_hand=own_hand_labels(window());require(0<len(played_hand)<27,'Actual human play did not reduce own hand');report['played_hand_labels']=played_hand;screenshot('after-play');step('Native WebView hint and play, then next human turn')
  tap(r'^横屏(?: 横屏)?$');wait_landscape();step('Native orientation command rotates actual emulator')
- shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate(r'继续(?:未完牌局|当前对局)',30);count=resume_count();require(count==len(played_hand),'Saved hand count differs from actual played-table count');report['restored_hand_count']=count;screenshot('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);require(own_hand_labels(window())==played_hand,'Relaunched table changed actual accessible card identities');screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
+ shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate(r'继续(?:未完牌局|当前对局)',30);count=resume_count();require(count==len(played_hand),'Saved hand count differs from actual played-table count');report['restored_hand_count']=count;capture_lobby('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);require(own_hand_labels(window())==played_hand,'Relaunched table changed actual accessible card identities');screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
  verify_font_scale();verify_system_ui_interruption()
  logs=adb('logcat','-d','-s','AndroidRuntime:E',timeout=30).decode(errors='replace');(args.out/'android-runtime.log').write_text(logs)
  require(not ('FATAL EXCEPTION' in logs and 'Process: '+PKG in logs),'Fatal AndroidRuntime exception for game')

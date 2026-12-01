@@ -30,11 +30,11 @@ def node(label):return ET.Element('node',{'text':label})
 def locate(pattern,*args):
  if '继续' in pattern:return node('继续当前对局')
  return node(pattern)
-state={'restored_hand_count':26}
-ns={'re':re,'require':require,'report':state,'shell':shell,'time':type('Clock',(),{'sleep':staticmethod(lambda *_:None)}),'launch':lambda:record('launch'),'locate':locate,'label':lambda n:n.get('text'),'resume_count':lambda:26,'tap':lambda pattern:record('tap',pattern),'screenshot':lambda name:record('screenshot',name),'step':lambda name:record('step',name),'ET':ET}
+state={'restored_hand_count':26,'played_hand_labels':['牌']}
+ns={'re':re,'require':require,'report':state,'shell':shell,'time':type('Clock',(),{'sleep':staticmethod(lambda *_:None)}),'launch':lambda:record('launch'),'locate':locate,'label':lambda n:n.get('text'),'resume_count':lambda:26,'tap':lambda pattern:record('tap',pattern),'screenshot':lambda name:record('screenshot',name),'screenshot_after_picker':lambda:record('screenshot_after_picker'),'own_hand_labels':lambda root:['牌'],'step':lambda name:record('step',name),'ET':ET}
 font=load('verify_font_scale',ns);font()
 assert state['font_scale']=={'before':'1.0','tested':1.3}
-assert ('tap','展开选牌') in calls and ('tap','选好了') in calls and ('screenshot','large-font-picker') in calls
+assert ('tap','展开选牌') in calls and ('tap','选好了') in calls and ('screenshot','large-font-picker') in calls and ('screenshot_after_picker',) in calls
 ns['resume_count']=lambda:25
 try:font()
 except AssertionError as e:assert 'changed saved hand count' in str(e)
