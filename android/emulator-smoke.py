@@ -46,6 +46,28 @@ def immersive_onboarding_button(root):
  button=matches[-1]
  if button.get('clickable')!='true':return None
  return button
+def resume_hand_count(value):
+ # The 5.0 accessible resume button aggregates both text and progress value:
+ # “…你的手牌：已出 6 · 还剩 21 6”. Require the actual 27-card relationship.
+ m=re.search(r'已出\s*(\d+)\s*(?:张)?\s*·\s*还剩\s*(\d+)(?:\s*张)?(?=\s|$)',value)
+ if m:
+  played,remaining=map(int,m.groups())
+  require(played+remaining==27 and 0<remaining<27,'Inconsistent resume card progress')
+  return remaining
+ # Historical 4.0 wording had an explicit 张 count but no progress tuple.
+ m=re.search(r'还剩\s*(\d+)\s*张',value)
+ require(m is not None,'Resume button does not expose remaining-card count')
+ remaining=int(m.group(1));require(0<remaining<27,'Invalid remaining-card count')
+ return remaining
+def own_hand_labels(root):
+ groups=[n for n in root.iter('node') if n.get('package')==PKG and label(n)=='你的手牌，点击选中或取消']
+ require(len(groups)==1,'Accessible own-hand group missing or ambiguous')
+ cards=[label(n) for n in groups[0].iter('node') if n.get('class')=='android.widget.ToggleButton']
+ require(cards and len(cards)==len(set(cards)),'Accessible own-hand card identities missing or duplicate')
+ require(all(re.search(r'第[一二]副',c) for c in cards),'Own hand must expose pack-distinct card labels')
+ return sorted(cards)
+def app_anr_events(log):
+ return [line for line in log.splitlines() if re.search(r'am_anr\s*:\s*\[\d+,\d+,'+re.escape(PKG)+',',line)]
 def locate(pattern,timeout=30,allow_immersive_hint=False):
  end=time.monotonic()+timeout;last=[]
  while time.monotonic()<end:
@@ -101,12 +123,15 @@ try:
  # Airplane mode and Wi-Fi off only on isolated emulator; no changes to the user's device.
  shell('cmd','connectivity','airplane-mode','enable');shell('svc','wifi','disable');shell('svc','data','disable');require(shell('settings','get','global','airplane_mode_on')=='1','Could not confirm emulator offline mode')
  launch();locate('经典升级',60,allow_immersive_hint=True);screenshot('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
- tap('经典升级');locate(r'提示',30);locate(r'27\s*张',15);screenshot('portrait-table');step('Native touch starts a real 27-card game')
- tap(r'提示');tap(r'^出牌(?: 出牌)?$');time.sleep(8);locate(r'提示',30);screenshot('after-play');step('Native WebView hint and play, then next human turn')
+ tap('经典升级');locate(r'提示',30);locate(r'27\s*张',15);require(len(own_hand_labels(window()))==27,'Native own hand must expose all 27 cards');screenshot('portrait-table');step('Native touch starts a real 27-card game')
+ tap(r'提示');tap(r'^出牌(?: 出牌)?$');time.sleep(8);locate(r'提示',30);played_hand=own_hand_labels(window());require(0<len(played_hand)<27,'Actual human play did not reduce own hand');report['played_hand_labels']=played_hand;screenshot('after-play');step('Native WebView hint and play, then next human turn')
  tap(r'^横屏(?: 横屏)?$');wait_landscape();step('Native orientation command rotates actual emulator')
- shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate(r'继续(?:未完牌局|当前对局)',30);remaining=locate(r'还剩\s*\d+\s*张',15);count=int(re.search(r'还剩\s*(\d+)\s*张',label(remaining)).group(1));require(0<count<27,'Saved hand count did not reflect the actual touch-play');report['restored_hand_count']=count;screenshot('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
+ shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate(r'继续(?:未完牌局|当前对局)',30);count=resume_hand_count(label(locate(r'继续(?:未完牌局|当前对局)',30)));require(count==len(played_hand),'Saved hand count differs from actual played-table count');report['restored_hand_count']=count;screenshot('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);require(own_hand_labels(window())==played_hand,'Relaunched table changed actual accessible card identities');screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
  logs=adb('logcat','-d','-s','AndroidRuntime:E',timeout=30).decode(errors='replace');(args.out/'android-runtime.log').write_text(logs)
  require(not ('FATAL EXCEPTION' in logs and 'Process: '+PKG in logs),'Fatal AndroidRuntime exception for game')
+ events=adb('logcat','-d','-b','events','-s','am_anr',timeout=30).decode(errors='replace');(args.out/'app-anr-events.log').write_text(events)
+ report['app_anr_events']=app_anr_events(events)
+ require(not report['app_anr_events'],'Android reported an application-not-responding event for the game')
  report['status']='PASS';report['emulator_verified']=True
 except Exception as e:
  report['status']='FAIL';report['error']=str(e);traceback.print_exc()

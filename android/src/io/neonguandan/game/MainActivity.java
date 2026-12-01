@@ -112,13 +112,13 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 webReady = true;
+                if (resumed && hasWindowFocus()) makeImmersive();
                 flushAudioRouteLoss();
                 dispatchLifecycle(resumed && hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
             }
         });
         container.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(container);
-        makeImmersive();
         web.loadUrl(HOME);
     }
 
@@ -168,13 +168,22 @@ public final class MainActivity extends Activity {
     }
 
     private void dispatchLifecycle(boolean active, ValueCallback<String> callback) {
-        if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('guandan-" + (active ? "resume" : "pause") + "'))", callback);
+        if (web == null) return;
+        // Cold native WebView startup can receive focus events before the
+        // JavaScript document exists. Reconcile current focus onPageFinished;
+        // do not send IPC into a not-yet-ready renderer. A pre-ready pause
+        // still completes its native timer callback.
+        if (!webReady) {
+            if (callback != null) callback.onReceiveValue(null);
+            return;
+        }
+        web.evaluateJavascript("window.dispatchEvent(new Event('guandan-" + (active ? "resume" : "pause") + "'))", callback);
     }
 
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // Keep the same Activity/WebView and reapply cutout insets after a rotation.
-        makeImmersive();
+        if (webReady) makeImmersive();
         if (container != null) container.requestApplyInsets();
     }
 
@@ -201,12 +210,12 @@ public final class MainActivity extends Activity {
         ++lifecycleGeneration;
         if (web != null) { web.resumeTimers(); web.onResume(); }
         flushAudioRouteLoss();
-        makeImmersive();
+        if (webReady) makeImmersive();
         dispatchLifecycle(hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) { makeImmersive(); flushAudioRouteLoss(); }
+        if (focused && webReady) { makeImmersive(); flushAudioRouteLoss(); }
         dispatchLifecycle(focused && resumed && (exitDialog == null || !exitDialog.isShowing()));
     }
     @Override public void onBackPressed() {

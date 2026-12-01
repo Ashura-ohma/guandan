@@ -139,3 +139,6 @@ Android device route loss事件持久静音，显式恢复才播放，不新增�
 
 ## R70 — add quiet-table mode and safe local audio state（候选）
 专注牌桌模式普通对手声零PCM；原始音频坏WAV有准确反馈，新WAV真实播放不创建多余synth，浏览器本地源仅web非APK。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+### Native actual play and launch correction (no extra round)
+CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-distinct cards/touch hint and play/real landscape; persisted lobby displayed actual played6 remaining21 after process restart. Evidence ZIP ceaf86ca799706b1028ccdff098256bdaa1b1a5588647743fa1c56493aeb0cc9. Strict resume parser now checks sum=27 and exact pack-distinct card identities after actual relaunch, not obsolete 张 suffix. A startup own-app FocusEvent ANR was observed; final PASS requires zero own-app ANR. Defer immersive and evaluateJavascript until WebView page-ready to avoid early contention, preserve pause callback. Actual fixture and JVM lifecycle regression passed; next native run must independently confirm success.
