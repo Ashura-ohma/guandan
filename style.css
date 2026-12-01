@@ -61,3 +61,13 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
    its meaning is also present in the localized combo label without the color. */
 .seat-play .play-combo.feel-power{color:#ffe3a1;font-weight:750;letter-spacing:.035em;text-shadow:0 1px 3px #16251b}
 .seat-play .play-combo.feel-power:before{content:"◆";color:#e7bf73;font-size:.72em;vertical-align:.12em;margin-right:.35em}
+
+
+/* FEEL-04: only a hand that already fits supports horizontal range painting.
+   Native swipe-to-browse is unchanged in narrow/grouped modes and the picker. */
+#hand:not(.scrollable):not(.grouped) .hand-row,
+#hand:not(.scrollable):not(.grouped) .hand-row .card{touch-action:pan-y pinch-zoom}
+.hand .card.feel-add{outline:2px solid #ffe5a0;outline-offset:-3px;background:#ffe5a9}
+.hand .card.feel-drop{outline:2px dashed #783e35;outline-offset:-3px;background:#f4d8c1}
+/* A lifted card must not cover the exposed corner of the following card. */
+.hand .hand-row .card.selected{z-index:auto}
