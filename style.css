@@ -779,3 +779,84 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 @media(orientation:landscape) and (max-height:520px){
  #modal-content .public-replay>h2{font-size:23px;line-height:1.2;margin:4px 36px 4px 0}
 }
+
+/* R84 — Preserve the scenic cover at ordinary sizes; on short displays
+   use a landscape-style folio banner and give every table entrance its own space. */
+#lobby #venue-switch,#lobby #quick-guide,#lobby #journey-button{min-height:44px}
+@media(orientation:portrait) and (max-height:600px){
+ body:not(.playing)>header{height:54px;padding:0 12px}
+ body:not(.playing) .brand-icon{width:36px;height:36px}
+ body:not(.playing) .brand{font-size:17px;gap:7px}
+ #lobby{padding:8px 12px 14px;gap:7px}
+ #lobby .atelier-poster{aspect-ratio:2.65;min-height:104px}
+ #lobby .atelier-copy{left:6%;top:7%;bottom:6%;max-width:66%}
+ #lobby .atelier-copy h1{font-size:28px;margin:5px 0;letter-spacing:.04em;line-height:1.1}
+ #lobby .atelier-copy h1 br{display:none}
+ #lobby .atelier-copy p{font-size:10px;line-height:1.35;margin:2px 0}
+ #lobby .atelier-seal{font-size:8px;right:5%;top:7%}
+ #lobby .atelier-folio{font-size:8px;bottom:6%}
+ #lobby .atelier-hero .hero-tags{flex-wrap:nowrap;gap:4px;margin-top:4px}
+ #lobby .atelier-hero .hero-tags span{font-size:9px;white-space:nowrap}
+ #lobby .atelier-hero .hero-tags span:before{display:none}
+ #lobby #venue-switch{margin-left:auto;padding:5px 8px;font-size:11px}
+ #lobby .section-title{margin:1px 0 4px;font-size:13px}
+ #lobby .mode.primary{min-height:70px;padding:7px 12px;gap:9px;margin:0 0 8px}
+ #lobby .mode.primary .mode-icon{width:34px;height:34px}
+ #lobby .mode.primary h2{font-size:21px;line-height:1.2;margin:2px 0}
+ #lobby .mode.primary small,#lobby .mode.primary p{font-size:10px;line-height:1.3}
+ #lobby .mode-grid{gap:8px}
+ #lobby .mode-grid .mode{min-height:66px;padding:6px 8px;display:flex;align-items:center;gap:6px}
+ #lobby .mode-grid .mode .mode-icon{width:22px;height:25px;flex:none}
+ #lobby .mode-grid .mode h2{font-size:15px;line-height:1.2;margin:0 0 3px}
+ #lobby .mode-grid .mode p{font-size:10px;line-height:1.3}
+ #lobby .mode-grid .mode b.mode-direc{display:none}
+ #lobby .stats{padding:8px 0;margin-top:11px}
+ #lobby:has(#resume-table:not([hidden])) .atelier-poster{aspect-ratio:3.3;min-height:85px}
+ #lobby:has(#resume-table:not([hidden])) .atelier-copy .eyebrow{font-size:8px}
+ #lobby:has(#resume-table:not([hidden])) .atelier-copy h1{font-size:25px;margin:4px 0}
+ #lobby #resume-table{padding:7px 12px;margin:0 0 8px;gap:8px}
+ #lobby #resume-table .resume-copy{gap:2px}
+ #lobby #resume-table strong{font-size:20px}
+ #lobby #resume-table .resume-kicker{font-size:9px}
+ #lobby #resume-table #resume-summary{font-size:10px;margin:0}
+ #lobby #resume-table .resume-detail{font-size:10px}
+ #lobby #resume-table .resume-arrow{padding:7px 8px;font-size:11px}
+ #lobby .modes:has(#resume-table:not([hidden])) .mode.primary{min-height:54px;padding:5px 9px}
+ #lobby .modes:has(#resume-table:not([hidden])) .mode.primary h2{font-size:18px;margin:0}
+ #lobby .modes:has(#resume-table:not([hidden])) .mode.primary small{display:none}
+}
+@media(orientation:landscape) and (max-height:440px) and (min-width:650px){
+ #lobby{align-items:start;gap:24px;padding:4px 22px 8px}
+ #lobby .atelier-hero{align-self:start}
+ #lobby .atelier-poster{aspect-ratio:1.75}
+ #lobby .atelier-hero .hero-tags{margin-top:4px}
+ #lobby .modes .section-title{margin:0 0 2px}
+ #lobby .mode.primary{min-height:60px;padding:5px 10px;margin:0 0 5px}
+ #lobby .mode.primary h2{font-size:19px;margin:2px 0;line-height:1.2}
+ #lobby .mode.primary small,#lobby .mode.primary p{font-size:10px;line-height:1.25}
+ #lobby .mode-grid{gap:7px}
+ #lobby .mode-grid .mode{min-height:54px;padding:5px 8px}
+ #lobby .mode-grid .mode h2{font-size:16px;margin:2px 0}
+ #lobby .mode-grid .mode p{font-size:10px;line-height:1.2}
+ #lobby .stats{margin-top:6px;padding:3px 0}
+ #lobby .stats strong{font-size:17px;line-height:1.2}
+ #lobby .stats span{margin-top:1px}
+ #lobby #journey-button{margin:2px 0 3px}
+ #lobby #resume-table{padding:6px 10px;margin-bottom:6px}
+ #lobby #resume-table .resume-copy{gap:1px}
+ #lobby #resume-table strong{font-size:18px}
+ #lobby #resume-table .resume-kicker,#lobby #resume-table .resume-detail{font-size:10px}
+ #lobby #resume-table .resume-arrow{padding:7px}
+ #lobby .modes:has(#resume-table:not([hidden])) .mode.primary{min-height:48px;padding:4px 8px}
+ #lobby .modes:has(#resume-table:not([hidden])) .mode.primary small{display:none}
+ #lobby .modes:has(#resume-table:not([hidden])) .mode.primary h2{font-size:18px}
+}
+@media(orientation:portrait) and (max-height:600px){
+ #lobby .modes:has(#resume-table:not([hidden])) .mode-grid .mode{min-height:58px;padding:5px 8px}
+}
+@media(orientation:landscape) and (max-height:440px) and (min-width:650px){
+ #lobby .modes:has(#resume-table:not([hidden])){display:flex;flex-direction:column}
+ #lobby .modes:has(#resume-table:not([hidden])) #journey-button{order:1}
+ #lobby .modes:has(#resume-table:not([hidden])) .stats{order:2}
+ #lobby .modes:has(#resume-table:not([hidden])) .rules-note{order:3}
+}
