@@ -67,3 +67,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R44 — avoid repeated identical selection classification（候选）
 两尺寸每次逐张选分类调用4→1；24真实种子逾3000默认分类精确等同。 集成：ℹ tests 174；ℹ pass 174；ℹ fail 0；CI真实入口专项已加入。
+
+## R45 — preserve selected cards and declaration return viewport（候选）
+三窗口初始选中牌可见，取消或确认声明后精确恢复滚动锚点与焦点。 集成：ℹ tests 174；ℹ pass 174；ℹ fail 0；CI真实入口专项已加入。

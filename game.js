@@ -389,7 +389,8 @@ function showDeclarationOptions(fromPicker=false){
  if(!canDeclare())return;
  const original=selectionAssessment();if(original.choices.length<2)return;
  const ids=[...selected],sameIds=()=>ids.length===selected.size&&ids.every(id=>selected.has(id));
- const back=()=>fromPicker?showPicker():closeModal();
+ const pickerView=fromPicker?capturePickerViewport():null;
+ const back=()=>fromPicker?showPicker(pickerView):closeModal();
  modal(`<div class="modal-eyebrow">逢人配 · 合法牌型</div><h2>这手牌，按哪种打？</h2><p class="declaration-help">同样的手牌可以有多种合法解释。选择只调整牌型，仍要点出牌才会打出去。</p><div class="declaration-list">${original.choices.map((c,i)=>{const active=sameDeclaration(c,original.combo);return `<button class="declaration-option${active?' current':''}" id="declaration-${i}" data-declaration-rank="${c.rank}" aria-pressed="${active}"><span><b>${declarationTitle(c)}</b><small>${declarationDetail(c)}</small></span><em>${active?'当前':'选择'}</em></button>`}).join('')}</div><button class="secondary wide" id="declaration-back">${fromPicker?'取消 · 返回大牌选牌':'取消 · 返回牌桌'}</button>`);
  $('#declaration-back').onclick=back;
  original.choices.forEach((choice,i)=>$('#declaration-'+i).onclick=()=>{
@@ -397,7 +398,7 @@ function showDeclarationOptions(fromPicker=false){
   const latest=selectionAssessment(), legal=latest.choices.find(c=>sameDeclaration(c,choice));
   if(!legal)return back();
   if(!sameDeclaration(latest.combo,legal)){rememberSelection();selectionMove={ids:[...ids],combo:legal};}
-  if(fromPicker){selectionLabel();showPicker()}else closeModal();
+  if(fromPicker){selectionLabel();showPicker(pickerView)}else closeModal();
  });
 }
 $('#choose-declaration').onclick=()=>showDeclarationOptions(false);
@@ -421,12 +422,34 @@ function togglePickerGroup(){
  syncSelectedButtons();pickerStatus(selectionLabel());sound('select');
 }
 function pickerStatus(a=selectionAssessment()){$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;$('#picker-undo').disabled=selectionHistory.length===0;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0);paintPickerGroup()}
-function showPicker(){
+function capturePickerViewport(){
+ const grid=$('#picker-grid');if(!grid?.querySelectorAll)return null;
+ const top=grid.getBoundingClientRect().top,bottom=grid.getBoundingClientRect().bottom;
+ const anchor=[...grid.querySelectorAll('[data-card]')].find(c=>{const r=c.getBoundingClientRect();return r.bottom>top+1&&r.top<bottom-1});
+ return anchor?{anchorId:anchor.dataset.card,offset:anchor.getBoundingClientRect().top-top}:null;
+}
+function restorePickerViewport(view){
+ const grid=$('#picker-grid');if(!grid?.querySelectorAll)return;
+ const cards=[...grid.querySelectorAll('[data-card]')],bounds=grid.getBoundingClientRect();
+ if(view?.anchorId){
+  const anchor=cards.find(c=>c.dataset.card===view.anchorId);
+  if(anchor)grid.scrollTop=Math.max(0,grid.scrollTop+anchor.getBoundingClientRect().top-bounds.top-view.offset);
+  const control=$('#picker-declaration');if(!control.hidden)control.focus?.({preventScroll:true});
+ }else{
+  // When opening the tray from the fan, reveal the first selected card
+  // instead of hiding it several rows below the visible scroll region.
+  const first=cards.find(c=>selected.has(c.dataset.card));if(!first)return;
+  const r=first.getBoundingClientRect();
+  if(r.top<bounds.top)grid.scrollTop+=r.top-bounds.top;
+  else if(r.bottom>bounds.bottom)grid.scrollTop+=r.bottom-bounds.bottom+3;
+ }
+}
+function showPicker(view){
  modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-group" hidden>同点</button><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-undo" aria-label="撤销最近一次选牌">撤销</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
  pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true,false,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
  $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}pickerStatus(selectionLabel())};
- $('#picker-group').onclick=togglePickerGroup;$('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
+ $('#picker-group').onclick=togglePickerGroup;$('#picker-undo').onclick=undoSelection;$('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();restorePickerViewport(view);
 }
 $('#expand-hand').onclick=showPicker;
 
