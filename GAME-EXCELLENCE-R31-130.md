@@ -175,3 +175,6 @@ Diagnostic CI 46673357915 artifact15502896350 verified ZIP SHA4af4eb3936245b9b34
 
 ## R81 — fix short-screen settlement control visibility; eight actual win/loss paths (candidate)
 Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R82 — keep actual tactical decisions and cards first-screen accessible; 5 cases × 3 viewports (candidate)
+Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
