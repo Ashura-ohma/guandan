@@ -136,3 +136,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R69 — protect device route-loss recovery（候选）
 Android device route loss事件持久静音，显式恢复才播放，不新增权限。 集成：ℹ tests 204；ℹ pass 204；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R70 — add quiet-table mode and safe local audio state（候选）
+专注牌桌模式普通对手声零PCM；原始音频坏WAV有准确反馈，新WAV真实播放不创建多余synth，浏览器本地源仅web非APK。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

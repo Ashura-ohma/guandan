@@ -154,7 +154,7 @@ test('volume values are clamped, copied, independent and invalid inputs are igno
   copy.musicVolume = 0;
   assert.equal(f.audio.settings.musicVolume, 1);
   f.audio.configure({ musicVolume: NaN, effectsVolume: Infinity, musicEnabled: 'yes', unknown: true });
-  assert.deepEqual(f.audio.settings, { musicEnabled: true, effectsEnabled: true, musicVolume: 1, effectsVolume: 0 });
+  assert.deepEqual(f.audio.settings, { musicEnabled: true, effectsEnabled: true, quietTable:false,musicVolume: 1, effectsVolume: 0 });
   f.audio.configure({ effectsVolume: 0.4 });
   assert.equal(f.context.nodes[0].gain.value, 0.58);
   assert.equal(f.context.nodes[1].gain.value, 0.4 * 0.66);
@@ -720,4 +720,55 @@ test('audio-route loss latches silence through native/visibility resume until ex
  assert.equal(f.audio.settings.musicEnabled,true);
  f.audio.restoreOutput();await flush();assert.equal(f.audio.getState().running,true);
  assert.equal(f.timers.size,1);await f.audio.destroy();
+});
+
+
+test('quiet table suppresses only routine nonhuman actions; own, turn and major cues remain',async()=>{
+ const f=fixture({effectsEnabled:true,quietTable:true});await f.audio.unlock();
+ assert.equal(f.audio.playEffect('play',{seat:2,count:3}),false);
+ assert.equal(f.audio.playEffect('pass',{seat:1}),false);
+ assert.equal(f.audio.playEffect('play',{seat:0,count:3}),true);
+ assert.equal(f.audio.playEffect('pass',{seat:0}),true);
+ assert.equal(f.audio.playEffect('yourTurn'),true);
+ assert.equal(f.audio.playEffect('jokerBomb',{seat:3}),true);
+ assert.equal(f.audio.settings.quietTable,true);
+ f.audio.configure({quietTable:false});f.context.advance(.5);
+ assert.equal(f.audio.playEffect('play',{seat:2}),true);
+ await f.audio.destroy();
+});
+
+test('local soundtrack coalesces pending play, reports decode failure, and rejects stale media',async()=>{
+ const {createLocalMusic}=await import('../audio.js'),players=[];
+ class Media {
+   constructor(){players.push(this);this.paused=true;this.queue=[];this.plays=0;}
+   play(){this.plays++;return new Promise((ok,bad)=>this.queue.push({ok,bad}));}
+   pause(){this.paused=true;}removeAttribute(){}load(){}
+ }
+ const local=createLocalMusic({Audio:Media,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}}});
+ assert.ok(local.select({name:'a.mp3',type:'audio/mpeg',size:50}));
+ const first=local.sync({musicEnabled:true,isActive:true}),second=local.sync();
+ assert.equal(first,second);assert.equal(players[0].plays,1);
+ players[0].queue[0].bad({name:'NotSupportedError'});assert.equal(await first,false);
+ assert.equal(local.getState().error,'NotSupportedError');
+ const next=local.sync();players[0].paused=false;players[0].queue[1].ok();assert.equal(await next,true);
+ assert.equal(await local.sync(),true);assert.equal(players[0].plays,2);
+ local.sync({isActive:false});const pending=local.sync({isActive:true});local.clear();
+ players[0].queue[2].ok();assert.equal(await pending,false);assert.equal(players[0].paused,true);
+});
+
+
+test('an ordinary dialog close does not undo a music-only settlement fader',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:false});await f.audio.unlock();
+ f.audio.finishRound(true);const gain=f.context.nodes[0].destination.gain,events=gain.events.length;
+ f.audio.cancelPreview();assert.equal(gain.events.length,events);
+ f.audio.configure({musicVolume:.4});assert.equal(gain.events.length,events);
+ f.audio.setActive(false);await flush();assert.equal(gain.value,1);
+ await f.audio.destroy();
+});
+
+
+test('unrelated route changes in the default muted state need not nag or lock future opt-in',async()=>{
+ const f=fixture();f.audio.setActive(false);f.window.emit('guandan-audio-route-lost');
+ assert.equal(f.audio.getState().outputAvailable,true);assert.equal(f.contexts.length,0);
+ assert.equal(await f.audio.preview('music'),true);await f.audio.destroy();
 });

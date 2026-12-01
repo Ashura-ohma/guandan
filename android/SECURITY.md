@@ -33,6 +33,8 @@
 
 `onPause` 等待 JavaScript 事件分发回调后调用 `WebView.onPause` / `pauseTimers`。回调携带生命周期编号及 WebView 身份检查，快速恢复或销毁不会让旧回调再次冻结当前页面。JavaScript 回调说明同步事件处理器已运行，不代表异步 AudioContext 挂起和设备音频输出已完成；必须检查真实设备。
 
+R69 增加了 Android 系统的 AUDIO_BECOMING_NOISY 提示接收：仅动态注册固定系统广播，API 33+ 使用 NOT_EXPORTED，销毁时注销。应用暂停时只保留待发标记，恢复后向本地网页发送固定 guandan-audio-route-lost 事件；不添加权限、URL 命令或网页原生桥接。前端闩锁声音直至用户明确恢复，牌局不受影响。目前只验证源码约束和真实 Chromium 的模拟事件路径，未验证设备实际耳机拔出或蓝牙断开广播交付。
+
 R28 将活动内的物理音量键指向 STREAM_MUSIC 媒体音量（不会更改铃声音量或强制设置系统音量），仍未实现原生 AudioManager 音频焦点，也未创建音频桥接。启动时不主动抢占其他应用音频。WebView / 系统的焦点策略、来电、duck、蓝牙和耳机拔出行为不能仅凭这些源码测试保证；需要按 README 的设备清单验收。[Android 官方音频焦点要求](https://developer.android.com/media/optimize/audio-focus)说明完整跨应用音频协调还需要专门的焦点集成。
 
 ## 验证与未验证事项

@@ -140,6 +140,65 @@ human listening preference. Hardware volume key behavior, speaker loudness,
 headset unplugging, Bluetooth, calls, other apps' focus, and actual Android
 WebView performance remain unverified on a physical device.
 
+### R63–70: listening polish and mobile playback control
+
+Each release below fixes a distinct interaction or introduces an independently
+testable listening feature. The original score and privacy rules stay intact.
+
+| Round | Change | Acceptance |
+|---|---|---|
+| 63 | Explicit one-second music/effects audition in settings; even in a silent lobby. Uses current volume, never changes saved switches, stops on exit/interrupt. | Unit and real Chromium settings taps; one context, no autoplay or persistence of opt-in. |
+| 64 | Resume waits for an outstanding native suspend; replacing a sample cancels stale voices and completion callbacks. | Deferred-transition race tests, actual replacement/close browser test. |
+| 65 | Ordinary sequences receive a short second string note. Bomb, straight flush and joker bomb each have a distinct original score with separate impact/decay. | Actual PCM and cue schedule fingerprints; no rule or private-data dependency. |
+| 66 | Music-only settings still hear a short victory or graceful loss cadence over a ducked bed. Result view reopening does not replay it. | Music-only PCM, independent effect-only path, one-per-round UI regression. |
+| 67 | Selecting vs deselecting, a sweep of many cards, and incoming player turn have distinct bounded feedback. Late unlock callbacks cannot replay onto a new action. | PCM and guarded event tests, no input timing dependency. |
+| 68 | Audio deadline-based wakeups replace fixed 40ms polling; stable volume/active/gesture state does not churn the mixer; zero volume does not open hardware. | Real 40-second render: 256 scheduler wakes, all 16 bars nonempty. Previous fixed 40ms schedule implies 1,000 wakes/40s. |
+| 69 | System route-change hint requests a persistent transient sound pause; ordinary card gestures, orientation and foreground return cannot undo it. Explicit restore preserves the player's previous settings. | Chromium actual table touch + simulated native event; JVM/source wrapper assertions. |
+| 70 | Optional quiet-table profile suppresses routine computer play/pass only, retaining own actions and critical cues. Browser local-file requests coalesce and surface playback failure, avoiding duplicate player starts or a needless synth context. | Node media-race tests; PCM silence for suppressed AI and positive own/turn sound; persisted UI profile. |
+
+**Audition and focus.** The explicit preview bus lasts no more than 1.05s,
+uses the corresponding volume without implicitly enabling a category,
+and interrupts/resumes the ordinary table bed rather than starting another
+infinite scheduler. Returning to the lobby or background remains silent apart
+from an explicit sample in the visible settings dialog. A preview can be
+replaced; closing its dialog or losing output/visibility cancels queued voices.
+The audio module does not inspect the AI's cards and always uses public events.
+
+**System route change.** Android's
+[output-route documentation](https://developer.android.com/media/platform/output)
+recommends avoiding unexpected speaker playback when headphones disconnect.
+The Activity registers only the system
+[`ACTION_AUDIO_BECOMING_NOISY`](https://developer.android.com/reference/android/media/AudioManager#ACTION_AUDIO_BECOMING_NOISY)
+hint, queues one fixed JS event while backgrounded, and unregisters on
+destruction. On API 33+ the receiver is not exported. No input, URL, shell,
+file, media access, permission, generic bridge or Android focus request is
+added. The ordinary visual game remains playable when audio is paused. Actual
+headset/Bluetooth broadcast delivery and device-level timing are **not
+verified** by a simulated browser event or a static JVM source check.
+
+**New reproducible Chromium acceptance:** after `android/prepare-assets.py`,
+serve the output and run `node qa/audio-premium.cjs`. The test loads the actual
+game, verifies real controls and AudioContext transitions, then renders 12
+cases with the native `OfflineAudioContext` and production synthesis.
+
+| PCM case | Observed result at full user controls |
+|---|---|
+| Bomb / straight flush / joker bomb | Peak 0.2024 / 0.1457 / 0.2124; energy 24.744 / 12.565 / 41.695; distinct decay tails |
+| Select / deselect | Derivative-power/energy 0.1026 / 0.0556; softer downward feedback |
+| 8-card swipe / incoming turn | Peak 0.0877 / 0.0432; bounded sweep and separate turn motif |
+| Music-only win | Cue accepted; independent bed/cadence changes the 3s render; result idempotence tested separately |
+| Deadline-driven 40s score | 256 wakes, every bar non-empty, min bar mean-square 0.000954; peak 0.2606 |
+| Quiet AI actions / own actions + turn | Exactly zero PCM / peak 0.1157 |
+ 
+The previous nine-case Chromium PCM and acoustic QA also run after these
+changes. `qa/audio-local.cjs` tests the separate browser-only route against
+the ordinary source server (`QA_LOCAL_ORIGIN`, default 8766): invalid WAV
+reports the decode failure, a generated original PCM WAV really plays after
+replacement, and neither requires a synth AudioContext. This test is not
+applicable to Android's stricter media CSP. Numeric rendering is not a human preference or a device battery
+measurement, and simulated route-loss is not a physical headset test.
+Original compositions only; no unauthorized audio is bundled.
+
 ## Integration
 
 ```js

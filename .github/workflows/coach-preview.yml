@@ -73,6 +73,12 @@ jobs:
           node qa/journey-smoke.cjs
           node qa/a-challenge-smoke.cjs
           node qa/audio-browser.cjs
+          node qa/audio-premium.cjs
+          python3 -m http.server 8766 --bind 127.0.0.1 &
+          raw_server=$!
+          trap 'kill "$server" "$raw_server"' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          QA_LOCAL_ORIGIN=http://127.0.0.1:8766 node qa/audio-local.cjs
           node qa/commercial-device-audit.cjs
           QA_CONTRAST_GATE=1 node qa/contrast-audit.cjs
           node qa/table-layout.cjs

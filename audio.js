@@ -13,8 +13,11 @@
  * but never reveals private card data or changes the rules.
  * Visibility, page lifecycle and guandan-pause/resume events are also observed.
  * playEffect('select'|'deal'|'play'|'pass'|'bomb'|'win'|'lose'|'error'|
- *            'pairExchange'|'lead'|'hint') returns
+ *            'pairExchange'|'lead'|'hint'|'yourTurn'|'straightFlush'|'jokerBomb') returns
  * whether a sound was scheduled. Unknown names and unavailable audio are no-ops.
+ * preview('music'|'effects') is a bounded, explicit audition without saved opt-in.
+ * finishRound(won) also works for music-only settings; restoreOutput() is the
+ * explicit user action after an output route is disconnected.
  * settings/getState() return snapshots; destroy() releases listeners and audio.
  * environment is optional dependency injection for tests, not required in a UI.
  */
@@ -22,6 +25,7 @@
 export const AUDIO_DEFAULTS = Object.freeze({
   musicEnabled: false,
   effectsEnabled: false,
+  quietTable: false,
   musicVolume: 0.34,
   effectsVolume: 0.6,
 });
@@ -115,7 +119,7 @@ function synthesizeTone(context, note, timbre) {
 function cleanSettings(previous, patch = {}) {
   const next = { ...previous };
   if (!patch || typeof patch !== 'object') return next;
-  for (const key of ['musicEnabled', 'effectsEnabled']) {
+  for (const key of ['musicEnabled', 'effectsEnabled','quietTable']) {
     if (typeof patch[key] === 'boolean') next[key] = patch[key];
   }
   for (const key of ['musicVolume', 'effectsVolume']) {
@@ -501,7 +505,10 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     updateGains();
     if (!lifecycleActive()&&previewMode) clearPreview();
     if (!musicAudible() || !tableAudio()) {stopMusic();stopVoices('cadence');}
-    if (!effectsAudible() || !tableAudio()) { stopVoices('effects'); resetDuck(); }
+    if (!effectsAudible() || !tableAudio()) {
+      stopVoices('effects');
+      if(![...voices].some(v=>v.kind==='cadence'))resetDuck();
+    }
     if (transition || unlockPromise) return;
     if (!wantsAudio()) {
       if (context.state === 'running') changeContextState('suspend');
@@ -568,6 +575,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function playEffect(name, details = {}) {
     if (!canPlay() || !effectsAudible()) return false;
     if (!Object.prototype.hasOwnProperty.call(CUE_PRIORITY,name)) return false;
+    if(settings.quietTable&&['play','pass'].includes(name)&&[1,2,3].includes(details?.seat))return false;
     const now = context.currentTime, previous = effectTimes.get(name);
     // Bound noisy repeated pointer events and duplicate result notifications.
     const cooldown = name === 'win' || name === 'lose' ? 0.8 :
@@ -686,7 +694,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     const cb=previewEnd;previewEnd=null;
     if(cb&&notify)try{cb()}catch{}
   }
-  function cancelPreview(){clearPreview();reconcile();}
+  function cancelPreview(){if(!previewMode&&previewTimer===null)return;clearPreview();reconcile();}
   async function preview(kind,onEnd){
     if(!lifecycleActive()||!['music','effects'].includes(kind)||
       (kind==='music'?settings.musicVolume:settings.effectsVolume)<=0)return false;
@@ -760,7 +768,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   listen(window, 'pageshow', () => { pageVisible = true; visible = !document?.hidden; reconcile(); });
   listen(window, 'guandan-pause', () => { platformActive = false; reconcile(); });
   listen(window, 'guandan-resume', () => { platformActive = true; visible = !document?.hidden; reconcile(); });
-  listen(window,'guandan-audio-route-lost',()=>{outputAvailable=false;clearPreview();reconcile()});
+  listen(window,'guandan-audio-route-lost',()=>{if(!settings.musicEnabled&&!settings.effectsEnabled&&!previewMode)return;outputAvailable=false;clearPreview();reconcile()});
 
   return {
     get settings() { return { ...settings }; },
@@ -780,9 +788,9 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
 export function createLocalMusic(environment = {}) {
   const AudioElement = environment.Audio ?? globalThis.Audio;
   const urls = environment.URL ?? globalThis.URL;
-  let player=null, objectURL=null, name='', active=false, enabled=false, volume=.28, generation=0;
+  let player=null, objectURL=null, name='', active=false, enabled=false, volume=.28, generation=0,pending=null,attempt=0,lastError=null;
   function clear() {
-    generation++;
+    generation++;++attempt;pending=null;lastError=null;
     if(player){player.pause();player.removeAttribute?.('src');player.load?.();player=null;}
     if(objectURL)urls?.revokeObjectURL?.(objectURL);
     objectURL=null;name='';
@@ -790,13 +798,21 @@ export function createLocalMusic(environment = {}) {
   function sync({musicEnabled=enabled,musicVolume=volume,isActive=active}={}) {
     enabled=!!musicEnabled;active=!!isActive;
     volume=Number.isFinite(musicVolume)?Math.max(0,Math.min(1,musicVolume)):volume;
-    if(!player)return;
+    if(!player)return Promise.resolve(false);
     player.volume=volume;
-    if(!enabled||!active||!volume){player.pause();return;}
-    const current=player, epoch=generation;
-    try { Promise.resolve(current.play()).then(()=>{
-      if(generation!==epoch||player!==current||!active||!enabled||!volume)current.pause();
-    }).catch(()=>{}); }catch{}
+    if(!enabled||!active||!volume){++attempt;pending=null;player.pause();return Promise.resolve(false);}
+    if(pending)return pending;
+    if(player.paused===false){lastError=null;return Promise.resolve(true);}
+    const current=player, epoch=generation, id=++attempt;
+    try {
+      pending=Promise.resolve(current.play()).then(()=>{
+        if(generation!==epoch||player!==current||!active||!enabled||!volume){current.pause();return false}
+        if(id!==attempt)return false;
+        lastError=null;return true;
+      }).catch(reason=>{if(id===attempt&&generation===epoch)lastError=reason?.name||'Playback unavailable';return false;})
+      .finally(()=>{if(id===attempt)pending=null});
+      return pending;
+    }catch(reason){lastError=reason?.name||'Playback unavailable';return Promise.resolve(false)}
   }
   function select(file) {
     if(!file||!file.size||file.size>50*1024*1024||typeof AudioElement!=='function'||typeof urls?.createObjectURL!=='function')return false;
@@ -806,5 +822,5 @@ export function createLocalMusic(environment = {}) {
     catch{if(src)urls.revokeObjectURL(src);return false;}
     clear();player=next;objectURL=src;name=String(file.name||'本地音乐');sync();return true;
   }
-  return {select,clear,sync,hasTrack:()=>!!player,trackName:()=>name};
+  return {select,clear,sync,hasTrack:()=>!!player,trackName:()=>name,getState:()=>({selected:!!player,playing:!!player&&player.paused===false&&active&&enabled&&volume>0,error:lastError})};
 }
