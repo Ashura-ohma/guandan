@@ -798,8 +798,9 @@ function publicThreatModel(state,seat,tributeAware=true) {
   }
   // A possible candidate must fit at least one seat. Revealed tribute cards
   // reserve slots and may be used only by their public recipient.
-  function feasible(demands,suit=null){
-    if(constraints){const {seats,unknown}=constraints;return seats.some(s=>{
+  function feasible(demands,suit=null,onlySeat=null){
+    if(constraints){const {seats,unknown}=constraints;return seats.some((s,i)=>{
+      if(onlySeat!==null&&onlySeat!==i)return false;
       let size=0,deficits=0,nonjoker=0,missing=0;const held=suit?s.suited[suit]:s.naturals,pool=suit?unknown.suited[suit]:unknown.naturals;
       for(const [r,n] of demands){size+=n;const rest=Math.max(0,n-held[r]);deficits+=rest;
         const gap=Math.max(0,rest-pool[r]);if(r>14&&gap)return false;if(r<=14){nonjoker+=rest;missing+=gap;}}
@@ -807,9 +808,9 @@ function publicThreatModel(state,seat,tributeAware=true) {
     });}
     let size=0,missing=0;const pool=suit?suited[suit]:naturals;
     for(const [r,n] of demands){size+=n;const deficit=Math.max(0,n-pool[r]);if(r>14&&deficit)return false;missing+=deficit;}
-    return size<=largest&&missing<=wilds;
+    return size<=(onlySeat===null?largest:sizes[onlySeat])&&missing<=wilds;
   }
-  function possibleSingle(rank){return constraints?constraints.seats.some(s=>s.capacity>0&&(s.ranks[rank]>0||(s.free>0&&constraints.unknown.ranks[rank]>0))):ranks[rank]>0;}
+  function possibleSingle(rank,onlySeat=null){return constraints?constraints.seats.some((s,i)=>(onlySeat===null||onlySeat===i)&&s.capacity>0&&(s.ranks[rank]>0||(s.free>0&&constraints.unknown.ranks[rank]>0))):(onlySeat===null||sizes[onlySeat]>0)&&ranks[rank]>0;}
   const strongest=(a,b)=>canBeat(b,a)?b:a;
   let bomb=null;
   if(largest>=4){
@@ -821,26 +822,53 @@ function publicThreatModel(state,seat,tributeAware=true) {
     }
   }
   const ordinary=new Map();
-  function strongestOrdinary(type,size){
-    if(ordinary.has(type))return ordinary.get(type);
+  function strongestOrdinary(type,size,onlySeat=null){
+    const cacheKey=type+':'+onlySeat;if(ordinary.has(cacheKey))return ordinary.get(cacheKey);
     let best=null;
-    const candidate=(rank,demands)=>{if(feasible(demands))best=strongest(best,makeCombo(type,rank,size,level));};
-    if(size<=largest){
-      if(type==='single')for(let r=2;r<=16;r++){if(possibleSingle(r))best=strongest(best,makeCombo(type,r,1,level));}
+    const candidate=(rank,demands)=>{if(feasible(demands,null,onlySeat))best=strongest(best,makeCombo(type,rank,size,level));};
+    if(size<=(onlySeat===null?largest:sizes[onlySeat])){
+      if(type==='single')for(let r=2;r<=16;r++){if(possibleSingle(r,onlySeat))best=strongest(best,makeCombo(type,r,1,level));}
       if(type==='pair'||type==='triple')for(let r=2;r<=(type==='pair'?16:14);r++)candidate(r,[[r,size]]);
       if(type==='fullHouse')for(let r=2;r<=14;r++)for(let pair=2;pair<=16;pair++)if(r!==pair)candidate(r,[[r,3],[pair,2]]);
       if(type==='straight')for(const run of RUNS[5])candidate(run.high,run.ranks.map(r=>[r,1]));
       if(type==='pairRun'||type==='tripleRun')for(const run of RUNS[type==='pairRun'?3:2])candidate(run.high,run.ranks.map(r=>[r,type==='pairRun'?2:3]));
     }
-    ordinary.set(type,best);return best;
+    ordinary.set(cacheKey,best);return best;
   }
-  return {canOvercall(target){return canBeat(bomb,target)||(bombTier(target.type,target.size)===0&&canBeat(strongestOrdinary(target.type,target.size),target));}};
+  function canFinish(other,target){
+    const size=sizes[other];if(!size||size>10)return false;
+    if(size===4&&feasible([[15,2],[16,2]],null,other)&&canBeat(makeCombo('jokerBomb',16,4,level),target))return true;
+    if(size>=4)for(let rank=2;rank<=14;rank++)if(canBeat(makeCombo('bomb',rank,size,level),target)&&feasible([[rank,size]],null,other))return true;
+    if(size===5)for(const run of RUNS[5])if(canBeat(makeCombo('straightFlush',run.high,5,level),target))for(const suit of SUITS)if(feasible(run.ranks.map(r=>[r,1]),suit,other))return true;
+    return size===target.size&&bombTier(target.type,target.size)===0&&canBeat(strongestOrdinary(target.type,size,other),target);
+  }
+  return {canOvercall(target){return canBeat(bomb,target)||(bombTier(target.type,target.size)===0&&canBeat(strongestOrdinary(target.type,target.size),target));},canFinish};
 }
 /** True: some unseen allocation could overcall; false: none can; null: public
  * evidence unavailable. A true result does not claim that anyone has the cards. */
 export function publicCanOvercall(state,seat,target){
   if(!target||!Object.values(TYPES).includes(target.type)||!Number.isFinite(target.key)||!Number.isInteger(target.size)||target.size<1||target.size>10)return null;
   return publicThreatModel(state,seat)?.canOvercall(target)??null;
+}
+
+/** Opponent seats whose entire *public-size* hand could legally overcall.
+ * This is possibility analysis, not a claim about their actual holdings. */
+export function publicFinishThreats(state,seat,target){
+  if(!target||!seatOk(seat)||!Object.values(TYPES).includes(target.type))return null;
+  const model=publicThreatModel(state,seat,true);if(!model)return null;
+  return [0,1,2,3].filter(other=>other%2!==seat%2&&model.canFinish(other,target));
+}
+
+/** Which active opponents still get a chance on the unchanged trick if the
+ * current seat passes? Earlier passers cannot respond before closure. */
+export function pendingOpponentFinishThreats(state,seat=state.turn){
+  if(!state.trick||state.turn!==seat)return [];
+  const active=state.hands.filter(h=>h.length).length,winner=state.trick.seat;
+  const needed=active-(state.hands[winner].length?1:0),remaining=Math.max(0,needed-(state.passes||0)-1);
+  if(!remaining)return [];
+  const candidates=publicFinishThreats(state,seat,state.trick.combo);if(candidates===null)return null;
+  const future=[];let actor=seat;for(let i=0;i<remaining;i++){actor=nextActive(state,actor);if(actor===winner)break;future.push(actor);}
+  return candidates.filter(i=>future.includes(i));
 }
 
 /** Conservative, checkable two-play exit certificate for a late hand.
@@ -902,7 +930,10 @@ export function coachAdvice(state, seat = state?.turn) {
   } else if (!moves.length && target) {
     lesson='合法跟牌'; reason='手中没有能压过桌面的合法牌，不出是当前的合法选择。';
   } else if (partnerLeading && !move) {
-    lesson='搭档配合'; reason='搭档当前掌握牌权，通常先让牌，保留己方火力；并非每次都必须让。';
+    const threats=danger<=10?pendingOpponentFinishThreats(state,seat):null;
+    if(threats?.length){const sizes=[...new Set(threats.map(i=>state.hands[i].length))].sort((a,b)=>a-b).join('、');
+      lesson='搭档尾牌风险';reason='搭档掌握牌权，但有对手剩 '+sizes+' 张，按公开剩牌可能压过并一次出完；这不代表对手一定持有这些牌。先让牌可保留己方火力，也值得比较抢牌权的风险。';
+    }else{lesson='搭档配合'; reason='搭档当前掌握牌权，通常先让牌，保留己方火力；并非每次都必须让。';}
   } else if (!move) {
     lesson='保留火力'; reason='目前可以选择不出以保留手牌，尤其不要轻易用炸弹换取普通牌权。';
   } else if (move.combo.bomb && target && danger <= 5) {

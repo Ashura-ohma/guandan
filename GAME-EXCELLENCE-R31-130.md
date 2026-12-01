@@ -82,3 +82,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ### R71/R72 — 真实原生启动系统就绪及 CI 依赖故障纠正（不另计轮）
 CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Quickstep launcher ANR遮挡，截图证明游戏大厅已渲染。证据ZIP sha256 c858c757b98a8345cded992cc59101496e5aa006bae890d7bf80ae9baebc1d49；不是跳过ANR。加入6×3秒连续健康HOME/boot/package-manager probes、适当2核3072MiB配置，失败记录真实系统ANR。浏览器依赖Ubuntu apt超时，加入有界重试及真实Chromium打开/中日韩字体探测，只有真实通过才继续；保留原全部测试。3+4个模拟回归，旧AVD/SDK回归通过。等待真实CI。
+
+## R53 — explain public opponent whole-hand finish threats（候选）
+公开记牌及精确剩牌数，区分能反压与能一手走完；搭档领先时仅提示过牌后仍有机会响应的对手，末家过牌收墩不误报。55独立穷举及暗牌Proxy。 集成：ℹ tests 185；ℹ pass 185；ℹ fail 0。
