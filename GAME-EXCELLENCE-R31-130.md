@@ -304,3 +304,6 @@ Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Indep
 
 ## R124 — real WebView compatibility/version preflight and readable retry fallback (candidate)
 Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R125 — exact synthetic native HTTPS origin route isolation and full real-engine round; browser not physical (candidate)
+Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
