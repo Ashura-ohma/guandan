@@ -151,3 +151,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R75 — scope storage warnings to actual recovery and durable writes（候选）
 真实两窗坏局→新开正确清原警告、设置警告独立，兼容镜像失败不得误报主记录未存，真实结算精确一次。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。
+
+## R76 — ignore stale native dialog-close event after rapid reopen（候选）
+真实三窗原生close事件重开后污染新picker，保持真正打开状态，不让旧事件取消新设置试听。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。

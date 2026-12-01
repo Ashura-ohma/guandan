@@ -208,7 +208,10 @@ function modal(html){audio.cancelPreview?.();
  }
 }
 function closeModal(){audio.cancelPreview?.();pickerOpen=false;$('#modal').classList.remove('picker-modal');$('#modal').close();if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()}
-$('#modal-close').onclick=closeModal;$('#modal').addEventListener('close',()=>{audio.cancelPreview?.();pickerOpen=false;$('#modal').classList.remove('picker-modal');if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()});
+$('#modal-close').onclick=closeModal;$('#modal').addEventListener('close',()=>{
+ // Native close is asynchronous; an old close event must not reset a newer open dialog.
+ if($('#modal').open)return;
+ audio.cancelPreview?.();pickerOpen=false;$('#modal').classList.remove('picker-modal');if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()});
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});
 function rank(r){return({11:'J',12:'Q',13:'K',14:'A',15:'小王',16:'大王'})[r]||r}
 // Spoken names use language, not glyph pronunciation; distinguish both decks.
