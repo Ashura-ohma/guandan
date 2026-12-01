@@ -268,3 +268,6 @@ Actual ordered integrated source: ℹ tests 237; ℹ pass 237; ℹ fail 0. Indep
 
 ## R112 — turn public actions into verifiable self-review questions (candidate)
 Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R113 — resume actual committed audio action after context suspend (candidate)
+Actual ordered integrated source: ℹ tests 239; ℹ pass 239; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
