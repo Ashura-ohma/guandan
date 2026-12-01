@@ -295,3 +295,6 @@ Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Indep
 
 ## R121 — prevent actual stale-tab save rollback and expose reload choice (candidate)
 Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R122 — persistent active-table storage failure and exact retry (candidate)
+Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

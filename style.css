@@ -1076,3 +1076,21 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
  .tactic-route-review .route-difference h3,.tactic-route-review .route-difference p:last-child{margin:0}
  #modal-content .tactic-route-review #tactic-routes-back{margin-top:6px;min-height:44px;height:44px;padding:5px 10px}
 }
+
+/* R122: checkpoint failure is a persistent table status, not a transient toast.
+ * Keep touch controls reachable in shallow windows by giving the warning its
+ * own scrollable room instead of overlaying the cards or action bar. */
+.table-save-warning{flex:0 0 auto;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:36px;margin:0 3px;padding:4px 8px;border:1px solid #d8ac67;background:#322917;border-radius:8px;color:#ffe1aa}
+.table-save-warning[hidden]{display:none}
+.table-save-warning p{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.25;text-align:left;color:#ffe1aa}
+.table-save-warning button{flex:0 0 auto;min-height:32px;padding:4px 9px;font-size:12px;white-space:nowrap}
+body.playing.has-table-storage-warning{overflow-x:hidden;overflow-y:auto}
+@media(max-height:540px){
+ body.playing.has-table-storage-warning #game{height:calc(100svh + 42px)}
+}
+@media(orientation:portrait) and (max-height:320px),(orientation:portrait) and (max-width:260px) and (max-height:360px){
+ body.playing.has-table-storage-warning #game{min-height:464px}
+}
+@media(orientation:landscape) and (max-height:260px){
+ body.playing.has-table-storage-warning #game{min-height:384px}
+}

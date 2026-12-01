@@ -208,7 +208,13 @@ function restoreCheckpoint(){
  if(!validHistory(state.lastAction))state.lastAction=state.history.at(-1)||null;
  settleRound();
 }
-function paintStorageNotice(){const notice=checkpointConflict?checkpointConflictNotice:failedStorageWrites.size?storageWriteNotice:failedStorageReads.get('game')||failedStorageReads.values().next().value||'';const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}const reload=$('#save-reload');if(reload)reload.hidden=!checkpointConflict}
+function paintStorageNotice(){const notice=checkpointConflict?checkpointConflictNotice:failedStorageWrites.size?storageWriteNotice:failedStorageReads.get('game')||failedStorageReads.values().next().value||'';const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}const reload=$('#save-reload');if(reload)reload.hidden=!checkpointConflict;
+ const banner=$('#table-save-warning'),message=$('#table-save-text'),action=$('#table-save-action');
+ const tableNotice=checkpointConflict?'另一窗口已保存更新进度；本桌临时进度不会覆盖存档。':failedStorageWrites.has('game')?'存档失败 · 当前牌局进度未保存。':'';
+ if(banner){banner.hidden=!tableNotice;document.body?.classList.toggle('has-table-storage-warning',!!tableNotice)}
+ if(message&&message.textContent!==tableNotice)message.textContent=tableNotice;
+ if(action)action.textContent=checkpointConflict?'读取最新':'重试保存';
+}
 function flagCheckpointConflict(){if(!checkpointConflict){checkpointConflict=true;paintStorageNotice();toast(checkpointConflictNotice)}}
 function failStorageWrite(key){const warn=failedStorageWrites.size===0;failedStorageWrites.add(key);paintStorageNotice();if(warn)toast(storageWriteNotice)}
 function read(key,fallback){try{const raw=localStorage.getItem('guandan-'+key);if(key==='game'){checkpointRaw=raw;checkpointObserved=true}return JSON.parse(raw)??fallback}catch{if(!failedStorageReads.has(key))failedStorageReads.set(key,'本机记录暂时无法读取，已使用安全默认值。');return fallback}}
@@ -1574,4 +1580,4 @@ function paintPausedControls(){
  }
 }
 function syncLifecycle(){paused=nativePaused||pageAway||document.hidden;paintPausedControls();paintOrientationControl();paintCardOwnership();if(state&&pickerOpen)pickerStatus();if(paused){orientationGeneration++;cancelOwnedMotions();++audioGestureEpoch;++audioActionEpoch;abortRange(true);cancelAI();cancelResult();if(state)persist();syncAudio()}else{syncAudio();if(state?.result)queueResult();else schedule()}}
-document.addEventListener('visibilitychange',syncLifecycle);window.addEventListener('guandan-pause',()=>{nativePaused=true;syncLifecycle()});window.addEventListener('guandan-resume',()=>{nativePaused=false;syncLifecycle()});window.addEventListener('pagehide',()=>{pageAway=true;syncLifecycle()});window.addEventListener('pageshow',()=>{pageAway=false;syncLifecycle()});window.addEventListener('storage',e=>{if((e.key==='guandan-game'||e.key===null)&&checkpointObserved&&e.newValue!==checkpointRaw)flagCheckpointConflict()});$('#save-reload').onclick=()=>window.location.reload();window.addEventListener('resize',()=>{if(state&&!$('#game').hidden){renderHand();selectionLabel()}});restoreCheckpoint();applyVenue();applyContrast();statsUI();syncAudio();
+document.addEventListener('visibilitychange',syncLifecycle);window.addEventListener('guandan-pause',()=>{nativePaused=true;syncLifecycle()});window.addEventListener('guandan-resume',()=>{nativePaused=false;syncLifecycle()});window.addEventListener('pagehide',()=>{pageAway=true;syncLifecycle()});window.addEventListener('pageshow',()=>{pageAway=false;syncLifecycle()});window.addEventListener('storage',e=>{if((e.key==='guandan-game'||e.key===null)&&checkpointObserved&&e.newValue!==checkpointRaw)flagCheckpointConflict()});$('#save-reload').onclick=()=>window.location.reload();$('#table-save-action').onclick=()=>{if(checkpointConflict){window.location.reload();return}persist();paintStorageNotice()};window.addEventListener('resize',()=>{if(state&&!$('#game').hidden){renderHand();selectionLabel()}});restoreCheckpoint();applyVenue();applyContrast();statsUI();syncAudio();
