@@ -3,6 +3,8 @@ import {arrangeHand,computeHandLayout,assessSelection,sameDeclaration} from './h
 import {createGameAudio,createLocalMusic} from './audio.js';
 const $=s=>document.querySelector(s), names=['你','小岚','阿曜 · 搭档','星野'], icons=['♠','☾','✦','◇'];
 const failedStorageReads=new Map();
+let checkpointObserved=false,checkpointRaw=null,checkpointConflict=false;
+const checkpointConflictNotice='另一窗口已更新存档，本窗口只保留临时进度，不会覆盖更新的进度。返回大厅读取最新存档。';
 const failedStorageWrites=new Set(), storageWriteNotice='本机存储不可用或已满，本局仍可玩，但新进度可能无法保存。';
 let aiEpoch=0;
 let settings=normalizeSettings(read('settings',{})), stats=normalizeStats(read('stats',{})), match=normalizeMatch(read('match',{})), state=null,mode='classic',selected=new Set(),timer=null,resultTimer=null,resultEpoch=0,toastTimer=null,hintIndex=0,auto=false,paused=false,roundSaved=false,reviewIndex=0,landscapeLocked=false,selectionMove=null,selectionHistory=[],pickerOpen=false,legalCache=null,nativePaused=false,pageAway=false;
@@ -206,19 +208,32 @@ function restoreCheckpoint(){
  if(!validHistory(state.lastAction))state.lastAction=state.history.at(-1)||null;
  settleRound();
 }
-function paintStorageNotice(){const notice=failedStorageWrites.size?storageWriteNotice:failedStorageReads.get('game')||failedStorageReads.values().next().value||'';const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}}
-function read(key,fallback){try{return JSON.parse(localStorage.getItem('guandan-'+key))??fallback}catch{if(!failedStorageReads.has(key))failedStorageReads.set(key,'本机记录暂时无法读取，已使用安全默认值。');return fallback}}
-function save(key,data,required=true){
- try{localStorage.setItem('guandan-'+key,JSON.stringify(data));const recoveredWrite=failedStorageWrites.delete(key),recoveredRead=failedStorageReads.delete(key);if(recoveredWrite||recoveredRead)paintStorageNotice();return true}catch{
+function paintStorageNotice(){const notice=checkpointConflict?checkpointConflictNotice:failedStorageWrites.size?storageWriteNotice:failedStorageReads.get('game')||failedStorageReads.values().next().value||'';const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}const reload=$('#save-reload');if(reload)reload.hidden=!checkpointConflict}
+function flagCheckpointConflict(){if(!checkpointConflict){checkpointConflict=true;paintStorageNotice();toast(checkpointConflictNotice)}}
+function failStorageWrite(key){const warn=failedStorageWrites.size===0;failedStorageWrites.add(key);paintStorageNotice();if(warn)toast(storageWriteNotice)}
+function read(key,fallback){try{const raw=localStorage.getItem('guandan-'+key);if(key==='game'){checkpointRaw=raw;checkpointObserved=true}return JSON.parse(raw)??fallback}catch{if(!failedStorageReads.has(key))failedStorageReads.set(key,'本机记录暂时无法读取，已使用安全默认值。');return fallback}}
+function save(key,data,required=true,encoded){
+ try{localStorage.setItem('guandan-'+key,encoded??JSON.stringify(data));const recoveredWrite=failedStorageWrites.delete(key),recoveredRead=failedStorageReads.delete(key);if(recoveredWrite||recoveredRead)paintStorageNotice();return true}catch{
   // Compatibility mirrors are redundant once the authoritative schema:2
   // checkpoint succeeded. Failing these must not falsely say progress was lost.
   if(!required)return false;
-  const warn=failedStorageWrites.size===0;failedStorageWrites.add(key);paintStorageNotice();if(warn)toast(storageWriteNotice);return false;
+  failStorageWrite(key);return false;
  }
 }
 function persist(){
  const checkpoint={schema:2,state,mode,roundSaved,stats,match};
- if(!save('game',checkpoint))return false;
+ // A tab that has not observed the latest durable checkpoint must never
+ // overwrite it on a late move, visibility change or unload. Compare the
+ // exact prior serialized value (also handles legacy schemas), not just
+ // moveNumber, since a fresh deal starts back at move zero.
+ if(checkpointConflict)return false;
+ let current,encoded;
+ try{current=localStorage.getItem('guandan-game');encoded=JSON.stringify(checkpoint)}
+ catch{failStorageWrite('game');return false}
+ if((checkpointObserved&&current!==checkpointRaw)||(!checkpointObserved&&current!==null)){flagCheckpointConflict();return false}
+ if(encoded===current&&!failedStorageWrites.has('game'))return true;
+ if(!save('game',checkpoint,true,encoded))return false;
+ checkpointObserved=true;checkpointRaw=encoded;
  // The newly saved main record also contains valid stats and match values.
  const statsRead=failedStorageReads.delete('stats'),matchRead=failedStorageReads.delete('match');if(statsRead||matchRead)paintStorageNotice();
  if(state?.result&&roundSaved){save('stats',stats,false);save('match',match,false)}
@@ -1559,4 +1574,4 @@ function paintPausedControls(){
  }
 }
 function syncLifecycle(){paused=nativePaused||pageAway||document.hidden;paintPausedControls();paintOrientationControl();paintCardOwnership();if(state&&pickerOpen)pickerStatus();if(paused){orientationGeneration++;cancelOwnedMotions();++audioGestureEpoch;++audioActionEpoch;abortRange(true);cancelAI();cancelResult();if(state)persist();syncAudio()}else{syncAudio();if(state?.result)queueResult();else schedule()}}
-document.addEventListener('visibilitychange',syncLifecycle);window.addEventListener('guandan-pause',()=>{nativePaused=true;syncLifecycle()});window.addEventListener('guandan-resume',()=>{nativePaused=false;syncLifecycle()});window.addEventListener('pagehide',()=>{pageAway=true;syncLifecycle()});window.addEventListener('pageshow',()=>{pageAway=false;syncLifecycle()});window.addEventListener('resize',()=>{if(state&&!$('#game').hidden){renderHand();selectionLabel()}});restoreCheckpoint();applyVenue();applyContrast();statsUI();syncAudio();
+document.addEventListener('visibilitychange',syncLifecycle);window.addEventListener('guandan-pause',()=>{nativePaused=true;syncLifecycle()});window.addEventListener('guandan-resume',()=>{nativePaused=false;syncLifecycle()});window.addEventListener('pagehide',()=>{pageAway=true;syncLifecycle()});window.addEventListener('pageshow',()=>{pageAway=false;syncLifecycle()});window.addEventListener('storage',e=>{if((e.key==='guandan-game'||e.key===null)&&checkpointObserved&&e.newValue!==checkpointRaw)flagCheckpointConflict()});$('#save-reload').onclick=()=>window.location.reload();window.addEventListener('resize',()=>{if(state&&!$('#game').hidden){renderHand();selectionLabel()}});restoreCheckpoint();applyVenue();applyContrast();statsUI();syncAudio();

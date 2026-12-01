@@ -137,6 +137,7 @@ jobs:
           node qa/checkpoint-history-smoke.cjs
           node qa/checkpoint-deck-smoke.cjs
           node qa/integrated-round-stress.cjs
+          node qa/checkpoint-conflict-smoke.cjs
           node qa/audio-ownership.cjs
           node qa/stage2-learning-smoke.cjs
           node qa/feel-partner-context.cjs
