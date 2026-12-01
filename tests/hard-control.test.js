@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as e from '../engine.js';
+test('challenge preserves a level control card on a real early lead when another legal five-card sequence is available',()=>{const s=e.createGame({seed:'control-regression/6',level:8,difficulty:'hard'}),m=e.chooseMove(s);assert.equal(m.combo.type,'straight');assert.deepEqual(m.ids,['0-D-9','1-C-10','0-S-11','0-H-12','1-H-13']);assert(m.cards.every(c=>e.rankStrength(c.rank,s.level)<15));assert.deepEqual(e.chooseMove(JSON.parse(JSON.stringify(s))),m);
+ s.hands=s.hands.map((h,i)=>i===0?h:new Proxy(h,{get(t,k){if(k==='length')return t.length;throw Error('hidden control read');}}));assert.deepEqual(e.chooseMove(s),m);});

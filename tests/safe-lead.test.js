@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as e from '../engine.js';
-function leadFixture(){const s=e.createGame({seed:'stage2-end-audit/18',level:7,dealer:2,difficulty:'hard'});while(s.moveNumber<60){const m=e.chooseMove(s);m?e.play(s,s.turn,m.ids,m.combo):e.pass(s,s.turn);}assert.equal(s.trick,null);return s;}
+import {replayCoachFixture} from './fixtures/coach-positions.js';
+function leadFixture(){const s=replayCoachFixture('lead');assert.equal(s.trick,null);return s;}
 test('free-lead coach offers an actual legal alternative with no publicly possible immediate opponent finish',()=>{
  const s=leadFixture(),base=e.chooseMove(s),risk=e.publicFinishThreats(s,s.turn,base.combo),before=JSON.stringify(s),advice=e.coachAdvice(s);assert(risk.length);assert.equal(advice.lesson,'防尾牌领出');assert.equal(JSON.stringify(s),before);assert.deepEqual(e.publicFinishThreats(s,s.turn,advice.move.combo),[]);assert.notDeepEqual(advice.move.ids,base.ids);assert.match(advice.reason,/不代表/);
 });

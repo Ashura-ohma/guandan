@@ -758,6 +758,10 @@ function chooseFromLegalMoves(state, seat, moves) {
     let result = handCost(remain, state.level) * (hard ? 12 : easy ? 4 : 9);
     result += combo.key * (target ? 0.45 : 0.3);
     result += move.cards.filter(c => isWild(c, state.level)).length * (easy ? 2 : 8);
+    // Challenge reserve: when all active opponents still have >5 cards,
+    // current level cards and jokers can control a later trick. A bounded
+    // cost prefers comparable ordinary moves without forbidding necessary play.
+    if(hard&&danger>5)result+=move.cards.filter(c=>rankStrength(c.rank,state.level)>=15).length*(target?7:4);
     const used = groupCounts(move.cards, state.level);
     for (const [rank, count] of used) {
       const before = counts.get(rank) || 0;
