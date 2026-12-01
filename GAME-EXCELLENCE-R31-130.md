@@ -40,3 +40,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R36 — organize settings into accessible sections（候选）
 三个设置分区直达44px、横屏两列，真实三屏键盘音量和设置恢复，39项对比检验。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
+
+## R37 — visualize public card count and physical replay chips（候选）
+公开牌数每点8格/王2格，与实际未见计数一致；手牌拆法和公开牌谱实体牌chips，真实三屏核对。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。

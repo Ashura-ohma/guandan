@@ -76,6 +76,7 @@ jobs:
           node qa/feel-declaration.cjs
           node qa/picker-face.cjs
           node qa/venue-smoke.cjs
+          node qa/info-design.cjs
           node qa/settings-design.cjs
           node qa/result-design.cjs
           node qa/seat-state.cjs
