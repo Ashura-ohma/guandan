@@ -46,3 +46,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R38 — add persistent independent high-contrast palette（候选）
 真实像素39项全达标，正常最低5.30/平均8.857，高对比灯巷5.36/10.731、竹院5.36/10.315；三屏真实切换、七窗口三排序、八窗牌面压力。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口专项已加入。
+
+### R72 — 实际 Android 安装后首次全屏教学处理（候选修订）
+真实CI 46665920336 已启动 Android35 官方模拟器、安装APK（14:20:37），随后原生UI首次全屏系统教学拦住入口。证据 ZIP sha256 31275141f9624fcad7de78571d16157371b2b21a8fd231a79d844b23d99ced8e，XML与截图确认 android 包精确 immersive_cling_title/description/ok，非权限提示、无应用崩溃。仅隔离模拟器首次启动严格匹配三个资源/文本及可点击边界，记录前后证据再继续实际验收；九个负面匹配回归，以及新旧续局文案精确匹配。未声称完整原生体验通过。

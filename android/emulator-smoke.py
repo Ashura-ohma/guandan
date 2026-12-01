@@ -10,7 +10,7 @@ parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',ty
 PKG=args.package;ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
 if not re.fullmatch(r'emulator-\d+',args.serial):raise SystemExit('Only an emulator serial is accepted')
 args.out.mkdir(parents=True,exist_ok=True)
-report={'status':'NOT_RUN','native_device_verified':False,'emulator_verified':False,'checks':[],'serial':args.serial,'package':PKG,'screenshots':{},'taps':[]}
+report={'status':'NOT_RUN','native_device_verified':False,'emulator_verified':False,'checks':[],'serial':args.serial,'package':PKG,'screenshots':{},'taps':[],'immersive_onboarding':None}
 isolated=False
 def adb(*argv,check=True,timeout=40):return subprocess.run(['adb','-s',args.serial,*argv],check=check,capture_output=True,timeout=timeout).stdout
 def shell(*argv):return adb('shell',*argv).decode(errors='replace').strip()
@@ -31,16 +31,47 @@ def window():
  raw=adb('shell','cat','/sdcard/guandan-ci-window.xml')
  (args.out/'window-last.xml').write_bytes(raw);return ET.fromstring(raw)
 def label(n):return ((n.get('text') or '')+' '+(n.get('content-desc') or '')).strip()
-def locate(pattern,timeout=30):
+def immersive_onboarding_button(root):
+ # Android 35's one-time teaching overlay (actual CI ID 15498875323).
+ # Never accept a generic "Got it", permission dialog, or third-party prompt.
+ nodes=list(root.iter('node'))
+ expected=[('android:id/immersive_cling_title','Viewing full screen','android.widget.TextView'),
+           ('android:id/immersive_cling_description','To exit, swipe down from the top of your screen','android.widget.TextView'),
+           ('android:id/ok','Got it','android.widget.Button')]
+ matches=[]
+ for resource,text,kind in expected:
+  found=[n for n in nodes if n.get('package')=='android' and n.get('resource-id')==resource and n.get('text')==text and n.get('class')==kind and n.get('enabled')=='true']
+  if len(found)!=1:return None
+  matches.append(found[0])
+ button=matches[-1]
+ if button.get('clickable')!='true':return None
+ return button
+def locate(pattern,timeout=30,allow_immersive_hint=False):
  end=time.monotonic()+timeout;last=[]
  while time.monotonic()<end:
   try:
-   nodes=list(window().iter('node'));last=[label(n) for n in nodes if label(n)]
+   root=window();nodes=list(root.iter('node'));last=[label(n) for n in nodes if label(n)]
+   # Only the first isolated, fresh APK launch is allowed to acknowledge the
+   # exact harmless platform tutorial. This is not a permission/consent flow.
+   if allow_immersive_hint and isolated and report['immersive_onboarding'] is None:
+    button=immersive_onboarding_button(root)
+    if button is not None:
+     ints=list(map(int,re.findall(r'\d+',button.get('bounds',''))))
+     require(len(ints)==4 and ints[2]>ints[0] and ints[3]>ints[1],'Immersive tutorial button bounds invalid')
+     x,y=(ints[0]+ints[2])//2,(ints[1]+ints[3])//2
+     (args.out/'immersive-onboarding-before.xml').write_bytes((args.out/'window-last.xml').read_bytes())
+     w,h=screenshot('immersive-onboarding-before');require(0<=x<w and 0<=y<h,'Immersive tutorial tap out of screenshot')
+     report['immersive_onboarding']={'package':'android','resource':'android:id/ok','label':'Got it','bounds':ints,'x':x,'y':y,'acknowledged':False}
+     shell('input','tap',str(x),str(y));time.sleep(.5);continue
    matches=[n for n in nodes if n.get('package')==PKG and re.search(pattern,label(n)) and n.get('enabled')=='true']
    if matches:
     def rank(n):
      r=list(map(int,re.findall(r'\d+',n.get('bounds',''))));area=(r[2]-r[0])*(r[3]-r[1]) if len(r)==4 else 10**12
      return (not(n.get('clickable')=='true'),area)
+    if allow_immersive_hint and report['immersive_onboarding'] is not None:
+     (args.out/'immersive-onboarding-after.xml').write_bytes((args.out/'window-last.xml').read_bytes())
+     screenshot('immersive-onboarding-after')
+     report['immersive_onboarding']['acknowledged']=True
     return min(matches,key=rank)
   except (subprocess.SubprocessError,ET.ParseError):pass
   time.sleep(.35)
@@ -69,11 +100,11 @@ try:
  require('Success' in adb('install',str(args.apk),timeout=120).decode(),'APK installation unsuccessful');step('Android package installation')
  # Airplane mode and Wi-Fi off only on isolated emulator; no changes to the user's device.
  shell('cmd','connectivity','airplane-mode','enable');shell('svc','wifi','disable');shell('svc','data','disable');require(shell('settings','get','global','airplane_mode_on')=='1','Could not confirm emulator offline mode')
- launch();locate('经典升级',60);screenshot('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
+ launch();locate('经典升级',60,allow_immersive_hint=True);screenshot('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
  tap('经典升级');locate(r'提示',30);locate(r'27\s*张',15);screenshot('portrait-table');step('Native touch starts a real 27-card game')
  tap(r'提示');tap(r'^出牌(?: 出牌)?$');time.sleep(8);locate(r'提示',30);screenshot('after-play');step('Native WebView hint and play, then next human turn')
  tap(r'^横屏(?: 横屏)?$');wait_landscape();step('Native orientation command rotates actual emulator')
- shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate('继续未完牌局',30);remaining=locate(r'还剩\s*\d+\s*张',15);count=int(re.search(r'还剩\s*(\d+)\s*张',label(remaining)).group(1));require(0<count<27,'Saved hand count did not reflect the actual touch-play');report['restored_hand_count']=count;screenshot('restored-lobby');tap('继续未完牌局');locate(r'提示',30);screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
+ shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate(r'继续(?:未完牌局|当前对局)',30);remaining=locate(r'还剩\s*\d+\s*张',15);count=int(re.search(r'还剩\s*(\d+)\s*张',label(remaining)).group(1));require(0<count<27,'Saved hand count did not reflect the actual touch-play');report['restored_hand_count']=count;screenshot('restored-lobby');tap(r'继续(?:未完牌局|当前对局)');locate(r'提示',30);screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
  logs=adb('logcat','-d','-s','AndroidRuntime:E',timeout=30).decode(errors='replace');(args.out/'android-runtime.log').write_text(logs)
  require(not ('FATAL EXCEPTION' in logs and 'Process: '+PKG in logs),'Fatal AndroidRuntime exception for game')
  report['status']='PASS';report['emulator_verified']=True

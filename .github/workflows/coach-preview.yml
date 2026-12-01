@@ -23,6 +23,7 @@ jobs:
           python3 android/test-emulator-provision.py
           python3 android/test-avd-home.py
           python3 android/test-emulator-smoke.py
+          python3 android/test-emulator-onboarding.py
       - name: Verify Android SDK components
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
