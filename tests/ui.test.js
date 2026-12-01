@@ -672,3 +672,9 @@ test('paused native lifecycle rejects even a queued manual play and restores exa
  h.events['guandan-resume']();assert.equal(h.node('picker-play').disabled,false);h.click('picker-play');
  assert.equal(h.sandbox.inspect().state.moveNumber,1);
 });
+
+test('return advice appears without hiding alternate legal choices or automating the human exchange',()=>{
+ let s;for(let k=0;k<100;k++){s=engine.createGame({seed:'return-advice-ui/'+k,difficulty:'hard'});engine.beginTribute(s,{order:[0,1,2,3]});if(s.tribute.phase==='resisted')continue;while(s.tribute.phase==='offer')engine.submitTribute(s,s.turn,engine.getTributeChoices(s)[0].id);if(s.turn===0&&engine.getTributeChoices(s).length>1)break;}
+ const choices=engine.getTributeChoices(s),a=engine.tributeRecommendation(s),other=choices.findIndex(c=>c.id!==a.card.id),data=new Map([['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');h.click('play');const html=h.node('modal-content').innerHTML;
+ assert.match(html,/建议还/);assert.equal((html.match(/id="tribute-choice-/g)||[]).length,choices.length);h.click('tribute-choice-'+other);assert.equal(h.sandbox.inspect().state.tribute.returns[0],choices[other].id);
+});

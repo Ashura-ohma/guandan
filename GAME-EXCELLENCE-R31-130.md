@@ -220,3 +220,6 @@ Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Indep
 
 ## R96 — cooperative contextual hints based only on actual public state (candidate)
 Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R97 — preserve groups when returning tribute; paired hard policy 1280:1120 from 2400 actual simulations (candidate)
+Actual ordered integrated source: ℹ tests 213; ℹ pass 213; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

@@ -1,4 +1,4 @@
-import {beginTribute,getTributeChoices,submitTribute,tributePending,validTributeSnapshot,validAFailures,validAChallengeSnapshot,createGame,getLegalMoves,distinctHints,chooseMove,play,pass,sortHand,cardLabel,comboLabel,classify,canBeat,getTrickTimeline,getCurrentTrick,publicCardCount,suggestHandPlan,coachAdvice,coachFeedback} from './engine.js';
+import {beginTribute,getTributeChoices,receivedTribute,tributeRecommendation,chooseTributeCard,submitTribute,tributePending,validTributeSnapshot,validAFailures,validAChallengeSnapshot,createGame,getLegalMoves,distinctHints,chooseMove,play,pass,sortHand,cardLabel,comboLabel,classify,canBeat,getTrickTimeline,getCurrentTrick,publicCardCount,suggestHandPlan,coachAdvice,coachFeedback} from './engine.js';
 import {arrangeHand,computeHandLayout,assessSelection,sameDeclaration} from './hand-layout.js';
 import {createGameAudio,createLocalMusic} from './audio.js';
 const $=s=>document.querySelector(s), names=['你','小岚','阿曜 · 搭档','星野'], icons=['♠','☾','✦','◇'];
@@ -610,7 +610,7 @@ function afterMove(){if(state.result){cancelAI();settleRound();queueResult()}els
 function schedule(){cancelAI();if(paused||document.hidden||$('#modal').open||$('#game').hidden||!state||state.result)return;if(state.turn===0&&!auto)return;
  const epoch=aiEpoch,expectedState=state,expectedTurn=state.turn,expectedMove=state.moveNumber;
  timer=setTimeout(()=>{if(epoch!==aiEpoch)return;timer=null;
- if(paused||document.hidden||$('#game').hidden||$('#modal').open||state!==expectedState||state.result||state.turn!==expectedTurn||state.moveNumber!==expectedMove||state.turn===0&&!auto)return;try{if(tributePending(state)){const choices=getTributeChoices(state);const c=state.tribute.phase==='offer'?choices[0]:sortHand(choices,state.level).at(-1);return commitTribute(state.turn,c.id)}const m=chooseMove(state,state.turn);if(m)move(m.ids,m.combo);else passTurn()}catch(e){console.error(e);toast('牌局发生异常，请返回大厅重新开局')}},settings.speed==='fast'?650:settings.speed==='slow'?1900:1300)}
+ if(paused||document.hidden||$('#game').hidden||$('#modal').open||state!==expectedState||state.result||state.turn!==expectedTurn||state.moveNumber!==expectedMove||state.turn===0&&!auto)return;try{if(tributePending(state)){const c=chooseTributeCard(state);return commitTribute(state.turn,c.id)}const m=chooseMove(state,state.turn);if(m)move(m.ids,m.combo);else passTurn()}catch(e){console.error(e);toast('牌局发生异常，请返回大厅重新开局')}},settings.speed==='fast'?650:settings.speed==='slow'?1900:1300)}
 $('#play').onclick=()=>{if(!tableInputActive()||(!state.result&&!canHumanTurn()))return;userGesture();if(tributePending(state))return showTributeChoice();state?.result?showResult():move([...selected],selectionAssessment().combo)};$('#pass').onclick=()=>{if(!canHumanTurn()||tributePending(state)||!state.trick)return;userGesture();passTurn()};$('#clear').onclick=()=>{if(!canEditSelection())return;rememberSelection();selected.clear();selectionMove=null;renderHand();selectionLabel()};
 function undoSelection(){
  if(!canEditSelection())return;
@@ -639,8 +639,8 @@ function commitTribute(seat,id){
 }
 function showTributeChoice(){
  if(!canHumanTurn()||!tributePending(state))return;
- const t=state.tribute,offering=t.phase==='offer',choices=getTributeChoices(state),p=t.pairs.find(p=>p.to===0),gift=p?state.hands[p.from].find(c=>c.id===t.offers[p.from]):null;
- modal(`<div class="modal-eyebrow">局间贡还 · ${t.double?'双贡':'单贡'}</div><h2>${offering?'选一张进贡牌':'选一张还贡牌'}</h2><p>${offering?'必须选最大单牌（红桃级牌除外）。有相同大小时，你可以决定给哪张。':'收到 '+(gift?cardLabel(gift):'贡牌')+'。选牌力不超过 10 的牌；若全手都更大，则还最小牌。'}</p><div class="tribute-options">${choices.map((c,i)=>`<button class="secondary" id="tribute-choice-${i}">${cardLabel(c)}</button>`).join('')}</div>`);
+ const t=state.tribute,offering=t.phase==='offer',choices=getTributeChoices(state),gift=receivedTribute(state,0),recommendation=tributeRecommendation(state,0);
+ modal(`<div class="modal-eyebrow">局间贡还 · ${t.double?'双贡':'单贡'}</div><h2>${offering?'选一张进贡牌':'选一张还贡牌'}</h2><p>${offering?'必须选最大单牌（红桃级牌除外）。有相同大小时，你可以决定给哪张。':'收到 '+(gift?cardLabel(gift):'贡牌')+'。选牌力不超过 10 的牌；若全手都更大，则还最小牌。'}</p>${recommendation?`<p class="coach-note"><b>建议还 ${cardLabel(recommendation.card)}</b> · ${recommendation.reason} 你仍可任选合法牌。</p>`:''}<div class="tribute-options">${choices.map((c,i)=>`<button class="secondary" id="tribute-choice-${i}">${cardLabel(c)}${recommendation?.card.id===c.id?' · 推荐':''}</button>`).join('')}</div>`);
  choices.forEach((c,i)=>{$('#tribute-choice-'+i).onclick=()=>{if(!canHumanTurn()||!tributePending(state))return;commitTribute(0,c.id);closeModal()}});
 }
 

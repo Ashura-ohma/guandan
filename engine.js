@@ -293,12 +293,36 @@ export function beginTribute(s, previous) {
   s.turn=resisted?head:payers[0];return s;
 }
 function offerCard(s,t,seat){return s.hands[seat].find(c=>c.id===t.offers[seat]);}
+/** Incoming gift identity is publicly selected before the return action. Resolve
+ * it from the canonical deck; never scan an opponent's otherwise hidden hand. */
+export function receivedTribute(state,seat){
+  const t=state?.tribute;if(t?.phase!=='return'||!seatOk(seat)||seat!==state.turn)return null;
+  const pair=t.pairs.find(p=>p.to===seat);return pair?createDeck().find(c=>c.id===t.offers[pair.from])||null:null;
+}
 export function getTributeChoices(s,seat=s?.turn) {
   if(!tributePending(s)||!seatOk(seat)||seat!==s.turn)return [];
   const t=s.tribute;
   if(t.phase==='offer')return maximumOffer(s.hands[seat],s.level);
-  const p=t.pairs.find(p=>p.to===seat);
-  return p?permittedReturns([...s.hands[seat],offerCard(s,t,p.from)],s.level):[];
+  const gift=receivedTribute(s,seat);
+  return gift?permittedReturns([...s.hands[seat],gift],s.level):[];
+}
+/** Optional legal return advice. Rank-group preservation is a structural
+ * heuristic, not a guarantee of better strategy. Only own + incoming public gift. */
+export function tributeRecommendation(state,seat=state?.turn){
+  if(state?.tribute?.phase!=='return'||seat!==state.turn)return null;
+  const choices=getTributeChoices(state,seat),gift=receivedTribute(state,seat);if(!choices.length||!gift)return null;
+  const hand=[...state.hands[seat],gift],level=state.level;
+  const count=c=>hand.filter(x=>x.rank===c.rank&&!isWild(x,level)).length;
+  const score=c=>{const n=count(c);return rankStrength(c.rank,level)+(n>=4?40:n===3?18:n===2?8:0)+(isWild(c,level)?30:0);};
+  const lowest=sortHand(choices,level).at(-1),card=choices.reduce((best,c)=>score(c)<score(best)?c:best,lowest);
+  const reason=count(card)===1?'优先还孤张，尽量保留同点对子、三张或炸弹。': '可还牌中权衡牌点与同点组，尽量保留手牌结构。';
+  return {card,reason,kind:'return'};
+}
+/** Bounded policy for AI/autoplay. Human may choose any legal physical card. */
+export function chooseTributeCard(state,seat=state?.turn){
+  const choices=getTributeChoices(state,seat);if(!choices.length)return null;
+  if(state.tribute.phase==='offer')return choices[0];
+  return state.difficulty==='hard'?tributeRecommendation(state,seat)?.card||sortHand(choices,state.level).at(-1):sortHand(choices,state.level).at(-1);
 }
 export function submitTribute(s,seat,id){
   if(!getTributeChoices(s,seat).some(c=>c.id===id))throw Error('当前不能选择这张贡还牌');
