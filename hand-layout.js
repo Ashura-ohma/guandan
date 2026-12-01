@@ -1,4 +1,4 @@
-import { sortHand, classify, canBeat } from './engine.js';
+import { sortHand, classify, classifyAll, canBeat } from './engine.js';
 
 /** Pure layout: each row fits its available width, and every rank/suit corner stays exposed. */
 export function computeHandLayout(count, width, height, large = false) {
@@ -21,10 +21,17 @@ export function arrangeHand(cards, level, order = 'rank') {
   }
   return result;
 }
+// Identity of a legal declaration, not of the wildcard assignment ordering.
+// The engine reclassifies the exact physical selection when play is submitted.
+export function sameDeclaration(a,b) {
+  return !!a&&!!b&&a.type===b.type&&a.key===b.key&&a.size===b.size&&a.rank===b.rank&&a.pairRank===b.pairRank&&a.suit===b.suit;
+}
 export function assessSelection(cards, level, target = null, declaration = null) {
-  if (!cards.length) return { valid: false, combo: null, reason: 'empty' };
-  const natural = classify(cards, level);
-  const legal = declaration && canBeat(declaration, target) ? declaration : classify(cards, level, target);
-  if (legal) return { valid: true, combo: legal, reason: 'ready' };
-  return { valid: false, combo: natural, reason: natural ? 'too-small' : 'invalid' };
+  if (!cards.length) return { valid:false, combo:null, reason:'empty', choices:[] };
+  const all=classifyAll(cards,level), natural=all[0]||null;
+  const choices=all.filter(combo=>canBeat(combo,target));
+  const explicit=choices.find(combo=>sameDeclaration(combo,declaration));
+  const legal=explicit||(!target?choices[0]:classify(cards,level,target));
+  if (legal) return { valid:true, combo:legal, reason:'ready', choices };
+  return { valid:false, combo:natural, reason:natural?'too-small':'invalid', choices };
 }

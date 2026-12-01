@@ -399,3 +399,17 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 #hand.grouped .stack-pip{position:absolute;bottom:3px;right:4px;font-size:24px;line-height:1;opacity:.7;pointer-events:none}
 #hand.grouped .stack-card.wild .wild-label{bottom:2px}
 @media(orientation:landscape) and (max-height:360px){#hand.grouped .stack-pip{font-size:15px}}
+
+/* R24: explicit wildcard declarations only appear for genuinely ambiguous,
+   legal selections. The modal's own scroll preserves the usual table height. */
+.selection-line .declaration-control,.picker-footer .declaration-control{flex:none;border:1px solid #e1c38b91;border-radius:6px;color:#ffe7af;background:#344e32;padding:3px 6px;white-space:nowrap}
+.picker-footer .picker-verdict{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px}
+.picker-footer .picker-verdict p{margin:2px 0;min-width:0;flex:1}
+.declaration-help{font-size:12px;color:#c6d7bd;line-height:1.5}
+.declaration-list{display:grid;grid-template-columns:1fr;gap:6px;margin:14px 0}
+.declaration-option{display:flex;align-items:center;justify-content:space-between;gap:9px;text-align:left;background:#0e3025;border:1px solid #b4a66d64;border-radius:9px;min-height:44px;padding:7px 11px;color:#e9e2bb}
+.declaration-option span{display:grid;gap:3px;min-width:0}
+.declaration-option b{font-size:14px;color:#ffefce}.declaration-option small{font-size:11px;color:#becfb5}.declaration-option em{font-style:normal;font-size:11px;color:#e8d39d;flex:none}
+.declaration-option.current{border-color:#f2c87b;background:#50603a}
+@media(min-width:600px){.declaration-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){.selection-line .declaration-control{font-size:9px;padding-inline:3px}.selection-line .text-button{padding-inline:3px}}

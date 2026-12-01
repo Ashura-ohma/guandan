@@ -20,3 +20,12 @@ test('selection feedback separates incomplete and too-small hands',()=>{
  const c=(rank,id)=>({rank,suit:'S',id});assert.equal(assessSelection([],2).reason,'empty');assert.equal(assessSelection([c(3,'a'),c(5,'b')],2).reason,'invalid');
  const target=classify([c(6,'x')],2);assert.equal(assessSelection([c(3,'a')],2,target).reason,'too-small');assert.equal(assessSelection([c(7,'a')],2,target).valid,true);
 });
+test('two heart level cards expose every legal non-joker declaration; no stale/invented declaration',()=>{
+ const wilds=[{rank:2,suit:'H',id:'0-H-2'},{rank:2,suit:'H',id:'1-H-2'}];
+ const lead=assessSelection(wilds,2);assert.equal(lead.choices.length,13);assert.equal(lead.combo.rank,2);
+ const target=classify([{rank:8,suit:'S',id:'x'},{rank:8,suit:'C',id:'y'}],2);
+ const follow=assessSelection(wilds,2,target);assert.deepEqual(follow.choices.map(c=>c.rank).sort((a,b)=>a-b),[2,9,10,11,12,13,14]);
+ const chosen=lead.choices.find(c=>c.rank===7);assert.equal(assessSelection(wilds,2,null,chosen).combo.rank,7);
+ const stale=assessSelection(wilds,2,target,chosen);assert.notEqual(stale.combo.rank,7);assert.equal(stale.combo.rank,9);
+ const invented={...chosen,key:100,rank:16};assert.equal(assessSelection(wilds,2,null,invented).combo.rank,2);
+});

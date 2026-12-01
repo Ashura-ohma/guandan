@@ -1,5 +1,5 @@
 import {beginTribute,getTributeChoices,submitTribute,tributePending,validTributeSnapshot,validAFailures,validAChallengeSnapshot,createGame,getLegalMoves,chooseMove,play,pass,sortHand,cardLabel,comboLabel,classify,canBeat,getTrickTimeline,getCurrentTrick,publicCardCount,suggestHandPlan,coachAdvice,coachFeedback} from './engine.js';
-import {arrangeHand,computeHandLayout,assessSelection} from './hand-layout.js';
+import {arrangeHand,computeHandLayout,assessSelection,sameDeclaration} from './hand-layout.js';
 import {createGameAudio,createLocalMusic} from './audio.js';
 const $=s=>document.querySelector(s), names=['你','小岚','阿曜 · 搭档','星野'], icons=['♠','☾','✦','◇'];
 let storageNotice='',storageWriteFailed=false;
@@ -316,23 +316,59 @@ function renderHand(){
 
 function selectionAssessment(){return assessSelection(state.hands[0].filter(c=>selected.has(c.id)),state.level,state.trick?.combo,selectionMove?.combo)}
 function selectionLabel(){
- if(!state)return;if(tributePending(state))return tributeControls();const a=selectionAssessment(),mine=state.turn===0&&!state.result&&!auto,n=selected.size,el=$('#selection-status');
+ if(!state)return;if(tributePending(state)){setDeclarationControl('#choose-declaration',0);return tributeControls()}const a=selectionAssessment(),mine=state.turn===0&&!state.result&&!auto,n=selected.size,el=$('#selection-status');
  $('#play').disabled=!state.result&&(!mine||!a.valid);$('#clear').disabled=n===0;$('#undo').disabled=selectionHistory.length===0;
- el.classList.toggle('valid',a.valid);el.classList.toggle('invalid',!!n&&!a.valid);
+ el.classList.toggle('valid',a.valid);el.classList.toggle('invalid',!!n&&!a.valid);setDeclarationControl('#choose-declaration',mine?a.choices.length:0);
  if(!n)el.textContent=auto?'正在自动出牌':settings.handOrder==='group'?'左右滑动看分组 · 点牌选择':$('#hand').dataset.scrollable==='true'?'左右滑动看余牌 · 可展开大牌选择':'点牌单选 · 横划同一行连选，松手确认';
  else {
   const verdict=!mine?'等轮到你':a.valid?'可出牌':a.reason==='too-small'?'压不过桌面':'暂不成牌';
-  el.textContent=verdict+(a.combo?' · '+comboLabel(a.combo):'')+' · '+n+' 张';
+  el.textContent=verdict+(a.combo?' · '+(a.choices.length>1?declarationTitle(a.combo):comboLabel(a.combo)):'')+' · '+n+' 张';
  }
  el.title=el.textContent;
 }
-function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size}
+function declarationTitle(c){
+ const label=comboLabel(c),safeRank=r=>Number.isInteger(r)&&r>=2&&r<=16?rank(r):'?',suit=({S:'黑桃',H:'红桃',D:'方块',C:'梅花'})[c.suit]||'';
+ if(c.type==='fullHouse')return label+' '+safeRank(c.rank)+'带'+safeRank(c.pairRank);
+ if(Array.isArray(c.sequence))return label+' '+c.sequence.map(safeRank).join('–')+(suit?' '+suit:'');
+ if(c.type==='jokerBomb')return label;
+ return label+' '+safeRank(c.rank);
+}
+// Wildcard substitutions are public declarations once played. A short rank
+// label on every seat/history entry avoids showing indistinguishable ♥2 pairs.
+function publicComboLabel(c){return c&&Number.isFinite(c.wildUsed)&&c.wildUsed>0?declarationTitle(c):comboLabel(c)}
+function declarationDetail(c){
+ if(!c.wildAssignments?.length)return '自然牌组合';
+ return c.wildAssignments.map((w,i)=>'百搭'+(c.wildAssignments.length>1?String(i+1):'')+' → '+(c.suit?({S:'♠',H:'♥',D:'♦',C:'♣'})[w.suit]:'')+rank(w.rank)).join(' · ');
+}
+function setDeclarationControl(selector,count){
+ const button=$(selector);if(!button)return;
+ button.hidden=count<2;
+ if(count>=2){button.textContent='牌型 '+count+'种';button.setAttribute('aria-label','可选择 '+count+' 种合法牌型')}
+}
+function canDeclare(){return !!state&&!state.result&&state.turn===0&&!auto&&!paused&&!document.hidden&&!$('#game').hidden&&!tributePending(state)}
+function showDeclarationOptions(fromPicker=false){
+ if(!canDeclare())return;
+ const original=selectionAssessment();if(original.choices.length<2)return;
+ const ids=[...selected],sameIds=()=>ids.length===selected.size&&ids.every(id=>selected.has(id));
+ const back=()=>fromPicker?showPicker():closeModal();
+ modal(`<div class="modal-eyebrow">逢人配 · 合法牌型</div><h2>这手牌，按哪种打？</h2><p class="declaration-help">同样的手牌可以有多种合法解释。选择只调整牌型，仍要点出牌才会打出去。</p><div class="declaration-list">${original.choices.map((c,i)=>{const active=sameDeclaration(c,original.combo);return `<button class="declaration-option${active?' current':''}" id="declaration-${i}" data-declaration-rank="${c.rank}" aria-pressed="${active}"><span><b>${declarationTitle(c)}</b><small>${declarationDetail(c)}</small></span><em>${active?'当前':'选择'}</em></button>`}).join('')}</div><button class="secondary wide" id="declaration-back">${fromPicker?'取消 · 返回大牌选牌':'取消 · 返回牌桌'}</button>`);
+ $('#declaration-back').onclick=back;
+ original.choices.forEach((choice,i)=>$('#declaration-'+i).onclick=()=>{
+  if(!canDeclare()||!sameIds())return back();
+  const latest=selectionAssessment(), legal=latest.choices.find(c=>sameDeclaration(c,choice));
+  if(!legal)return back();
+  if(!sameDeclaration(latest.combo,legal)){rememberSelection();selectionMove={ids:[...ids],combo:legal};}
+  if(fromPicker){selectionLabel();showPicker()}else closeModal();
+ });
+}
+$('#choose-declaration').onclick=()=>showDeclarationOptions(false);
+function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0)}
 function showPicker(){
- modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><p id="picker-status"></p><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
+ modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
  pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
  $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}selectionLabel();pickerStatus()};
- $('#picker-done').onclick=closeModal;$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionMove?.combo;closeModal();move(ids,declaration)};pickerStatus();
+ $('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();
 }
 $('#expand-hand').onclick=showPicker;
 
@@ -341,7 +377,7 @@ function passTurn(){try{const seat=state.turn;const advice=seat===0&&!auto&&sett
 function queueResult(){cancelResult();if(!state?.result||paused||document.hidden||$('#game').hidden||$('#modal').open)return;const completed=state,epoch=resultEpoch;resultTimer=setTimeout(()=>{if(epoch!==resultEpoch)return;resultTimer=null;if(state===completed&&!paused&&!document.hidden&&!$('#game').hidden&&!$('#modal').open)showResult()},600)}
 function afterMove(){if(state.result){clearTimeout(timer);settleRound();queueResult()}else schedule()}
 function schedule(){clearTimeout(timer);if(paused||document.hidden||$('#modal').open||$('#game').hidden||!state||state.result)return;if(state.turn===0&&!auto)return;timer=setTimeout(()=>{if(paused||$('#modal').open||!state||state.result)return;try{if(tributePending(state)){const choices=getTributeChoices(state);const c=state.tribute.phase==='offer'?choices[0]:sortHand(choices,state.level).at(-1);return commitTribute(state.turn,c.id)}const m=chooseMove(state,state.turn);if(m)move(m.ids,m.combo);else passTurn()}catch(e){console.error(e);toast('牌局发生异常，请返回大厅重新开局')}},settings.speed==='fast'?650:settings.speed==='slow'?1900:1300)}
-$('#play').onclick=()=>{userGesture();if(tributePending(state))return showTributeChoice();state?.result?showResult():move([...selected],selectionMove?.combo)};$('#pass').onclick=()=>{userGesture();passTurn()};$('#clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;renderHand();selectionLabel()};
+$('#play').onclick=()=>{userGesture();if(tributePending(state))return showTributeChoice();state?.result?showResult():move([...selected],selectionAssessment().combo)};$('#pass').onclick=()=>{userGesture();passTurn()};$('#clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;renderHand();selectionLabel()};
 $('#undo').onclick=()=>{const previous=selectionHistory.pop();if(!previous)return;selected=new Set(previous.ids.filter(id=>state.hands[0].some(c=>c.id===id)));selectionMove=previous.move;renderHand();selectionLabel()};
 function tributeReport(){
  const t=state?.tribute;if(!t)return '';
@@ -544,11 +580,11 @@ function showSettings(){modal(`<div class="modal-eyebrow">牌桌设置</div><h2>
  for(const [id,key,out] of [['music-volume','musicVolume','music-value'],['effect-volume','effectsVolume','effect-value']])$('#'+id).oninput=e=>{settings[key]=Number(e.target.value)/100;$('#'+out).textContent=e.target.value+'%';save('settings',settings);syncAudio()};
 }
 
-function renderTrick(){const round=getCurrentTrick(state);$('#played').innerHTML=`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`;for(let seat=0;seat<4;seat++){const el=$('#play-seat-'+seat),last=round.lastActions[seat],p=round.plays[seat],winning=state.trick?.seat===seat;el.classList.toggle('winning',winning);el.style.setProperty('--played-count',p?.cards.length||1);el.classList.toggle('waiting-turn',state.turn===seat&&!state.result);el.innerHTML=`<div class="play-owner">${seat===0?'你':seat===2?'搭档':names[seat]}${winning?'<span class="lead-mark">当前最大</span>':''}${last?.type==='pass'?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${comboLabel(p.combo)} · ${p.cards.length} 张</div>`:'<div class="empty-play">'+(state.finished.includes(seat)?'已出完':'等待出牌')+'</div>'}`}}
-function reviewTrick(index){const rounds=getTrickTimeline(state);if(!rounds.length){toast('还没有出牌记录');return}reviewIndex=Math.max(0,Math.min(index,rounds.length-1));const r=rounds[reviewIndex];modal(`<div class="modal-eyebrow">TRICK REPLAY · ${reviewIndex+1} / ${rounds.length}</div><h2>第 ${r.number} 轮回看</h2><div class="review-controls"><button class="secondary" id="review-prev" ${reviewIndex===0?'disabled':''}>上一轮</button><span>${r.closed||state.result&&reviewIndex===rounds.length-1?'已结束':'进行中'} · ${r.actions.length} 次操作</span><button class="secondary" id="review-next" ${reviewIndex===rounds.length-1?'disabled':''}>下一轮</button></div><div class="review-seats">${[2,1,3,0].map(seat=>{const p=r.plays[seat],a=r.lastActions[seat];return `<div class="review-seat ${r.winnerSeat===seat?'review-winner':''}"><strong>${names[seat]}</strong>${r.winnerSeat===seat?'<small>本轮最大</small>':''}<div>${p?p.cards.map(cardLabel).join(' '):'未出牌'}</div><em>${p?comboLabel(p.combo):''}${a?.type==='pass'?' · 不出':''}</em></div>`}).join('')}</div><h3>本轮完整顺序</h3><div class="history-list">${r.actions.map(e=>`<div class="history-entry">${formatHistory(e)}</div>`).join('')}</div>`);$('#review-prev').onclick=()=>reviewTrick(reviewIndex-1);$('#review-next').onclick=()=>reviewTrick(reviewIndex+1)}
+function renderTrick(){const round=getCurrentTrick(state);$('#played').innerHTML=`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`;for(let seat=0;seat<4;seat++){const el=$('#play-seat-'+seat),last=round.lastActions[seat],p=round.plays[seat],winning=state.trick?.seat===seat;el.classList.toggle('winning',winning);el.style.setProperty('--played-count',p?.cards.length||1);el.classList.toggle('waiting-turn',state.turn===seat&&!state.result);el.innerHTML=`<div class="play-owner">${seat===0?'你':seat===2?'搭档':names[seat]}${winning?'<span class="lead-mark">当前最大</span>':''}${last?.type==='pass'?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${publicComboLabel(p.combo)} · ${p.cards.length} 张</div>`:'<div class="empty-play">'+(state.finished.includes(seat)?'已出完':'等待出牌')+'</div>'}`}}
+function reviewTrick(index){const rounds=getTrickTimeline(state);if(!rounds.length){toast('还没有出牌记录');return}reviewIndex=Math.max(0,Math.min(index,rounds.length-1));const r=rounds[reviewIndex];modal(`<div class="modal-eyebrow">TRICK REPLAY · ${reviewIndex+1} / ${rounds.length}</div><h2>第 ${r.number} 轮回看</h2><div class="review-controls"><button class="secondary" id="review-prev" ${reviewIndex===0?'disabled':''}>上一轮</button><span>${r.closed||state.result&&reviewIndex===rounds.length-1?'已结束':'进行中'} · ${r.actions.length} 次操作</span><button class="secondary" id="review-next" ${reviewIndex===rounds.length-1?'disabled':''}>下一轮</button></div><div class="review-seats">${[2,1,3,0].map(seat=>{const p=r.plays[seat],a=r.lastActions[seat];return `<div class="review-seat ${r.winnerSeat===seat?'review-winner':''}"><strong>${names[seat]}</strong>${r.winnerSeat===seat?'<small>本轮最大</small>':''}<div>${p?p.cards.map(cardLabel).join(' '):'未出牌'}</div><em>${p?publicComboLabel(p.combo):''}${a?.type==='pass'?' · 不出':''}</em></div>`}).join('')}</div><h3>本轮完整顺序</h3><div class="history-list">${r.actions.map(e=>`<div class="history-entry">${formatHistory(e)}</div>`).join('')}</div>`);$('#review-prev').onclick=()=>reviewTrick(reviewIndex-1);$('#review-next').onclick=()=>reviewTrick(reviewIndex+1)}
 $('#previous-trick').onclick=()=>{const rounds=getTrickTimeline(state),i=rounds.length-1,target=rounds[i]?.closed||state.result?i:i-1;if(target<0)return toast('还没有结束的一轮，可打开牌局记录查看当前轮');reviewTrick(target)};
 $('#history').onclick=()=>{const rounds=getTrickTimeline(state);modal(`<div class="modal-eyebrow">TABLE JOURNAL</div><h2>整局出牌记录</h2>${state?.tribute?`<p>局间贡还：${tributeReport()}</p>`:''}<button class="secondary wide" id="card-count">查看公开记牌</button><button class="secondary wide" id="hand-plan">手牌拆解建议</button>${mode==='practice'?`<div class="practice-hands">${state.hands.map((hand,i)=>`<p><strong>${names[i]} · ${hand.length} 张</strong><br>${sortHand(hand,state.level).map(cardLabel).join(' ')}</p>`).join('')}</div>`:''}<div class="history-list">${rounds.length?rounds.map((r,i)=>`<button class="history-round" id="round-${i}"><b>第 ${r.number} 轮</b><span>${r.actions.length} 次操作 · ${r.closed||state.result&&i===rounds.length-1?'已结束':'进行中'}</span><small>${r.winnerSeat!==null?names[r.winnerSeat]+'领出最大牌':''}</small></button>`).reverse().join(''):'尚未出牌，先来一手吧。'}</div>`);rounds.forEach((r,i)=>$('#round-'+i).onclick=()=>reviewTrick(i));$('#card-count').onclick=showCardCount;$('#hand-plan').onclick=showHandPlan};
-function formatHistory(e){return `${names[e.seat]||''} ${e.type==='pass'?'不出':e.cards?.map(cardLabel).join(' ')||'出牌'} ${e.combo?'· '+comboLabel(e.combo):''}${e.trickClosed?' · 本轮结束':''}`}
+function formatHistory(e){return `${names[e.seat]||''} ${e.type==='pass'?'不出':e.cards?.map(cardLabel).join(' ')||'出牌'} ${e.combo?'· '+publicComboLabel(e.combo):''}${e.trickClosed?' · 本轮结束':''}`}
 function showCardCount(){const counts=publicCardCount(state,0);modal(`<div class="modal-eyebrow">PUBLIC CARD COUNT</div><h2>公开记牌 · 外面还有 ${counts.total} 张</h2><p>仅扣除你的手牌与已经公开打出的牌，统计搭档和对手合计的未见牌。无法确定牌在哪一家。</p><div class="card-count-grid">${Array.from({length:15},(_,i)=>i+2).map(r=>`<div class="card-count-item"><b>${rank(r)}</b><span>${counts.remaining[r]}</span></div>`).join('')}</div><p>未见红桃级牌：${counts.wildRemaining} 张（已经计入对应点数）</p><button class="secondary wide" id="card-count-back">返回出牌记录</button>`);$('#card-count-back').onclick=()=>$('#history').onclick()}
 function showHandPlan(){const plan=suggestHandPlan(state.hands[0],state.level);modal(`<div class="modal-eyebrow">HAND PLAN</div><h2>手牌拆解 · 约 ${plan.estimatedPlays} 手</h2><p>仅按你目前手牌生成一种合法拆法，未预测跟牌或对手动作，不是最佳出牌顺序。</p><div class="history-list">${plan.groups.map((g,i)=>`<div class="card-count-item"><b>${i+1}. ${comboLabel(g.combo)}</b><span>${g.cards.map(cardLabel).join(' ')}</span></div>`).join('')||'手牌已经出完。'}</div><button class="secondary wide" id="plan-back">返回出牌记录</button>`);$('#plan-back').onclick=()=>$('#history').onclick()}
 $('#history-top').onclick=()=>$('#history').onclick();
