@@ -685,10 +685,40 @@ function chooseFromLegalMoves(state, seat, moves) {
   return best;
 }
 
+/** Publicly revealed, still-unplayed exchange cards outside the viewer's own
+ * hand. A null result means the public record contradicts another observation.
+ * This helper is intentionally separate from full private checkpoint auditing. */
+export function publicKnownTribute(state,seat){
+  const t=state?.tribute;if(!t||t.phase!=='done')return [];
+  if(!seatOk(seat)||t.profile!=='club-v1'||!Array.isArray(t.pairs)||t.pairs.length!==(t.double?2:1)||!t.offers||!t.returns||!Array.isArray(state.history))return null;
+  const canonical=new Map(createDeck().map(c=>[c.id,c])),owners=new Map(),returned=new Set();
+  for(const pair of t.pairs){
+    if(!seatOk(pair?.from)||!seatOk(pair?.to)||pair.from===pair.to)return null;
+    const id=t.offers[pair.from];if(!canonical.has(id)||owners.has(id))return null;owners.set(id,pair.to);
+  }
+  for(const pair of t.pairs){
+    const id=t.returns[pair.to];if(!canonical.has(id)||returned.has(id)||(owners.has(id)&&owners.get(id)!==pair.to))return null;
+    owners.set(id,pair.from);returned.add(id);
+  }
+  const own=new Set(state.hands[seat].map(c=>c.id));
+  for(const action of state.history)if(action?.type==='play')for(const card of action.cards||[])if(owners.has(card.id)){
+    if(owners.get(card.id)!==action.seat)return null;owners.delete(card.id);
+  }
+  const out=[];for(const [id,owner] of owners){
+    if((owner===seat)!==own.has(id))return null;
+    if(owner!==seat)out.push({seat:owner,card:canonical.get(id)});
+  }
+  return out;
+}
+function publicPoolStats(cards,level){
+  const ranks=new Array(17).fill(0),naturals=new Array(17).fill(0),suited=Object.fromEntries(SUITS.map(suit=>[suit,new Array(17).fill(0)]));let wilds=0;
+  for(const c of cards){ranks[c.rank]++;if(isWild(c,level)){wilds++;continue;}naturals[c.rank]++;if(suited[c.suit])suited[c.suit][c.rank]++;}
+  return {ranks,naturals,suited,wilds};
+}
 /** Build the entire public unseen pool from physical deck minus known cards.
  * Other hands contribute lengths ONLY. Reject incomplete or inconsistent public
  * histories; an absence proof must never rely on missing/altered observations. */
-function publicThreatModel(state,seat) {
+function publicThreatModel(state,seat,tributeAware=true) {
   if(!state||!Number.isInteger(seat)||seat<0||seat>=4||!validLevel(state.level)||state.hands?.length!==4
     ||!Array.isArray(state.hands[seat])||!Array.isArray(state.history))return null;
   const deck=createDeck(),unseen=new Map(deck.map(c=>[c.id,c])),level=state.level;
@@ -700,27 +730,35 @@ function publicThreatModel(state,seat) {
   }
   const sizes=state.hands.map((h,i)=>i===seat?0:h?.length);
   if(sizes.some(n=>!Number.isInteger(n)||n<0||n>27)||sizes.reduce((a,b)=>a+b,0)!==unseen.size)return null;
-  const largest=Math.max(...sizes),ranks=new Array(17).fill(0),naturals=new Array(17).fill(0);
-  const suited=Object.fromEntries(SUITS.map(suit=>[suit,new Array(17).fill(0)]));let wilds=0;
-  for(const c of unseen.values()){
-    ranks[c.rank]++;
-    if(isWild(c,level)){wilds++;continue;}
-    naturals[c.rank]++;if(suited[c.suit])suited[c.suit][c.rank]++;
+  const largest=Math.max(...sizes),{ranks,naturals,suited,wilds}=publicPoolStats(unseen.values(),level);
+  const known=tributeAware?publicKnownTribute(state,seat):[];if(!known)return null;
+  let constraints=null;
+  if(known.length){
+    const forced=new Set(known.map(x=>x.card.id));if([...forced].some(id=>!unseen.has(id)))return null;
+    const unknown=publicPoolStats([...unseen.values()].filter(c=>!forced.has(c.id)),level);
+    const seats=sizes.map((capacity,i)=>{const cards=known.filter(x=>x.seat===i).map(x=>x.card);return {capacity,free:capacity-cards.length,...publicPoolStats(cards,level)};});
+    if(seats.some(x=>x.free<0))return null;constraints={unknown,seats};
   }
-  // Combining the unknown cards may invent a possible seat, never omit an
-  // actual one. Any subset fitting the largest seat could be placed there;
-  // context such as a known tribute recipient or strategic pass is not used.
+  // A possible candidate must fit at least one seat. Revealed tribute cards
+  // reserve slots and may be used only by their public recipient.
   function feasible(demands,suit=null){
+    if(constraints){const {seats,unknown}=constraints;return seats.some(s=>{
+      let size=0,deficits=0,nonjoker=0,missing=0;const held=suit?s.suited[suit]:s.naturals,pool=suit?unknown.suited[suit]:unknown.naturals;
+      for(const [r,n] of demands){size+=n;const rest=Math.max(0,n-held[r]);deficits+=rest;
+        const gap=Math.max(0,rest-pool[r]);if(r>14&&gap)return false;if(r<=14){nonjoker+=rest;missing+=gap;}}
+      return size<=s.capacity&&missing<=s.wilds+unknown.wilds&&deficits-Math.min(s.wilds,nonjoker)<=s.free;
+    });}
     let size=0,missing=0;const pool=suit?suited[suit]:naturals;
     for(const [r,n] of demands){size+=n;const deficit=Math.max(0,n-pool[r]);if(r>14&&deficit)return false;missing+=deficit;}
     return size<=largest&&missing<=wilds;
   }
+  function possibleSingle(rank){return constraints?constraints.seats.some(s=>s.capacity>0&&(s.ranks[rank]>0||(s.free>0&&constraints.unknown.ranks[rank]>0))):ranks[rank]>0;}
   const strongest=(a,b)=>canBeat(b,a)?b:a;
   let bomb=null;
   if(largest>=4){
-    if(ranks[15]===2&&ranks[16]===2)bomb=makeCombo('jokerBomb',16,4,level);
+    if(ranks[15]===2&&ranks[16]===2&&(!constraints||feasible([[15,2],[16,2]])))bomb=makeCombo('jokerBomb',16,4,level);
     else {
-      for(let r=2;r<=14;r++){const size=Math.min(10,largest,naturals[r]+wilds);if(size>=4)bomb=strongest(bomb,makeCombo('bomb',r,size,level));}
+      for(let r=2;r<=14;r++){let size=Math.min(10,largest,naturals[r]+wilds);if(constraints)while(size>=4&&!feasible([[r,size]]))size--;if(size>=4)bomb=strongest(bomb,makeCombo('bomb',r,size,level));}
       if(largest>=5)for(const run of RUNS[5])for(const suit of SUITS)if(feasible(run.ranks.map(r=>[r,1]),suit))
         bomb=strongest(bomb,makeCombo('straightFlush',run.high,5,level));
     }
@@ -731,7 +769,7 @@ function publicThreatModel(state,seat) {
     let best=null;
     const candidate=(rank,demands)=>{if(feasible(demands))best=strongest(best,makeCombo(type,rank,size,level));};
     if(size<=largest){
-      if(type==='single')for(let r=2;r<=16;r++){if(ranks[r])best=strongest(best,makeCombo(type,r,1,level));}
+      if(type==='single')for(let r=2;r<=16;r++){if(possibleSingle(r))best=strongest(best,makeCombo(type,r,1,level));}
       if(type==='pair'||type==='triple')for(let r=2;r<=(type==='pair'?16:14);r++)candidate(r,[[r,size]]);
       if(type==='fullHouse')for(let r=2;r<=14;r++)for(let pair=2;pair<=16;pair++)if(r!==pair)candidate(r,[[r,3],[pair,2]]);
       if(type==='straight')for(const run of RUNS[5])candidate(run.high,run.ranks.map(r=>[r,1]));
@@ -753,11 +791,11 @@ export function publicCanOvercall(state,seat,target){
  * Public hand sizes and the unseen pool are upper bounds, not locations. The
  * original coarse proof is retained first for AI policy continuity; expanded
  * mode covers exact strength/suit feasibility across all combination families. */
-function certifiedExit(state, seat, moves, expanded = false) {
+function certifiedExit(state, seat, moves, expanded = false, tributeAware = false) {
   const hand = state.hands[seat], target = state.trick;
   if (hand.length < 2 || hand.length > 10 || target?.seat === (seat+2)%4) return null;
   const largest = Math.max(...state.hands.map((cards,i)=>i===seat?0:cards.length));
-  const publicModel=expanded?publicThreatModel(state,seat):null;
+  const publicModel=expanded?publicThreatModel(state,seat,tributeAware):null;
   if(expanded&&!publicModel)return null;
   const coarse=expanded?null:publicCardCount(state,seat);
   function unbeatable(c) {
@@ -796,7 +834,7 @@ export function coachAdvice(state, seat = state?.turn) {
   const danger = Math.min(...otherCounts, 27);
   const partnerLeading = !!target && state.trick.seat === partner;
   let move = chooseFromLegalMoves(state, seat, moves);
-  const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves,true);
+  const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves,true,true);
   let reason, lesson;
   if (certificate) {
     move=certificate.move;
