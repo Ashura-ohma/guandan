@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""ADB/UIAutomator smoke on a fresh, isolated Android emulator only.
+Do not run against a physical or user device, never bypass Play Protect or alter APK security.
+"""
+import argparse,json,re,struct,subprocess,time,traceback
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+PKG='io.neonguandan.collectorspreview';ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');args=parser.parse_args()
+if not re.fullmatch(r'emulator-\d+',args.serial):raise SystemExit('Only an emulator serial is accepted')
+args.out.mkdir(parents=True,exist_ok=True)
+report={'status':'NOT_RUN','native_device_verified':False,'emulator_verified':False,'checks':[]}
+def adb(*argv,check=True,timeout=40):return subprocess.run(['adb','-s',args.serial,*argv],check=check,capture_output=True,timeout=timeout).stdout
+def shell(*argv):return adb('shell',*argv).decode(errors='replace').strip()
+def require(value,msg):
+ if not value:raise AssertionError(msg)
+def step(label):report['checks'].append(label);print('PASS',label,flush=True)
+def screenshot(name):
+ data=adb('exec-out','screencap','-p');require(data[:8]==b'\x89PNG\r\n\x1a\n','Invalid emulator screenshot')
+ (args.out/(name+'.png')).write_bytes(data);return struct.unpack('>II',data[16:24])
+def window():
+ shell('uiautomator','dump','/sdcard/guandan-ci-window.xml')
+ raw=adb('shell','cat','/sdcard/guandan-ci-window.xml')
+ (args.out/'window-last.xml').write_bytes(raw);return ET.fromstring(raw)
+def label(n):return ((n.get('text') or '')+' '+(n.get('content-desc') or '')).strip()
+def locate(pattern,timeout=30):
+ end=time.monotonic()+timeout;last=[]
+ while time.monotonic()<end:
+  try:
+   nodes=list(window().iter('node'));last=[label(n) for n in nodes if label(n)]
+   matches=[n for n in nodes if re.search(pattern,label(n)) and n.get('enabled')=='true']
+   if matches:
+    def rank(n):
+     r=list(map(int,re.findall(r'\d+',n.get('bounds',''))));area=(r[2]-r[0])*(r[3]-r[1]) if len(r)==4 else 10**12
+     return (not(n.get('clickable')=='true'),area)
+    return min(matches,key=rank)
+  except (subprocess.SubprocessError,ET.ParseError):pass
+  time.sleep(.35)
+ raise AssertionError('No enabled UI element '+pattern+'; last accessible labels: '+repr(last[:35]))
+def tap(pattern):
+ n=locate(pattern);ints=list(map(int,re.findall(r'\d+',n.get('bounds',''))));require(len(ints)==4 and ints[2]>ints[0] and ints[3]>ints[1],'UI element missing bounds: '+pattern)
+ shell('input','tap',str((ints[0]+ints[2])//2),str((ints[1]+ints[3])//2))
+def launch():
+ result=shell('am','start','-W','-n',ACTIVITY);require('Status: ok' in result,'Android launch failed: '+result)
+def wait_landscape(timeout=25):
+ end=time.monotonic()+timeout
+ while time.monotonic()<end:
+  width,height=screenshot('landscape-table')
+  if width>height:return
+  time.sleep(1)
+ raise AssertionError('Native orientation command did not reach landscape')
+try:
+ require(shell('getprop','ro.kernel.qemu')=='1' or shell('getprop','ro.boot.qemu')=='1','Refusing non-emulator Android target')
+ require(not shell('pm','list','packages',PKG),'Fresh isolated emulator required; existing app data must not be touched')
+ report['status']='RUNNING';report['sdk']=shell('getprop','ro.build.version.sdk');report['device']=shell('getprop','ro.product.model')
+ require('Success' in adb('install',str(args.apk),timeout=120).decode(),'APK installation unsuccessful');step('Android package installation')
+ # Airplane mode and Wi-Fi off only on isolated emulator; no changes to the user's device.
+ shell('cmd','connectivity','airplane-mode','enable');shell('svc','wifi','disable');shell('svc','data','disable');require(shell('settings','get','global','airplane_mode_on')=='1','Could not confirm emulator offline mode')
+ launch();locate('经典升级',60);screenshot('offline-lobby');step('Offline native Activity launch and actual WebView lobby')
+ tap('经典升级');locate(r'提示',30);locate(r'27\s*张',15);screenshot('portrait-table');step('Native touch starts a real 27-card game')
+ tap(r'提示');tap(r'^出牌(?: 出牌)?$');time.sleep(8);locate(r'提示',30);screenshot('after-play');step('Native WebView hint and play, then next human turn')
+ tap(r'^横屏(?: 横屏)?$');wait_landscape();step('Native orientation command rotates actual emulator')
+ shell('input','keyevent','KEYCODE_HOME');time.sleep(2);shell('am','force-stop',PKG);launch();locate('继续未完牌局',30);remaining=locate(r'还剩\s*\d+\s*张',15);count=int(re.search(r'还剩\s*(\d+)\s*张',label(remaining)).group(1));require(0<count<27,'Saved hand count did not reflect the actual touch-play');report['restored_hand_count']=count;screenshot('restored-lobby');tap('继续未完牌局');locate(r'提示',30);screenshot('restored-table');step('Background, process stop and relaunch preserve resumable game')
+ logs=adb('logcat','-d','-s','AndroidRuntime:E',timeout=30).decode(errors='replace');(args.out/'android-runtime.log').write_text(logs)
+ require(not ('FATAL EXCEPTION' in logs and 'Process: '+PKG in logs),'Fatal AndroidRuntime exception for game')
+ report['status']='PASS';report['emulator_verified']=True
+except Exception as e:
+ report['status']='FAIL';report['error']=str(e);traceback.print_exc()
+ try:screenshot('failure-screen')
+ except Exception:pass
+ try:(args.out/'android-runtime.log').write_bytes(adb('logcat','-d','-s','AndroidRuntime:E',timeout=30))
+ except Exception:pass
+ raise
+finally:(args.out/'emulator-result.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')

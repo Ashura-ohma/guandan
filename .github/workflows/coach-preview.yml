@@ -1,4 +1,4 @@
-name: Build offline studio preview
+name: Build offline collectors preview
 on:
   pull_request:
     branches: [main]
@@ -22,14 +22,14 @@ jobs:
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager "build-tools;35.0.0"
-      - name: Build and verify studio preview
+      - name: Build and verify collectors preview
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash android/build-studio-preview.sh
+        run: bash android/build-collectors-preview.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: guandan-studio-preview-apk
-          path: android/build/studio-preview/
+          name: guandan-collectors-preview-apk
+          path: android/build/collectors-preview/
           if-no-files-found: error
           retention-days: 14
 
@@ -79,5 +79,30 @@ jobs:
         with:
           name: guandan-mobile-screenshots
           path: qa/screenshots/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Optional official SDK native smoke, intended only on the final 4.0 candidate.
+  android-emulator-qa:
+    needs: android-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: guandan-collectors-preview-apk
+          path: android/build/collectors-preview/
+      - name: Verify downloaded artifact before native launch
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 android/verify-collectors-preview.py android/build/collectors-preview --expected-head "$PR_HEAD_SHA"
+      - name: Native Android emulator test (reports NOT_RUN if KVM unavailable)
+        run: bash android/run-emulator-ci.sh android/build/collectors-preview/neon-guandan-collectors-preview-4.0.0.apk android-emulator-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guandan-android-emulator-evidence
+          path: android-emulator-evidence/
           if-no-files-found: error
           retention-days: 14
