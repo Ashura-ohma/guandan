@@ -118,3 +118,13 @@ test('native pause, visibility and pagehide compose without accidentally resumin
  h.sandbox.document.hidden=true;h.events.visibilitychange();h.events['guandan-resume']();assert.equal(h.sandbox.inspect().paused,true);assert.equal(h.tick(),false);
  h.sandbox.document.hidden=false;h.events.visibilitychange();assert.equal(h.sandbox.inspect().paused,false);assert.equal([...h.tasks.values()].filter(t=>t.ms===1300).length,1);
 });
+
+test('public counting panel shows aggregate estimates and never exposes hidden hands',()=>{
+ const h=harness();h.click('mode:classic');const s=h.sandbox.inspect().state;
+ const before=JSON.stringify(s);h.click('history');h.click('card-count');
+ assert.match(h.node('modal-content').innerHTML,/外面还有 81 张/);
+ assert.match(h.node('modal-content').innerHTML,/无法确定牌在哪一家/);
+ assert.equal(JSON.stringify(s),before);
+ h.click('card-count-back');assert.match(h.node('modal-content').innerHTML,/整局出牌记录/);h.click('hand-plan');assert.match(h.node('modal-content').innerHTML,/手牌拆解/);assert.match(h.node('modal-content').innerHTML,/不是最佳出牌顺序/);h.click('plan-back');
+ h.click('modal-close');assert.equal(JSON.stringify(s),before);
+});

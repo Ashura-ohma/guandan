@@ -35,7 +35,7 @@ export SIGNING_PASSWORD_FILE=/private/path/password.txt
 
 ## 实现与安全
 
-`prepare-assets.py` 复制项目根目录的 `index.html`、`style.css`、`game.js`、`engine.js`、`audio.js` 和 `hand-layout.js`，向打包版本增加 CSP 以及 Android 触控样式。构建输出 `asset-checksums.json` 记录输入与 APK 资源校验和，便于核对最终包版本。
+`prepare-assets.py` 复制项目根目录的 `index.html`、`style.css`、`game.js`、`engine.js`、`audio.js` 、`hand-layout.js` 和第三方 MIT 许可证，向打包版本增加 CSP 以及 Android 触控样式。构建输出 `asset-checksums.json` 记录输入与 APK 资源校验和，便于核对最终包版本。
 
 WebView 使用被本地拦截的 HTTPS origin，并只读取六个固定 APK 内资源。资源请求按完整 URL 及 GET 方法精确匹配；查询串、片段、端口、大小写别名、编码路径和目录穿越均不能扩大白名单。其余资源路径、外部页面、网络请求、文件访问和 Content URI 访问均不允许。没有 JavaScript-native bridge、广告、分析 SDK、后台服务或远程代码。WebView 本地存储保存牌局与统计，Android 系统备份关闭。
 

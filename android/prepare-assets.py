@@ -7,7 +7,7 @@ import shutil
 
 root = Path(__file__).resolve().parents[1]
 out = root / 'android/build/assets/www'
-files = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js')
+files = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'third_party/guandan-poker-platform.LICENSE')
 for filename in files:
     if not (root / filename).is_file():
         raise SystemExit(f'Missing game asset: {filename}')
@@ -16,6 +16,7 @@ if out.exists():
 out.mkdir(parents=True)
 for filename in files:
     source = root / filename
+    (out / filename).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, out / filename)
 html = (out / 'index.html').read_text()
 csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"

@@ -21,3 +21,8 @@ body.playing{overflow:hidden}body.playing header{display:none}#game{height:100dv
 /* Passing belongs beside the seat name so retained cards never collide with utilities. */
 .play-owner .pass-badge{margin:0;font-size:10px;line-height:14px;letter-spacing:1px;color:#efe0bb;background:#143b2c66;padding:0 4px;border-radius:4px}#history-top{display:none}
 @media(orientation:landscape) and (max-height:360px){#history-top{display:block}.table-utilities{display:none}.play-owner .pass-badge{font-size:8px;line-height:11px;padding:0 2px}}
+
+/* Public counting panel: compact, no additional table navigation on narrow screens. */
+.card-count-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:8px;margin:12px 0}
+.card-count-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid #ffffff28;border-radius:8px;background:#ffffff0c}
+.card-count-item span{font-variant-numeric:tabular-nums;color:#f4ce79}

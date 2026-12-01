@@ -396,6 +396,30 @@ function historyContainsLastAction(actions, action) {
     || (action.number !== undefined && item.number === action.number));
 }
 
+/**
+ * Public card counting, adapted from Guandan-Poker-Platform counting.ts (MIT).
+ * Version: 03dfbb684d3403bb045ba470005283b012ff12b4.
+ * Counts cards outside the viewer's hand that have not been publicly played.
+ * Includes partner and opponents combined; never reveals individual hands.
+ */
+export function countUnseen(myHand, played, level = 2) {
+  const remaining = new Array(17).fill(0);
+  for (let code = 2; code <= 14; code++) remaining[code] = 8;
+  remaining[15] = 2; remaining[16] = 2;
+  let wildRemaining = 2;
+  const seen = new Set();
+  for (const c of [...myHand, ...played]) {
+    if (!c || !Number.isInteger(c.rank) || c.rank < 2 || c.rank > 16 || seen.has(c.id)) continue;
+    seen.add(c.id);
+    remaining[c.rank] = Math.max(0, remaining[c.rank] - 1);
+    if (isWild(c, level)) wildRemaining = Math.max(0, wildRemaining - 1);
+  }
+  return { remaining, wildRemaining, total: remaining.reduce((a, b) => a + b, 0) };
+}
+export function publicCardCount(state, seat = 0) {
+  const played = (state.history || []).filter(e => e.type === 'play').flatMap(e => e.cards || []);
+  return countUnseen(state.hands[seat] || [], played, state.level);
+}
 function groupCounts(cards, level) {
   const counts = new Map();
   for (const c of cards) if (!isWild(c, level)) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
@@ -411,6 +435,25 @@ function handCost(cards, level) {
     else score += 1.7 + (rankStrength(rank, level) < 11 ? 0.25 : -0.25);
   }
   return score + cards.filter(c => isWild(c, level)).length * 0.1;
+}
+/**
+ * Greedy hand decomposition adapted from platform ai/power.ts (MIT).
+ * Returns a legal partition of the viewer's own hand, not an optimal strategy.
+ * Cap candidate generation by actual hand size and reuse the local rules engine.
+ */
+export function suggestHandPlan(hand, level) {
+  let rest = hand.slice();
+  const groups = [];
+  while (rest.length) {
+    const options = getLegalMoves({hands:[rest],turn:0,level,trick:null,result:null},0);
+    let best = null;
+    for (const o of options) if (!best || o.cards.length > best.cards.length) best = o;
+    if (!best) break;
+    const used = new Set(best.ids);
+    groups.push(best);
+    rest = rest.filter(c => !used.has(c.id));
+  }
+  return {groups, remaining: rest, estimatedPlays: groups.length + rest.length};
 }
 /** Fair heuristic AI: reads own cards, public played cards and opponents' hand sizes only. */
 export function chooseMove(state, seat = state.turn) {

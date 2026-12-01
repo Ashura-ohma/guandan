@@ -1,7 +1,6 @@
 # Original Guandan engine
 
-`engine.js` is an original, dependency-free ES module. No game code, assets, AI
-models, or packages were copied from a third-party game.
+`engine.js` is an original, dependency-free ES module. The base rules engine and AI are original. The public counting and greedy hand-plan functions adapt MIT-licensed upstream modules; see UPSTREAM.md.
 
 ## API
 
@@ -85,3 +84,6 @@ card-conservation and termination assertions.
 ## Public trick display (1.1.0)
 
 `getTrickTimeline(state)` reconstructs completed and ongoing tricks from public history; `getCurrentTrick(state)` returns four-seat last plays, last actions, and current winner. Passes do not erase a seat’s last play. A closed trick clears the current table immediately while remaining replayable. These helpers do not mutate saved state and accept version-1 histories, including missing closure markers. See `tests/tricks.test.js` for an independent incremental oracle over full games.
+
+- `publicCardCount(state, seat)`: aggregate unseen rank counts based only on own hand and public play history.
+- `suggestHandPlan(hand, level)`: a non-optimal greedy legal partition of own cards; no hidden information.
