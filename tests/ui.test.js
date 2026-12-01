@@ -692,3 +692,8 @@ test('coach bomb comparison preselects actual ordinary alternative and never pla
 test('optional equal-score AI variety setting is frozen per new deal and restores without changing existing hand',()=>{
  const h=harness();h.click('mode:classic');const before=JSON.stringify(h.sandbox.inspect().state);h.click('game-settings');h.click('varied-ai-toggle');assert.equal(JSON.parse(h.storage.get('guandan-settings')).variedAIEnabled,true);assert.equal(JSON.stringify(h.sandbox.inspect().state),before);h.click('modal-close');h.click('home');h.click('mode:quick');h.click('restart');assert.equal(h.sandbox.inspect().state.variedAI,true);h.click('home');const restored=harness(h.storage);restored.click('resume-table');assert.equal(restored.sandbox.inspect().state.variedAI,true);
 });
+
+test('repeated hints on the same public hand build distinct alternatives once and invalidate after a real move',()=>{
+ const h=harness();let calls=0;h.sandbox.distinctHints=moves=>{calls++;return engine.distinctHints(moves)};h.click('mode:classic');h.click('hint');assert.equal(calls,1);h.click('hint');h.events.resize();h.click('hint');assert.equal(calls,1);
+ h.click('play');assert.equal(h.sandbox.inspect().state.moveNumber,1);let ticks=0;while(h.sandbox.inspect().state.turn!==0&&!h.sandbox.inspect().state.result){assert(h.tick());assert(++ticks<20)}h.click('hint');if(!h.node('hint').disabled)assert.equal(calls,2);
+});

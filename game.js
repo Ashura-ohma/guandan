@@ -64,7 +64,12 @@ function userGesture(){if(routeAudioPaused)return Promise.resolve(false);const h
 }
 function rememberSelection(){selectionHistory.push({ids:[...selected],move:selectionMove});if(selectionHistory.length>30)selectionHistory.shift()}
 function clearSelectionHistory(){selectionHistory=[];selectionMove=null;legalCache=null}
-function legalMoves(){const key=state?`${state.moveNumber}:${state.turn}:${state.hands[0].map(c=>c.id).join(',')}:${state.trick?.combo?.key||''}`:'';if(legalCache?.key!==key)legalCache={key,moves:state?getLegalMoves(state,0):[]};return legalCache.moves}
+function legalMoves(){
+ const combo=state?.trick?.combo,key=state?`${state.moveNumber}:${state.turn}:${state.level}:${state.tribute?.phase||''}:${!!state.result}:${state.hands[0].map(c=>c.id).join(',')}:${combo?.type||''}:${combo?.size||''}:${combo?.key??''}`:'';
+ if(legalCache?.key!==key||legalCache?.state!==state)legalCache={key,state,moves:state?getLegalMoves(state,0):[],hints:null};
+ return legalCache.moves;
+}
+function hintChoices(){const moves=legalMoves();if(legalCache.hints===null)legalCache.hints=distinctHints(moves);return legalCache.hints}
 // The active hand and its credited statistics share a single atomic localStorage record.
 // The separate stats/match keys are retained as compatibility mirrors, never authoritative
 // when a versioned checkpoint is present.
@@ -647,7 +652,7 @@ function showTributeChoice(){
 
 function showCoachAdvice(){const a=coachAdvice(state,0);if(!a)return;sound('hint');modal(`<div class="modal-eyebrow">教练 · ${a.lesson}</div><h2>${a.move?comboLabel(a.move.combo):'建议不出'}</h2><p>${a.reason}</p><div class="coach-cards">${a.move?a.move.cards.map(cardLabel).join(' '):'保留手牌'}</div><p class="coach-note">仅依据公开信息与当前手牌，建议不保证最佳。你仍然决定怎么打。</p><button class="play-button wide" id="coach-select">${a.move?'选中这些牌':'返回牌桌'}</button>${a.alternative?`<div class="coach-card"><b>另一种：保留火力</b><p>${a.alternative.reason}</p><small>${a.alternative.move.cards.map(cardLabel).join(' ')}</small></div><button class="secondary wide" id="coach-alternative">选中保留火力方案</button>`:''}`);const apply=m=>{const applied=!!m&&canHumanTurn();if(applied){rememberSelection();selected=new Set(m.ids);selectionMove=m;hintIndex=0}closeModal();if(applied)revealHintSelection()};$('#coach-select').onclick=()=>apply(a.move);if(a.alternative)$('#coach-alternative').onclick=()=>apply(a.alternative.move)}
 function showCoachFeedback(f){if(!f)return;modal(`<div class="modal-eyebrow">教练 · ${f.lesson}</div><h2>${f.title}</h2><p>${f.explanation}</p><div class="coach-card"><b>教练原建议</b><p>${f.suggested}</p><small>${f.recommendation}</small></div><p class="coach-note">这是教学建议，不按胜负倒推判断，也不读取对手暗牌。</p><button class="play-button wide" id="coach-continue">继续牌局</button>`);$('#coach-continue').onclick=closeModal}
-$('#hint').onclick=()=>{if(!canHumanTurn()||tributePending(state))return;userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=distinctHints(legalMoves());if(!moves.length)return toast(state.trick?.seat===2?'搭档领先，当前没有能接的牌，可以不出':'没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);syncSelectedButtons();selectionLabel();revealHintSelection();$('#hint').textContent='换个提示';sound('hint')};
+$('#hint').onclick=()=>{if(!canHumanTurn()||tributePending(state))return;userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=hintChoices();if(!moves.length)return toast(state.trick?.seat===2?'搭档领先，当前没有能接的牌，可以不出':'没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);syncSelectedButtons();selectionLabel();revealHintSelection();$('#hint').textContent='换个提示';sound('hint')};
 $('#sort').onclick=()=>{if(!tableInputActive())return;const orders=['rank','group','suit'];settings.handOrder=orders[(orders.indexOf(settings.handOrder)+1)%orders.length];save('settings',settings);renderHand();selectionLabel()};
 $('#auto').onclick=()=>{if(!tableInputActive()||state.result)return;abortRange(true);userGesture();auto=!auto;selected.clear();clearSelectionHistory();render();schedule();toast(auto?'已托管，再点一次就能接手':'已接手，轮到你时可出牌')};
 $('#home').onclick=()=>{if(!tableInputActive())return;orientationGeneration++;abortRange(true);cancelAI();cancelResult();persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI();focusLobbyEntry()};

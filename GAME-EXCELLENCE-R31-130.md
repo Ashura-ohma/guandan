@@ -241,3 +241,6 @@ Actual ordered integrated source: ℹ tests 226; ℹ pass 226; ℹ fail 0. Indep
 
 ## R103 — optional deterministic equal-score play variation, default off and paired noninferiority (candidate)
 Actual ordered integrated source: ℹ tests 229; ℹ pass 229; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R104 — cache distinct hint list by actual turn; 180×12 benchmark 1106.89→100.51ms (candidate)
+Actual ordered integrated source: ℹ tests 230; ℹ pass 230; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
