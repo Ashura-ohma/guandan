@@ -148,3 +148,6 @@ CI 46668302989 verified real Android35 APK install/offline lobby/27 actual pack-
 
 ## R74 — replay and verify saved public checkpoint history（候选）
 两屏16项历史/回合/牌权/牌型/结算伪造旧接受→新拒绝，重建四家初始27张并用实际引擎重放，兼容合法旧记录。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。
+
+## R75 — scope storage warnings to actual recovery and durable writes（候选）
+真实两窗坏局→新开正确清原警告、设置警告独立，兼容镜像失败不得误报主记录未存，真实结算精确一次。 集成：ℹ tests 208；ℹ pass 208；ℹ fail 0；专项浏览器入口新增CI。

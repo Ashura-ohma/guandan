@@ -272,7 +272,7 @@ test('settings and old counters with bad types use safe defaults/clamped values'
 test('versioned settlement survives partial mirror writes exactly once',()=>{
  class Interrupted extends Map{set(k,v){if(this.fail&&['guandan-stats','guandan-match'].includes(k))throw new Error('disk failure');return super.set(k,v)}}
  const storage=new Interrupted(),h=harness(storage);storage.fail=true;
- completeFixture(h);assert.match(h.node('save-warning').textContent,/存储不可用或已满/);
+ completeFixture(h);assert.equal(h.node('save-warning').hidden,true,'authoritative game checkpoint succeeded despite redundant mirror failures');
  assert.equal(storage.get('guandan-stats'),undefined);assert.equal(JSON.parse(storage.get('guandan-game')).stats.wins,1);
  storage.fail=false;const restored=harness(storage);assert.equal(restored.sandbox.inspect().stats.rounds,1);assert.equal(restored.sandbox.inspect().match.level,5);
  restored.click('mode:classic');assert.equal(restored.sandbox.inspect().state.level,5);assert.equal(harness(storage).sandbox.inspect().stats.wins,1);

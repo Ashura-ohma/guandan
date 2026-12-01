@@ -2,7 +2,7 @@ import {beginTribute,getTributeChoices,submitTribute,tributePending,validTribute
 import {arrangeHand,computeHandLayout,assessSelection,sameDeclaration} from './hand-layout.js';
 import {createGameAudio,createLocalMusic} from './audio.js';
 const $=s=>document.querySelector(s), names=['你','小岚','阿曜 · 搭档','星野'], icons=['♠','☾','✦','◇'];
-let storageNotice='';
+const failedStorageReads=new Map();
 const failedStorageWrites=new Set(), storageWriteNotice='本机存储不可用或已满，本局仍可玩，但新进度可能无法保存。';
 let aiEpoch=0;
 let settings=normalizeSettings(read('settings',{})), stats=normalizeStats(read('stats',{})), match=normalizeMatch(read('match',{})), state=null,mode='classic',selected=new Set(),timer=null,resultTimer=null,resultEpoch=0,toastTimer=null,hintIndex=0,auto=false,paused=false,roundSaved=false,reviewIndex=0,landscapeLocked=false,selectionMove=null,selectionHistory=[],pickerOpen=false,legalCache=null,nativePaused=false,pageAway=false;
@@ -154,16 +154,16 @@ function checkedState(s){
 function restoreCheckpoint(){
  const raw=read('game',null);
  if(raw===null)return;
- if(!objectRecord(raw)||raw.schema!==undefined&&raw.schema!==2){storageNotice='旧牌局格式无法恢复，仍可开始新局。';return}
+ if(!objectRecord(raw)||raw.schema!==undefined&&raw.schema!==2){failedStorageReads.set('game','旧牌局格式无法恢复，仍可开始新局。');return}
  if(raw.schema===2){
   if(integerIn(raw.stats?.rounds,0,Number.MAX_SAFE_INTEGER-1)&&integerIn(raw.stats?.wins,0,raw.stats.rounds))stats=normalizeStats(raw.stats);
-  else storageNotice='对局统计已尝试从上次兼容记录恢复。';
+  else failedStorageReads.set('game','对局统计已尝试从上次兼容记录恢复。');
   if(validLevels(raw.match?.levels)&&levelValue(raw.match?.level))match=normalizeMatch(raw.match);
-  else storageNotice='升级记录已尝试从上次兼容记录恢复。';
+  else failedStorageReads.set('game','升级记录已尝试从上次兼容记录恢复。');
  }
  if(raw.state===null)return;
  if(!['classic','quick','practice'].includes(raw.mode??'classic')||!checkedState(raw.state)){
-  storageNotice='上次牌局记录不完整，无法安全继续。积分仍会尽量保留；开始新局将替换旧牌局。';return;
+  failedStorageReads.set('game','上次牌局记录不完整，无法安全继续。积分仍会尽量保留；开始新局将替换旧牌局。');return;
  }
  state=raw.state;mode=raw.mode??'classic';roundSaved=raw.roundSaved===true&&!!state.result;
  if(!validLevels(state.teamLevels))state.teamLevels=[...match.levels];
@@ -171,18 +171,22 @@ function restoreCheckpoint(){
  if(!validHistory(state.lastAction))state.lastAction=state.history.at(-1)||null;
  settleRound();
 }
-function paintStorageNotice(){const notice=failedStorageWrites.size?storageWriteNotice:storageNotice;const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}}
-function read(key,fallback){try{return JSON.parse(localStorage.getItem('guandan-'+key))??fallback}catch{if(!storageNotice)storageNotice='本机记录暂时无法读取，已使用安全默认值。';return fallback}}
-function save(key,data){
- try{localStorage.setItem('guandan-'+key,JSON.stringify(data));if(failedStorageWrites.delete(key))paintStorageNotice();return true}catch{
+function paintStorageNotice(){const notice=failedStorageWrites.size?storageWriteNotice:failedStorageReads.get('game')||failedStorageReads.values().next().value||'';const el=$('#save-warning');if(el){el.hidden=!notice;el.textContent=notice}}
+function read(key,fallback){try{return JSON.parse(localStorage.getItem('guandan-'+key))??fallback}catch{if(!failedStorageReads.has(key))failedStorageReads.set(key,'本机记录暂时无法读取，已使用安全默认值。');return fallback}}
+function save(key,data,required=true){
+ try{localStorage.setItem('guandan-'+key,JSON.stringify(data));const recoveredWrite=failedStorageWrites.delete(key),recoveredRead=failedStorageReads.delete(key);if(recoveredWrite||recoveredRead)paintStorageNotice();return true}catch{
+  // Compatibility mirrors are redundant once the authoritative schema:2
+  // checkpoint succeeded. Failing these must not falsely say progress was lost.
+  if(!required)return false;
   const warn=failedStorageWrites.size===0;failedStorageWrites.add(key);paintStorageNotice();if(warn)toast(storageWriteNotice);return false;
  }
 }
 function persist(){
  const checkpoint={schema:2,state,mode,roundSaved,stats,match};
  if(!save('game',checkpoint))return false;
- // A crash between any two writes is handled by the full record above.
- if(state?.result&&roundSaved){save('stats',stats);save('match',match)}
+ // The newly saved main record also contains valid stats and match values.
+ const statsRead=failedStorageReads.delete('stats'),matchRead=failedStorageReads.delete('match');if(statsRead||matchRead)paintStorageNotice();
+ if(state?.result&&roundSaved){save('stats',stats,false);save('match',match,false)}
  return true;
 }
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),2300)}
