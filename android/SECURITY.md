@@ -33,7 +33,7 @@
 
 `onPause` 等待 JavaScript 事件分发回调后调用 `WebView.onPause` / `pauseTimers`。回调携带生命周期编号及 WebView 身份检查，快速恢复或销毁不会让旧回调再次冻结当前页面。JavaScript 回调说明同步事件处理器已运行，不代表异步 AudioContext 挂起和设备音频输出已完成；必须检查真实设备。
 
-当前未实现原生 AudioManager 音频焦点，也未创建音频桥接。启动时不主动抢占其他应用音频。WebView / 系统的焦点策略、来电、duck、蓝牙和耳机拔出行为不能仅凭这些源码测试保证；需要按 README 的设备清单验收。[Android 官方音频焦点要求](https://developer.android.com/media/optimize/audio-focus)说明完整跨应用音频协调还需要专门的焦点集成。
+R28 将活动内的物理音量键指向 STREAM_MUSIC 媒体音量（不会更改铃声音量或强制设置系统音量），仍未实现原生 AudioManager 音频焦点，也未创建音频桥接。启动时不主动抢占其他应用音频。WebView / 系统的焦点策略、来电、duck、蓝牙和耳机拔出行为不能仅凭这些源码测试保证；需要按 README 的设备清单验收。[Android 官方音频焦点要求](https://developer.android.com/media/optimize/audio-focus)说明完整跨应用音频协调还需要专门的焦点集成。
 
 ## 验证与未验证事项
 

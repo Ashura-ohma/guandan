@@ -45,7 +45,7 @@ function fixture(settings = {}, options = {}) {
     }
     connect(destination) { this.destination = destination; }
     disconnect() { this.disconnected = true; }
-    start(when) { this.startTime = when; this.context.sources.push(this); }
+    start(when,offset=0) { this.startTime = when; this.offset=offset;this.context.sources.push(this); }
     stop(when = this.context.currentTime) {
       this.stopTime = when;
       if (when <= this.context.currentTime) this.end();
@@ -69,10 +69,11 @@ function fixture(settings = {}, options = {}) {
     createStereoPanner() { const n=new Node(this,'panner'); n.pan=new Param(); return n; }
     createBiquadFilter() { return new Node(this, 'filter'); }
     createBufferSource() { return new Node(this, 'buffer-source'); }
-    createBuffer(channels, size) {
+    createBuffer(channels, size, rate) {
+      if(options.toneBufferFailure&&rate===24000&&size===23040)throw Error('sample allocation unavailable');
       this.bufferCount = (this.bufferCount || 0) + 1;
       const data = new Float32Array(size);
-      return { getChannelData: () => data };
+      const b={getChannelData:()=>data, length:size, sampleRate:rate}; (this.buffers??=[]).push(b);return b;
     }
     change(state, method) {
       if (options.deferTransitions) return new Promise(resolve => this.pending.push(() => {
@@ -169,7 +170,8 @@ test('effects-only mode never runs the music scheduler, and supports each cue', 
   }
   assert.equal(f.audio.playEffect('unknown'), false);
   assert.equal(f.timers.size, 0);
-  assert.equal(f.context.bufferCount, 1, 'noise buffer is reused across cues');
+  assert.equal(f.context.buffers.filter(b=>b.length===Math.ceil(48000*.42)).length,1,'paper noise cache is reused across cues');
+  assert.ok(f.audio.getState().cachedTones>0&&f.audio.getState().cachedTones<=24);
   assert.ok(f.context.sources.every(source => source.disconnected), 'all ended sources disconnect');
   await f.audio.destroy();
 });
@@ -305,7 +307,8 @@ test('extended music playback retains only a small bounded set of live nodes', a
     assert.equal(f.timers.size, 1);
   }
   assert.ok(f.context.sources.length > 500, 'multiple full musical phrases were exercised');
-  assert.equal(f.context.bufferCount, 1);
+  assert.equal(f.context.buffers.filter(b=>b.length===Math.ceil(48000*.42)).length,1);
+  assert.ok(f.audio.getState().cachedTones<=24);
   await f.audio.destroy();
   assert.ok(f.context.nodes.every(node => node.disconnected));
 });
@@ -452,8 +455,9 @@ test('deal creates four staggered seat riffles; a tap or ordinary play never duc
   await f.audio.unlock();
   const start=f.context.sources.length;
   assert.equal(f.audio.playEffect('deal'),true);
-  const papers=f.context.sources.slice(start).filter(s=>s.nodeType==='buffer-source');
+  const papers=f.context.sources.slice(start).filter(s=>s.nodeType==='buffer-source'&&s.buffer?.length===Math.ceil(48000*.42));
   assert.deepEqual(papers.map(s=>Math.round((s.startTime-papers[0].startTime)*1000)),[0,62,121,177]);
+ assert.deepEqual(papers.map(s=>Math.round(s.offset*1000)),[18,74,130,186]);
   const duckGain=f.context.nodes[0].destination.gain;
   f.audio.playEffect('select'); f.audio.playEffect('play');
   assert.equal(duckGain.events.filter(e=>e.method==='setTargetAtTime').length,0);
@@ -544,5 +548,53 @@ test('voice pressure bounds resources without evicting live result cues for lowe
    f.tick(.04);
  }
  assert.ok(reachedCap,'stress actually exercises the voice limit');
+ await f.audio.destroy();
+});
+
+
+test('small per-note acoustic buffer bank is deterministic, finite, cached, and disposed',async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true});await f.audio.unlock();
+ // All generated instrument samples are fixed-rate; the original waveforms
+ // are in memory only, no file or network-backed media.
+ const notes=()=>f.context.buffers.filter(b=>b.sampleRate===24000);
+ assert.ok(notes().length>=2);const first=notes()[0];
+ assert.equal(first.length,23040);
+ const samples=first.getChannelData(0);
+ assert.ok(samples.every(Number.isFinite));
+ assert.ok(samples.some(x=>Math.abs(x)>.5));
+ assert.equal(samples[0],0);
+ const repeat=fixture({musicEnabled:true});await repeat.audio.unlock();
+ assert.deepEqual([...repeat.context.buffers.find(b=>b.sampleRate===24000).getChannelData(0)], [...samples]);
+ await repeat.audio.destroy();
+ const before=f.audio.getState().cachedTones;
+ assert.equal(f.audio.playEffect('deal'),true);f.tick(.8);
+ const dealCount=notes().length;f.tick(.8);f.audio.playEffect('deal');
+ assert.ok(notes().length<=dealCount+2,'common tones reused');
+ for(let i=0;i<1300;i++)f.tick();
+ assert.ok(f.audio.getState().cachedTones>=before&&f.audio.getState().cachedTones<=24);
+ await f.audio.destroy();assert.equal(f.audio.getState().cachedTones,0);
+});
+
+test('paper noise grains use a bounded reusable bank and smooth band filtering',async()=>{
+ const f=fixture({effectsEnabled:true});await f.audio.unlock();const offsets=[];
+ for(let i=0;i<4;i++){
+   const from=f.context.sources.length;f.audio.playEffect('play',{count:1});f.context.advance(.25);
+   const grain=f.context.sources.slice(from).find(n=>n.nodeType==='buffer-source'&&n.buffer?.sampleRate===48000);
+   assert.ok(grain);offsets.push(Math.round(grain.offset*1000));
+   assert.equal(grain.destination.type,'bandpass');
+ }
+ assert.deepEqual(offsets,[15,72,129,15]);await f.audio.destroy();
+});
+
+
+test('when note-buffer allocation fails, oscillator fallback preserves a playable score and cues', async()=>{
+ const f=fixture({musicEnabled:true,effectsEnabled:true},{toneBufferFailure:true});
+ assert.equal(await f.audio.unlock(),true);assert.equal(f.audio.getState().musicPlaying,true);
+ assert.equal(f.audio.getState().cachedTones,0);
+ assert.equal(f.audio.playEffect('deal'),true);
+ assert.equal(f.audio.playEffect('win'),true);
+ f.tick(.08);
+ assert.ok(f.context.sources.some(s=>s.nodeType==='oscillator'));
+ assert.equal(f.audio.getState().error,null);
  await f.audio.destroy();
 });

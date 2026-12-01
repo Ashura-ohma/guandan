@@ -16,7 +16,7 @@ string release. A bomb uses a low drum plus a rising string gesture. Winning and
 losing get distinct cadences. Bombs and results briefly lower **only** the music
 using an independent mix fader, then restore it. Muting effects, pausing or
 disposal cannot leave an old duck envelope running after the next deal.
-There is still one scheduler, one cached mono noise block, no decoder/network
+There is still one scheduler, no imported audio assets or decoder/network
 dependency in the APK and no sound unless the player opts in.
 
 ### R18: adaptive chamber arrangement and table feedback
@@ -67,6 +67,78 @@ and [sound design](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/ma
 scene-specific instruments, distinct cue priorities, mix automation, and
 visual equivalents. Tests follow [Superpowers verification before completion](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion).
 No external source code, copyrighted recordings or assets are included.
+
+### R28: silk and bamboo timbre + softer table contacts
+
+R18 improved the arrangement, but its lead voices were still basic triangle
+and sine approximations, and repeated paper friction always started from the
+same high-passed noise. R28 preserves the composition, timing, four music
+scenes, priorities and controls while addressing those specific issues:
+
+- **Silk string:** model each note with six harmonic modes, individually
+  damped over time, an intentionally slight upper-string stiffness, moderated
+  attack, quiet bridge resonance, and two short built-in room reflections.
+- **Bamboo voice:** use a slower onset, partial-specific damping, a gentle
+  pitch scoop, late 5.3 Hz vibrato, and a restrained band-filtered breath.
+  These are original synthesized approximations, not recorded instruments.
+- **Paper grains:** filter friction around a paper-like mid/high range instead
+  of emphasizing harsh upper frequencies. Vary the source offsets for cards,
+  the four deal contacts and exchange cues; retain count-dependent impact and
+  existing left/right seat information.
+- **Mobile cost:** cache at most 24 notes, 24 kHz mono × 0.96 seconds ×
+  float32 ≈ 2.11 MiB cached PCM (active voices can temporarily retain evicted
+  buffers). The noise also uses one reusable buffer; no endless convolver or
+  feedback tail. If sample allocation is unavailable, use the original
+  oscillator sound. All nodes stop/disconnect on pause; the bank is released
+  on destruction. All audio remains opt-in and offline.
+- **Android:** volume buttons inside the activity address the media stream,
+  never change ringtone or force any particular hardware volume. This is
+  separate from per-category in-game volume; audio focus is not requested
+  and the original restrictive WebView navigation policy remains unchanged.
+
+The sound's purpose stays tactile and warm, not loud or competitive with card
+feedback. All critical events have the same on-screen descriptions and motions,
+so the game is fully playable with sound disabled.
+
+Reproducible verification: `qa/acoustic-audio.cjs` reads the exact packaged
+module through a real Chromium `OfflineAudioContext` and verifies finite PCM,
+time-varying harmonic decay, slow-attack bamboo notes, distinct paper offsets,
+default-volume headroom, pause-to-zero and cache disposal. It fails on the
+R20 baseline with no modeled note bank and no distinct noise offsets. New
+model measures:
+
+| Actual Chromium signal check | Result |
+|---|---|
+| 22 s default mix (music 28%, effects 55%) | peak 0.072924; RMS −39.70 dBFS; pause tail exactly zero |
+| Model bank in this render | 20 allocated; 20 cached; all finite; zero after destroy |
+| Early-to-late 2nd / 3rd / 5th harmonic power ratios (relative to fundamental) | 0.215 → 0.061 / 0.119 → 0.011 / 0.00721 → 0.000004 |
+| Bamboo slow attacks; distinct grain offsets | 6 notes; 8 offsets |
+| 41 s adaptive mix at full user controls | peak 0.251813; −12.0 dBTP / −26.7 LUFS |
+| 11 simultaneous cues at full controls | peak 0.440444; no clipping |
+| Single left/right card max adjacent sample change | 0.122389 (R18) → 0.042456 (R28), with ±3.355 dB stereo placement preserved |
+
+The actual game controls and nine R18 PCM cases also pass again after the
+instrument upgrade, including first opted-in deal, Android pause/resume, and
+returning to a silent lobby. Run both browser checks after preparing assets:
+
+```sh
+node qa/audio-browser.cjs
+node qa/acoustic-audio.cjs
+```
+
+Method references reviewed from local pinned sources: Game Studios
+[team-audio](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/abc0de79d6ceb0b5d7aa693945849b3937afbe6a/.claude/skills/team-audio/SKILL.md),
+[audio-director](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/abc0de79d6ceb0b5d7aa693945849b3937afbe6a/.claude/agents/audio-director.md),
+[sound designer](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/abc0de79d6ceb0b5d7aa693945849b3937afbe6a/.claude/agents/sound-designer.md),
+and [Superpowers verification](https://github.com/obra/superpowers/tree/22f0b463e7a5e579904dd6211a520321035526f7/skills/verification-before-completion).
+The audio event and mixing specifications informed the pass; no upstream code
+or recordings were copied.
+
+These are original signal-generation and browser integration improvements;
+objective audio measurements do not prove subjective instrument realism or
+human listening preference. Hardware volume key behavior, speaker loudness,
+headset unplugging, Bluetooth, calls, other apps' focus, and actual Android
+WebView performance remain unverified on a physical device.
 
 ## Integration
 
@@ -161,7 +233,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory android/build/assets/ww
 QA_AUDIO_WAV=/tmp/r18-adaptive.wav node qa/audio-browser.cjs
 ```
 
-Measured in Chromium 141.0.7390.37 / Playwright 1.56.1, 24 kHz stereo and both
+R18 baseline measurement (before the R28 timbre changes) in Chromium 141.0.7390.37 / Playwright 1.56.1, 24 kHz stereo and both
 controls at 100%, the adaptive montage reached sample peak 0.266565
 (FFmpeg true peak −11.4 dBTP, −26.5 LUFS integrated) and all eleven simultaneous
 cues peaked at 0.454785. Endgame is +1.636 dB RMS relative to opening and +2.716 dB

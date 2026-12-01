@@ -36,6 +36,7 @@ for guard in ('setAllowFileAccess(false)', 'setAllowContentAccess(false)', 'setB
 assert 'ResourcePolicy.assetName(url, method)' in source, 'Use the tested exact resource allowlist'
 assert 'getPath()' not in source and 'Uri.parse' not in source, 'Do not normalize resource URLs before allowlisting'
 assert 'requestAudioFocus' not in source, 'Do not take audio focus before user audio opt-in'
+assert 'setVolumeControlStream(AudioManager.STREAM_MUSIC)' in source, 'Physical volume keys target game media, never ringtone'
 pause = source.split('void onPause() {', 1)[1].split('    @Override protected void onResume()', 1)[0]
 assert 'dispatchLifecycle(false, new ValueCallback<String>()' in pause, 'Run frontend audio pause before freezing WebView'
 assert pause.index('void onReceiveValue') < pause.index('web.pauseTimers()'), 'Timer freeze must wait for JS callback'

@@ -1,7 +1,7 @@
 /**
  * Original offline score and sound design for Neon Guandan. MIT licensed under
  * this project's LICENSE. The melody, arrangement and synthesized effects were
- * composed for this game; no recordings, samples, fonts or network assets.
+ * composed for this game; no recordings, imported samples, fonts or network assets.
  *
  * createGameAudio(settings?, environment?) creates no AudioContext until unlock.
  * Call await unlock() from a user gesture AFTER the user opts into audio.
@@ -72,6 +72,45 @@ const SCENE_MIX = Object.freeze({
 const LAYERS = ['lead','low','pulse','harmony'];
 const SEAT_PAN = [0,-0.24,0,0.24];
 const CUE_PRIORITY = {select:2,pass:2,play:3,deal:3,pairExchange:3,hint:3,lead:4,error:4,bomb:5,win:6,lose:6};
+// A tiny original acoustic-model sample bank. The tones are synthesized, not
+// recorded. Fixed sample rate makes the upper bound independent of device rate:
+// 24 notes × .96 s × 24 kHz × float32 = 2.11 MiB of PCM cache.
+const TONE_RATE = 24000;
+const TONE_LENGTH = .96;
+const TONE_CACHE_LIMIT = 24;
+const TIMBRES = {
+  silk: { partials:[[1,1,.76],[2,.51,.28],[3,.36,.18],[4,.26,.095],[5,.17,.068],[7,.085,.040]], attack:.0032, vibrato:0 },
+  bamboo: {partials:[[1,1,4],[2,.23,1.4],[3,.38,1.6],[4,.10,.88],[5,.15,.95],[6,.035,.41]], attack:.029, vibrato:.0032 },
+};
+function synthesizeTone(context, note, timbre) {
+  const profile=TIMBRES[timbre], hz=MIDI(note), size=Math.round(TONE_RATE*TONE_LENGTH);
+  const buf=context.createBuffer(1,size,TONE_RATE), data=buf.getChannelData(0);
+  // Exponentially decaying partials (higher ones disappear first). Slight
+  // vibrato/scoop for bamboo; a picked-string's stiffer upper partials flex.
+  const partials=profile.partials.filter(([h])=>h*hz<TONE_RATE*.43).map(([h,a,decay])=>({
+    h,a,decay:Math.exp(-1/(TONE_RATE*decay)),phase:h%3*.37,
+    scale:timbre==='silk'?1+.00026*h*h:1
+  }));
+  let phase=0,peak=0;
+  const d1=Math.round(.0127*TONE_RATE),d2=Math.round(.0251*TONE_RATE);
+  for(let i=0;i<size;i++){
+    const t=i/TONE_RATE;
+    const modulation=profile.vibrato*Math.min(1,Math.max(0,(t-.08)/.12))*Math.sin(2*Math.PI*5.3*t);
+    const scoop=timbre==='bamboo' ? -.008*Math.max(0,1-t/.055) : 0;
+    phase+=2*Math.PI*hz/TONE_RATE*(1+modulation+scoop);
+    let value=0;
+    for(const v of partials){ value+=v.a*Math.sin(phase*v.h*v.scale+v.phase); v.a*=v.decay; }
+    const fade=Math.min(1,t/profile.attack)*Math.min(1,(size-i)/(TONE_RATE*.028));
+    const direct=value*fade;
+    // A small, bounded wooden-room reflection: baked into the transient,
+    // not an always-running convolver or tail. No source survives pause.
+    const reflected=(i>=d1?data[i-d1]*.09:0)+(i>=d2?data[i-d2]*.035:0);
+    data[i]=direct+reflected;peak=Math.max(peak,Math.abs(data[i]));
+  }
+  if(peak>0)for(let i=0;i<size;i++)data[i]*=.94/peak;
+  return buf;
+}
+
 
 function cleanSettings(previous, patch = {}) {
   const next = { ...previous };
@@ -99,7 +138,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   let context = null, musicBus = null, effectsBus = null, musicFader = null, noiseBuffer = null;
   let scene = 'table', musicLayer = 'lead', effectRoute = null, effectPriority = 2;
   const layerBuses = new Map(), seatBuses = new Map();
-  const variations = new Map();
+  const variations = new Map(), toneCache = new Map();
   let unlocked = false, destroyed = false, active = true, pageVisible = true, platformActive = true;
   let visible = !document?.hidden;
   let timer = null, generation = 0, step = 0, nextTime = 0, musicPlaying = false;
@@ -235,7 +274,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     }
   }
 
-  function track(source, nodes, kind, when, duration) {
+  function track(source, nodes, kind, when, duration, offset = 0) {
     const priority = kind==='music' ? 1 : effectPriority;
     if (voices.size >= MAX_VOICES) {
       // Prefer lowest priority, then oldest. An established result cue cannot
@@ -252,7 +291,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     voices.add(voice);
     source.onended = () => cleanVoice(voice);
     try {
-      source.start(when);
+      if(offset>0)source.start(when,offset);else source.start(when);
       source.stop(when + duration + 0.02);
     } catch (reason) {
       cleanVoice(voice, true);
@@ -282,9 +321,9 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     track(oscillator, [oscillator, gain], kind, when, duration);
   }
 
-  function noise(kind, when, duration, volume, cutoff = 4200) {
+  function noise(kind, when, duration, volume, cutoff = 4200, filterType = 'highpass', offset = 0) {
     if (!noiseBuffer) {
-      noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.25), context.sampleRate);
+      noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.42), context.sampleRate);
       const data = noiseBuffer.getChannelData(0);
       let seed = 20261003;
       for (let i = 0; i < data.length; i++) {
@@ -294,13 +333,14 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     }
     const source = context.createBufferSource(), gain = context.createGain(), filter = context.createBiquadFilter();
     source.buffer = noiseBuffer;
-    filter.type = 'highpass';
+    filter.type = filterType;
+    if(filter.Q)filter.Q.value=filterType==='bandpass'?.78:.7;
     filter.frequency.setValueAtTime(cutoff, when);
     envelope(gain, when, duration, volume, 0.002);
     source.connect(filter);
     filter.connect(gain);
     gain.connect(route(kind));
-    track(source, [source, filter, gain], kind, when, duration);
+    track(source, [source, filter, gain], kind, when, duration, offset);
   }
 
   function bell(kind, note, when, volume = 0.075, duration = 0.6) {
@@ -308,8 +348,33 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     tone(kind, MIDI(note + 12), when, duration * 0.36, volume * 0.16);
   }
 
-  // Fast brightness decay reads as a picked string without an audio sample.
+  function modeledTone(kind,note,when,length,level,timbre) {
+    const key=timbre+':'+note;
+    let sample=toneCache.get(key);
+    if(sample){toneCache.delete(key);toneCache.set(key,sample);}
+    else {
+      // A bad allocation should not silence the game; keep the oscillator
+      // fallback available on unusual devices or low memory.
+      try{sample=synthesizeTone(context,note,timbre);}
+      catch{ return false; }
+      toneCache.set(key,sample);
+      if(toneCache.size>TONE_CACHE_LIMIT)toneCache.delete(toneCache.keys().next().value);
+    }
+    const source=context.createBufferSource(),gain=context.createGain();
+    source.buffer=sample;
+    const attack=timbre==='bamboo'?.033:.004;
+    envelope(gain,when,length,level*(timbre==='bamboo'?1.14:1.24),attack,timbre==='bamboo'?.71:.48);
+    source.connect(gain); gain.connect(route(kind));
+    track(source,[source,gain],kind,when,length);
+    return true;
+  }
+
   function string(kind, note, when, length, level) {
+    if(modeledTone(kind,note,when,length,level,'silk')){
+      // Keep a quiet resonant bridge under the picked-string attack.
+      tone(kind,MIDI(note),when+.006,Math.min(.38,length),level*.14,'sine',null,.018,.36);
+      return;
+    }
     tone(kind, MIDI(note), when, length, level, 'triangle', null, 0.003, 0.30);
     tone(kind, MIDI(note) * 2.996, when, Math.min(0.13, length * 0.42),
       level * 0.22, 'sine', null, 0.002);
@@ -321,10 +386,12 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function reed(note, when, length, level) {
-    const hz = MIDI(note);
-    tone('music', hz * 0.994, when, length, level, 'sine', hz, 0.038, 0.74);
-    tone('music', hz * 2, when + 0.015, length * 0.75, level * 0.16, 'sine', null, 0.05, 0.51);
-    noise('music', when, 0.045, level * 0.15, 3200);
+    if(!modeledTone('music',note,when,length,level,'bamboo')){
+      const hz = MIDI(note);
+      tone('music', hz * 0.994, when, length, level, 'sine', hz, 0.038, 0.74);
+      tone('music', hz * 2, when + 0.015, length * 0.75, level * 0.16, 'sine', null, 0.05, 0.51);
+    }
+    noise('music', when, 0.068, level * 0.14, 3100, 'bandpass', .035);
   }
 
   // This is a separate fader, never a rewrite of the user's volume preference.
@@ -498,13 +565,13 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       } else if (name === 'deal') {
         // Four riffles moving around the four seats; the last card settles.
         [0,0.062,0.121,0.177].forEach((dt, i) => {
-          noise('effects', when + dt, 0.049, 0.11 - i * 0.006, 1400 + i * 330);
+          noise('effects', when + dt, 0.049, 0.135 - i * 0.006, 1700 + i * 350, 'bandpass', .018+i*.056);
           wood('effects', when + dt + 0.021, 560 + 37 * i, 0.057);
         });
         string('effects', 74, when + 0.235, 0.23, 0.10);
       } else if (name === 'play') {
         const weight = (count-1)/9;
-        noise('effects', when, 0.061 + weight*.027, 0.14, (1450-weight*290)*tune);
+        noise('effects', when, 0.061 + weight*.027, 0.155, (1800-weight*325)*tune,'bandpass', [.015,.072,.129][variant]);
         wood('effects', when + 0.013, (430-weight*105)*tune, 0.15+weight*.035);
         if (count >= 3) wood('effects',when+.028,360*tune,.055);
         string('effects', 69, when + 0.035, 0.14, 0.075);
@@ -512,7 +579,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
       } else if (name === 'pass') {
         tone('effects', MIDI(66)*tune, when, 0.12, 0.071, 'sine', MIDI(61));
       } else if (name === 'pairExchange') {
-        noise('effects',when,.045,.08,1850*tune);
+        noise('effects',when,.049,.108,2250*tune,'bandpass',[.018,.075,.131][variant]);
         string('effects',69,when+.022,.21,.071);
         string('effects',74,when+.085,.23,.058);
       } else if (name === 'lead') {
@@ -573,7 +640,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     }
     noiseBuffer = null;
     effectTimes.clear();
-    variations.clear(); layerBuses.clear(); seatBuses.clear();
+    variations.clear(); toneCache.clear(); layerBuses.clear(); seatBuses.clear();
     try { closePromise = Promise.resolve(context?.close()).catch(error); }
     catch (reason) { error(reason); closePromise = Promise.resolve(); }
     return closePromise;
@@ -590,7 +657,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     getState: () => ({
       supported: typeof Context === 'function', unlocked, active,
       effectiveActive: effectiveActive(), running: context?.state === 'running',
-      musicPlaying, scene, destroyed, error: lastError,
+      musicPlaying, scene, cachedTones:toneCache.size, destroyed, error: lastError,
     }),
     unlock, configure, setActive, setScene, playEffect, destroy,
   };
