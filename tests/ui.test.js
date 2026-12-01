@@ -683,3 +683,7 @@ test('public card-count panel explains single resistance’s two known big joker
  let s;for(let k=0;k<200;k++){s=engine.createGame({seed:'resist-count-ui/'+k,difficulty:'hard'});engine.beginTribute(s,{order:[0,1,2,3]});if(s.tribute.phase==='resisted')break;}
  assert.equal(s.tribute.phase,'resisted');const data=new Map([['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');h.click('history');h.click('card-count');const html=h.node('modal-content').innerHTML;assert.match(html,/公开可确认归属/);assert.match(html,/星野：大王；星野：大王/);
 });
+
+test('coach bomb comparison preselects actual ordinary alternative and never plays it for the human',()=>{
+ const s=engine.createGame({seed:'bomb-coach-ui/0',level:2,dealer:0,difficulty:'hard'});while(s.moveNumber<32){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn);}const a=engine.coachAdvice(s),data=new Map([['guandan-settings',JSON.stringify({coachEnabled:true})],['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');h.click('hint');assert.match(h.node('modal-content').innerHTML,/另一种：保留火力/);h.click('coach-alternative');assert.deepEqual([...h.sandbox.inspect().selected].sort(),a.alternative.move.ids.slice().sort());assert.equal(h.sandbox.inspect().state.moveNumber,32);assert.equal(h.node('play').disabled,false);h.click('play');assert.equal(h.sandbox.inspect().state.moveNumber,33);assert.match(h.node('modal-content').innerHTML,/保留火力的选择/);
+});

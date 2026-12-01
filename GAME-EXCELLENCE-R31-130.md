@@ -232,3 +232,6 @@ Actual ordered integrated source: ℹ tests 220; ℹ pass 220; ℹ fail 0. Indep
 
 ## R100 — provably avoid immediate opponent finish when leading; discard rejected AI candidate (candidate)
 Actual ordered integrated source: ℹ tests 222; ℹ pass 222; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R101 — compare actual legal bomb and ordinary alternative, not blind bomb penalty (candidate)
+Actual ordered integrated source: ℹ tests 225; ℹ pass 225; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

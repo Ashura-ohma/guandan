@@ -1016,8 +1016,10 @@ export function coachAdvice(state, seat = state?.turn) {
   } else {
     lesson='经济跟牌'; reason='普通牌能够接住当前牌型时，优先比较较小的合法跟牌，尽量保留高牌与炸弹。';
   }
+  const ordinary=lesson==='火力取舍'&&target&&danger>5?chooseFromLegalMoves(state,seat,moves.filter(m=>!m.combo.bomb)):null;
+  const alternative=ordinary?{move:ordinary,reason:'普通合法跟牌也能接住这手，保留炸弹；但可能被再次压牌，不保证更优。'}:null;
   return {move,reason,lesson,partnerLeading,danger,handSize:hand.length,
-    ...((certificate||interception)?{certifiedExit:true}:{}),
+    ...(alternative?{alternative}:{}),...((certificate||interception)?{certifiedExit:true}:{}),
     hasOrdinary:moves.some(m=>!m.combo.bomb), legalCount:moves.length,
     targetType:target?.type||null};
 }
@@ -1033,6 +1035,8 @@ export function coachFeedback(advice, action) {
     title='顺利走完'; explanation='你成功出完了手牌。争取名次是团队升级的重要目标。';
   } else if ((!played && !recommended) || same) {
     title='合理选择'; explanation=advice.reason;
+  } else if(played&&advice.alternative&&action.combo?.type===advice.alternative.move.combo.type&&action.combo?.key===advice.alternative.move.combo.key&&action.cards?.length===advice.alternative.move.ids.length&&action.cards.every(c=>advice.alternative.move.ids.includes(c.id))){
+    title='保留火力的选择';explanation=advice.alternative.reason;
   } else if (played && advice.partnerLeading) {
     title='留意搭档牌权'; explanation='你压过了搭档。若没有直接走完或紧迫理由，先让搭档领出通常更节省己方手牌。';
   } else if (played && action.combo?.bomb && advice.targetType && advice.hasOrdinary && advice.danger>5) {
