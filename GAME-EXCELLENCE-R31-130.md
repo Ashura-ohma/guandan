@@ -118,3 +118,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R63 — add isolated audio audition controls（候选）
 实际两种声音都关时试听、替换、关闭，不更改保存，不启动自动音乐。 集成：ℹ tests 196；ℹ pass 196；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R64 — serialize asynchronous audio unlock and pause ownership（候选）
+真实竞态防止旧异步唤醒抢新上下文，静音默认保持。 集成：ℹ tests 198；ℹ pass 198；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

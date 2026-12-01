@@ -523,8 +523,18 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   }
 
   function unlock() {
-    if (destroyed || !ensureContext()) return Promise.resolve(false);
+    if (destroyed || !ensureContext() || context.state==='closed') return Promise.resolve(false);
     if (unlockPromise) return unlockPromise;
+    // A previously gesture-unlocked context may still be suspending. Do not
+    // race a second native resume against it or play during that transition.
+    // Initial unlock never takes this branch, so first gesture stays direct.
+    if (transition) {
+      unlockPromise = transition.then(() => {
+        unlockPromise = null;
+        return destroyed ? false : unlock();
+      });
+      return unlockPromise;
+    }
     resumeBlocked = false;
     let result;
     try {
@@ -622,20 +632,20 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
     } finally { effectRoute = null; effectPriority = 2; }
   }
 
-  function clearPreview() {
+  function clearPreview(notify=true) {
     ++previewEpoch;
     if(previewTimer!==null)cancel(previewTimer);
     previewTimer=null;
     stopVoices('preview');
     previewMode=null;
     const cb=previewEnd;previewEnd=null;
-    if(cb)try{cb()}catch{}
+    if(cb&&notify)try{cb()}catch{}
   }
   function cancelPreview(){clearPreview();reconcile();}
   async function preview(kind,onEnd){
     if(!lifecycleActive()||!['music','effects'].includes(kind)||
       (kind==='music'?settings.musicVolume:settings.effectsVolume)<=0)return false;
-    clearPreview();
+    clearPreview(false);
     previewMode=kind;previewEnd=typeof onEnd==='function'?onEnd:null;
     const epoch=++previewEpoch;reconcile();
     const ok=await unlock();

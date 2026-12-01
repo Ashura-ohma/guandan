@@ -621,3 +621,29 @@ test('explicit lobby audition is bounded, leaves switches off, and cancels when 
  assert.equal(f.audio.settings.effectsEnabled,false);
  await f.audio.destroy();
 });
+
+
+test('audition waits for an outstanding native suspend before resuming',async()=>{
+ const f=fixture({effectsEnabled:true},{deferTransitions:true});
+ const first=f.audio.unlock();f.context.settle();assert.equal(await first,true);
+ f.audio.setActive(false);assert.equal(f.context.suspendCalls,1);
+ const preview=f.audio.preview('effects');
+ assert.equal(f.context.resumeCalls,1);
+ f.context.settle();await flush();
+ assert.equal(f.context.resumeCalls,2);
+ f.context.settle();assert.equal(await preview,true);
+ assert.equal(f.audio.getState().previewMode,'effects');
+ f.audio.cancelPreview();f.context.settle();await flush();
+ assert.equal(f.audio.getState().running,false);
+ await f.audio.destroy();
+});
+
+test('replacing a preview never fires the stale completion or leaves old voices',async()=>{
+ const f=fixture();f.audio.setActive(false);let ended=0;
+ assert.equal(await f.audio.preview('music',()=>ended++),true);
+ const old=[...f.context.sources];
+ assert.equal(await f.audio.preview('effects',()=>ended+=10),true);
+ assert.equal(ended,0);assert.ok(old.every(n=>n.disconnected));
+ f.audio.cancelPreview();assert.equal(ended,10);
+ await f.audio.destroy();
+});
