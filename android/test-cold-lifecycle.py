@@ -16,6 +16,8 @@ assert 'if (resumed && hasWindowFocus()) makeImmersive();' in source
 assert 'if (focused && webReady)' in source
 harness=r'''
 public class ColdLifecycleTest {
+ static class SystemClock {static long elapsedRealtime(){return 0;}}
+ void startupTrace(String phase,long startMs){}
  interface ValueCallback<T>{void onReceiveValue(T v);}
  static class WebView {
   int calls; String last;

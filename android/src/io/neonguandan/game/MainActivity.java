@@ -12,6 +12,8 @@ import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
@@ -32,6 +34,7 @@ import java.util.Map;
 /** Offline-only host. No permissions, network access, JS bridge or remote navigation. */
 public final class MainActivity extends Activity {
     private static final String HOME = NavigationPolicy.HOME;
+    private static final String STARTUP_TAG = "GuandanStartup";
     private WebView web;
     private FrameLayout container;
     private boolean resumed;
@@ -48,7 +51,16 @@ public final class MainActivity extends Activity {
         }
     };
 
+    // Fixed phase/timing markers only: never print card data, saves, or user inputs.
+    private void startupTrace(String phase, long startMs) {
+        long now = SystemClock.elapsedRealtime();
+        Log.i(STARTUP_TAG, phase + " elapsedMs=" + (now - startMs) + " uptimeMs=" + now
+                + " webReady=" + webReady + " resumed=" + resumed);
+    }
+
     @Override public void onCreate(Bundle state) {
+        final long createStart = SystemClock.elapsedRealtime();
+        startupTrace("onCreate.enter", createStart);
         super.onCreate(state);
         IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         try {
@@ -78,7 +90,11 @@ public final class MainActivity extends Activity {
                 return insets;
             }
         });
+        final long webStart = SystemClock.elapsedRealtime();
+        startupTrace("newWebView.enter", webStart);
         web = new WebView(this);
+        startupTrace("newWebView.return", webStart);
+        final long settingsStart = SystemClock.elapsedRealtime();
         web.setBackgroundColor(0xff081c22);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebView.setWebContentsDebuggingEnabled(false);
@@ -111,15 +127,25 @@ public final class MainActivity extends Activity {
                 return routeNavigation(view, url, true, "GET");
             }
             @Override public void onPageFinished(WebView view, String url) {
+                final long finishedStart = SystemClock.elapsedRealtime();
+                startupTrace("onPageFinished.enter", finishedStart);
                 webReady = true;
                 if (resumed && hasWindowFocus()) makeImmersive();
                 flushAudioRouteLoss();
                 dispatchLifecycle(resumed && hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
+                startupTrace("onPageFinished.return", finishedStart);
             }
         });
+        startupTrace("webSettings.return", settingsStart);
+        final long attachStart = SystemClock.elapsedRealtime();
         container.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(container);
+        startupTrace("attachWebView.return", attachStart);
+        final long loadStart = SystemClock.elapsedRealtime();
+        startupTrace("loadUrl.enter", loadStart);
         web.loadUrl(HOME);
+        startupTrace("loadUrl.return", loadStart);
+        startupTrace("onCreate.return", createStart);
     }
 
     private boolean routeNavigation(WebView view, String url, boolean mainFrame, String method) {
@@ -150,10 +176,13 @@ public final class MainActivity extends Activity {
     }
 
     private void makeImmersive() {
+        final long immersiveStart = SystemClock.elapsedRealtime();
+        startupTrace("makeImmersive.enter", immersiveStart);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        startupTrace("makeImmersive.return", immersiveStart);
     }
 
     private void flushAudioRouteLoss() {
@@ -177,7 +206,10 @@ public final class MainActivity extends Activity {
             if (callback != null) callback.onReceiveValue(null);
             return;
         }
+        final long evaluateStart = SystemClock.elapsedRealtime();
+        startupTrace("lifecycle.evaluate.enter." + active, evaluateStart);
         web.evaluateJavascript("window.dispatchEvent(new Event('guandan-" + (active ? "resume" : "pause") + "'))", callback);
+        startupTrace("lifecycle.evaluate.return." + active, evaluateStart);
     }
 
     @Override public void onConfigurationChanged(Configuration configuration) {
@@ -188,6 +220,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        final long pauseStart = SystemClock.elapsedRealtime();
+        startupTrace("onPause.enter", pauseStart);
         resumed = false;
         final int generation = ++lifecycleGeneration;
         final WebView pausedWeb = web;
@@ -197,14 +231,20 @@ public final class MainActivity extends Activity {
             @Override public void onReceiveValue(String ignored) {
                 // A quick return or a destroyed WebView invalidates this callback.
                 if (web == pausedWeb && web != null && !resumed && generation == lifecycleGeneration) {
+                    final long timerPauseStart = SystemClock.elapsedRealtime();
+                    startupTrace("pauseTimers.enter", timerPauseStart);
                     web.onPause();
                     web.pauseTimers();
+                    startupTrace("pauseTimers.return", timerPauseStart);
                 }
             }
         });
         super.onPause();
+        startupTrace("onPause.return", pauseStart);
     }
     @Override protected void onResume() {
+        final long resumeStart = SystemClock.elapsedRealtime();
+        startupTrace("onResume.enter", resumeStart);
         super.onResume();
         resumed = true;
         ++lifecycleGeneration;
@@ -212,11 +252,15 @@ public final class MainActivity extends Activity {
         flushAudioRouteLoss();
         if (webReady) makeImmersive();
         dispatchLifecycle(hasWindowFocus() && (exitDialog == null || !exitDialog.isShowing()));
+        startupTrace("onResume.return", resumeStart);
     }
     @Override public void onWindowFocusChanged(boolean focused) {
+        final long focusStart = SystemClock.elapsedRealtime();
+        startupTrace("focus.enter." + focused, focusStart);
         super.onWindowFocusChanged(focused);
         if (focused && webReady) { makeImmersive(); flushAudioRouteLoss(); }
         dispatchLifecycle(focused && resumed && (exitDialog == null || !exitDialog.isShowing()));
+        startupTrace("focus.return." + focused, focusStart);
     }
     @Override public void onBackPressed() {
         if (exitDialog != null && exitDialog.isShowing()) return;

@@ -70,6 +70,8 @@ fi
 if [[ ! -f "$ANDROID_AVD_HOME/guandan_ci.ini" || ! -f "$ANDROID_AVD_HOME/guandan_ci.avd/config.ini" ]]; then
   native_failure 'Created AVD metadata is missing in its isolated home'
 fi
+# Host resources help distinguish an emulator bottleneck from application jank.
+{ echo "host logical CPUs: $(nproc)"; free -m; if [[ -r /sys/fs/cgroup/cpu.max ]]; then echo "cgroup CPU:"; cat /sys/fs/cgroup/cpu.max; fi; } > "$OUT/host-resources.log" 2>&1 || true
 adb start-server
 adb devices > "$OUT/adb-devices.log" 2>&1
 # The process must remain alive throughout startup. Distinguish an immediate
@@ -106,9 +108,17 @@ adb -s emulator-5554 shell settings put global animator_duration_scale 0
 # Quickstep launcher later showed an ANR over our game. Require a stable
 # resumed/focused HOME before installing; never dismiss an ANR to claim pass.
 record_system_anr() {
+  # Diagnostics from the isolated CI emulator only. Retain actual Java/native
+  # stack traces where Android exposes them; a reason code alone cannot identify
+  # whether cold WebView startup or focus/lifecycle work blocked the UI thread.
   timeout 25 adb -s emulator-5554 logcat -d -b events -s am_anr > "$OUT/system-anr.log" 2>&1 || true
   timeout 25 adb -s emulator-5554 shell dumpsys activity lastanr >> "$OUT/system-anr.log" 2>&1 || true
+  timeout 45 adb -s emulator-5554 shell dumpsys activity lastanr-traces 2>&1 | head -c 4194304 > "$OUT/lastanr-traces.log" || true
+  timeout 25 adb -s emulator-5554 shell dumpsys webviewupdate 2>&1 | head -c 262144 > "$OUT/webview-provider.log" || true
+  timeout 25 adb -s emulator-5554 logcat -d -b main -b system -v threadtime GuandanStartup:I chromium:I WebViewFactory:I ActivityManager:I ActivityTaskManager:I AndroidRuntime:E 'Choreographer:I' '*:S' 2>&1 | tail -n 2500 > "$OUT/startup-logcat.log" || true
   if [[ -s "$OUT/system-anr.log" ]]; then tail -n 100 "$OUT/system-anr.log" >&2; fi
+  if [[ -s "$OUT/startup-logcat.log" ]]; then grep 'GuandanStartup' "$OUT/startup-logcat.log" | tail -n 80 >&2 || true; fi
+  echo 'Native ANR diagnostics: lastanr-traces.log, webview-provider.log, startup-logcat.log' >&2
 }
 if ! bash android/wait-emulator-ready.sh emulator-5554 "$OUT"; then
   record_system_anr
