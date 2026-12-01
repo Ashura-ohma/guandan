@@ -512,3 +512,9 @@ test('picker same-point operation selects only a deliberate physical rank group 
  assert.equal(h.sandbox.inspect().selected.size,0);h.click('picker-undo');
  assert.deepEqual([...h.sandbox.inspect().selected].sort(),['a','b','c']);assert.equal(s.moveNumber,0);
 });
+
+test('normal hint cycles distinct faces instead of the second physical copy',()=>{
+ const h=harness();h.click('mode:classic');const s=h.sandbox.inspect().state;s.hands[0]=[{id:'a',rank:3,suit:'S'},{id:'b',rank:3,suit:'S'},{id:'c',rank:4,suit:'H'}];s.turn=0;s.trick=null;h.sandbox.renderUI();
+ h.click('hint');assert.equal([...h.sandbox.inspect().selected][0],'a');h.click('hint');assert.deepEqual([...h.sandbox.inspect().selected].sort(),['a','b']);
+ h.click('hint');assert.equal([...h.sandbox.inspect().selected][0],'c');assert.equal(h.node('play').disabled,false);
+});

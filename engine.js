@@ -235,6 +235,18 @@ export function getLegalMoves(state, seat = state.turn) {
 }
 
 /** Optional per-team A-challenge counter, frozen for each dealt hand. */
+/** Remove duplicate *visible* hints caused by the two physical deck copies.
+ * Preserve suit/point multiset, distinct declarations and wildcard identities
+ * as a multiset of their represented ranks/suits. First legal representative
+ * wins; never remove candidates from the rules or AI enumeration. */
+export function distinctHints(moves){
+  const seen=new Set();return moves.filter(m=>{
+    const c=m.combo,key=JSON.stringify([c.type,c.key,c.size,c.pairRank??null,c.suit??null,
+      m.cards.map(x=>`${x.suit}:${x.rank}`).sort(),(c.wildAssignments||[]).map(x=>`${x.suit}:${x.rank}`).sort()]);
+    if(seen.has(key))return false;seen.add(key);return true;
+  });
+}
+
 export function validAFailures(counters, levels) {
   return Array.isArray(counters)&&counters.length===2&&Array.isArray(levels)&&levels.length===2
     &&[...levels].every(validLevel)&&[...counters].every((n,i)=>Number.isInteger(n)&&n>=0&&n<=2&&(levels[i]===14||n===0));
