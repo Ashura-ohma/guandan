@@ -199,3 +199,6 @@ Actual ordered integrated source: ℹ tests 208; ℹ pass 208; ℹ fail 0. Indep
 
 ## R89 — guard paused human input and preserve selection exactly (candidate)
 Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R90 — truthful orientation ownership with cancellation and fallback (candidate)
+Actual ordered integrated source: ℹ tests 209; ℹ pass 209; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
