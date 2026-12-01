@@ -601,7 +601,7 @@ export function chooseMove(state, seat = state.turn) {
   // Challenge-only tactic, with the same public proof as the optional coach.
   // Preserve both immediate finish and teammate control; no hidden-hand search.
   if(state.difficulty==='hard'&&ordinary?.cards.length!==state.hands[seat]?.length&&moves.length) {
-    const proof=certifiedExit(state,seat,moves);if(proof)return proof.move;
+    const proof=certifiedExit(state,seat,moves)||certifiedExit(state,seat,moves,true);if(proof)return proof.move;
   }
   return ordinary;
 }
@@ -647,16 +647,84 @@ function chooseFromLegalMoves(state, seat, moves) {
   return best;
 }
 
+/** Build the entire public unseen pool from physical deck minus known cards.
+ * Other hands contribute lengths ONLY. Reject incomplete or inconsistent public
+ * histories; an absence proof must never rely on missing/altered observations. */
+function publicThreatModel(state,seat) {
+  if(!state||!Number.isInteger(seat)||seat<0||seat>=4||!validLevel(state.level)||state.hands?.length!==4
+    ||!Array.isArray(state.hands[seat])||!Array.isArray(state.history))return null;
+  const deck=createDeck(),unseen=new Map(deck.map(c=>[c.id,c])),level=state.level;
+  function expose(c){const physical=unseen.get(c?.id);if(!physical||physical.rank!==c.rank||physical.suit!==c.suit)return false;unseen.delete(c.id);return true;}
+  for(const c of state.hands[seat])if(!expose(c))return null;
+  for(const a of state.history)if(a?.type==='play'){
+    if(!Array.isArray(a.cards)||!a.cards.length)return null;
+    for(const c of a.cards)if(!expose(c))return null;
+  }
+  const sizes=state.hands.map((h,i)=>i===seat?0:h?.length);
+  if(sizes.some(n=>!Number.isInteger(n)||n<0||n>27)||sizes.reduce((a,b)=>a+b,0)!==unseen.size)return null;
+  const largest=Math.max(...sizes),ranks=new Array(17).fill(0),naturals=new Array(17).fill(0);
+  const suited=Object.fromEntries(SUITS.map(suit=>[suit,new Array(17).fill(0)]));let wilds=0;
+  for(const c of unseen.values()){
+    ranks[c.rank]++;
+    if(isWild(c,level)){wilds++;continue;}
+    naturals[c.rank]++;if(suited[c.suit])suited[c.suit][c.rank]++;
+  }
+  // Combining the unknown cards may invent a possible seat, never omit an
+  // actual one. Any subset fitting the largest seat could be placed there;
+  // context such as a known tribute recipient or strategic pass is not used.
+  function feasible(demands,suit=null){
+    let size=0,missing=0;const pool=suit?suited[suit]:naturals;
+    for(const [r,n] of demands){size+=n;const deficit=Math.max(0,n-pool[r]);if(r>14&&deficit)return false;missing+=deficit;}
+    return size<=largest&&missing<=wilds;
+  }
+  const strongest=(a,b)=>canBeat(b,a)?b:a;
+  let bomb=null;
+  if(largest>=4){
+    if(ranks[15]===2&&ranks[16]===2)bomb=makeCombo('jokerBomb',16,4,level);
+    else {
+      for(let r=2;r<=14;r++){const size=Math.min(10,largest,naturals[r]+wilds);if(size>=4)bomb=strongest(bomb,makeCombo('bomb',r,size,level));}
+      if(largest>=5)for(const run of RUNS[5])for(const suit of SUITS)if(feasible(run.ranks.map(r=>[r,1]),suit))
+        bomb=strongest(bomb,makeCombo('straightFlush',run.high,5,level));
+    }
+  }
+  const ordinary=new Map();
+  function strongestOrdinary(type,size){
+    if(ordinary.has(type))return ordinary.get(type);
+    let best=null;
+    const candidate=(rank,demands)=>{if(feasible(demands))best=strongest(best,makeCombo(type,rank,size,level));};
+    if(size<=largest){
+      if(type==='single')for(let r=2;r<=16;r++){if(ranks[r])best=strongest(best,makeCombo(type,r,1,level));}
+      if(type==='pair'||type==='triple')for(let r=2;r<=(type==='pair'?16:14);r++)candidate(r,[[r,size]]);
+      if(type==='fullHouse')for(let r=2;r<=14;r++)for(let pair=2;pair<=16;pair++)if(r!==pair)candidate(r,[[r,3],[pair,2]]);
+      if(type==='straight')for(const run of RUNS[5])candidate(run.high,run.ranks.map(r=>[r,1]));
+      if(type==='pairRun'||type==='tripleRun')for(const run of RUNS[type==='pairRun'?3:2])candidate(run.high,run.ranks.map(r=>[r,type==='pairRun'?2:3]));
+    }
+    ordinary.set(type,best);return best;
+  }
+  return {canOvercall(target){return canBeat(bomb,target)||(bombTier(target.type,target.size)===0&&canBeat(strongestOrdinary(target.type,target.size),target));}};
+}
+/** True: some unseen allocation could overcall; false: none can; null: public
+ * evidence unavailable. A true result does not claim that anyone has the cards. */
+export function publicCanOvercall(state,seat,target){
+  if(!target||!Object.values(TYPES).includes(target.type)||!Number.isFinite(target.key)||!Number.isInteger(target.size)||target.size<1||target.size>10)return null;
+  return publicThreatModel(state,seat)?.canOvercall(target)??null;
+}
+
 /** Conservative, checkable two-play exit certificate for a late hand.
  * Prove NO other active seat (partner included) can overcall the first move.
- * Public hand sizes and rank counts are upper bounds, not locations. We decline
- * to certify ambiguous bomb/sequence possibilities rather than guess. */
-function certifiedExit(state, seat, moves) {
+ * Public hand sizes and the unseen pool are upper bounds, not locations. The
+ * original coarse proof is retained first for AI policy continuity; expanded
+ * mode covers exact strength/suit feasibility across all combination families. */
+function certifiedExit(state, seat, moves, expanded = false) {
   const hand = state.hands[seat], target = state.trick;
   if (hand.length < 2 || hand.length > 10 || target?.seat === (seat+2)%4) return null;
   const largest = Math.max(...state.hands.map((cards,i)=>i===seat?0:cards.length));
-  const {remaining,wildRemaining} = publicCardCount(state,seat);
+  const publicModel=expanded?publicThreatModel(state,seat):null;
+  if(expanded&&!publicModel)return null;
+  const coarse=expanded?null:publicCardCount(state,seat);
   function unbeatable(c) {
+    if (publicModel)return !publicModel.canOvercall(c);
+    const {remaining,wildRemaining}=coarse;
     if (c.type === 'jokerBomb') return true;
     if (largest >= 4) return false; // a concealed bomb could still take control
     if (c.bomb || c.size > largest) return true;
@@ -690,7 +758,7 @@ export function coachAdvice(state, seat = state?.turn) {
   const danger = Math.min(...otherCounts, 27);
   const partnerLeading = !!target && state.trick.seat === partner;
   let move = chooseFromLegalMoves(state, seat, moves);
-  const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves);
+  const certificate = move?.cards.length === hand.length ? null : certifiedExit(state,seat,moves,true);
   let reason, lesson;
   if (certificate) {
     move=certificate.move;
