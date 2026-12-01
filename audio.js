@@ -32,7 +32,7 @@ export const AUDIO_DEFAULTS = Object.freeze({
 const TEMPO = 96;
 const STEP_SECONDS = 60 / TEMPO / 4;
 const LOOKAHEAD_SECONDS = 0.18;
-const PUMP_MS = 40;
+const MIN_PUMP_MS=16, MAX_PUMP_MS=156;
 const MAX_VOICES = 96;
 const MIDI = note => 440 * 2 ** ((note - 69) / 12);
 const PHRASES = [
@@ -95,7 +95,7 @@ function synthesizeTone(context, note, timbre) {
   const d1=Math.round(.0127*TONE_RATE),d2=Math.round(.0251*TONE_RATE);
   for(let i=0;i<size;i++){
     const t=i/TONE_RATE;
-    const modulation=profile.vibrato*Math.min(1,Math.max(0,(t-.08)/.12))*Math.sin(2*Math.PI*5.3*t);
+    const modulation=profile.vibrato?profile.vibrato*Math.min(1,Math.max(0,(t-.08)/.12))*Math.sin(2*Math.PI*5.3*t):0;
     const scoop=timbre==='bamboo' ? -.008*Math.max(0,1-t/.055) : 0;
     phase+=2*Math.PI*hz/TONE_RATE*(1+modulation+scoop);
     let value=0;
@@ -482,7 +482,12 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
           step = (step + 1) % (PHRASES.length * 16);
           nextTime += STEP_SECONDS;
         }
-        timer = later(pump, PUMP_MS);
+        // Wake shortly after the next sixteenth enters our safety horizon.
+        // This remains a 180ms lookahead clock, but avoids needless 25Hz
+        // JS wakeups between scheduled notes on battery-powered phones.
+        const delay=Math.max(MIN_PUMP_MS,Math.min(MAX_PUMP_MS,
+          Math.ceil((nextTime-context.currentTime-LOOKAHEAD_SECONDS)*1000)+6));
+        timer = later(pump, delay);
       } catch (reason) {
         error(reason);
         stopMusic();
@@ -527,6 +532,7 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
   function unlock() {
     if (destroyed || !ensureContext() || context.state==='closed') return Promise.resolve(false);
     if (unlockPromise) return unlockPromise;
+    if(unlocked&&!transition&&context.state==='running')return Promise.resolve(true);
     // A previously gesture-unlocked context may still be suspending. Do not
     // race a second native resume against it or play during that transition.
     // Initial unlock never takes this branch, so first gesture stays direct.
@@ -711,14 +717,18 @@ export function createGameAudio(initialSettings = {}, environment = {}) {
 
   function configure(patch = {}) {
     if (!destroyed) {
-      settings = cleanSettings(settings, patch);
-      reconcile();
+      const next=cleanSettings(settings,patch);
+      if(Object.keys(next).some(key=>next[key]!==settings[key])){
+        settings=next;reconcile();
+      }
     }
     return { ...settings };
   }
 
   function setActive(value) {
-    active = Boolean(value);
+    const next=Boolean(value);
+    if(next===active)return;
+    active=next;
     reconcile();
   }
 

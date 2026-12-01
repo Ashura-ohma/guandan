@@ -57,7 +57,7 @@ function syncMusicScene(){
    state.finished.length||state.hands.some(hand=>hand.length>0&&hand.length<=5)?'endgame':
    state.moveNumber<8?'opening':'table');
 }
-function userGesture(){if(localMusic.hasTrack())localMusic.sync({musicEnabled:settings.musicEnabled,musicVolume:settings.musicVolume,isActive:!paused&&!document.hidden&&!$('#game').hidden});return settings.musicEnabled||settings.effectsEnabled?audio.unlock():Promise.resolve(false)}
+function userGesture(){if(localMusic.hasTrack())localMusic.sync({musicEnabled:settings.musicEnabled,musicVolume:settings.musicVolume,isActive:!paused&&!document.hidden&&!$('#game').hidden});return (settings.musicEnabled&&settings.musicVolume>0)||(settings.effectsEnabled&&settings.effectsVolume>0)?audio.unlock():Promise.resolve(false)}
 function rememberSelection(){selectionHistory.push({ids:[...selected],move:selectionMove});if(selectionHistory.length>30)selectionHistory.shift()}
 function clearSelectionHistory(){selectionHistory=[];selectionMove=null;legalCache=null}
 function legalMoves(){const key=state?`${state.moveNumber}:${state.turn}:${state.hands[0].map(c=>c.id).join(',')}:${state.trick?.combo?.key||''}`:'';if(legalCache?.key!==key)legalCache={key,moves:state?getLegalMoves(state,0):[]};return legalCache.moves}

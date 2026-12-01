@@ -130,3 +130,6 @@ CI 46668302989及真实本地复现，Undo触摸后Space keydown/up实际命中�
 
 ## R67 — synchronize touch selection and turn feedback（候选）
 选/取消/批量划选与轮到你实际反馈，批量源≤6，不延迟出牌。 集成：ℹ tests 202；ℹ pass 202；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。
+
+## R68 — wake music scheduler on audio deadlines（候选）
+40s实测256次唤醒，完整16小节；静音不建Context；非真机电池推断。 集成：ℹ tests 203；ℹ pass 203；ℹ fail 0。独立原生音频/PCM实测，不声称真机音质。

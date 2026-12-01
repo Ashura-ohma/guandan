@@ -691,3 +691,19 @@ test('selection direction and a range gesture are distinct, bounded; turn handof
  assert.notDeepEqual(record('yourTurn'),record('hint'));
  await f.audio.destroy();
 });
+
+
+test('deadline-driven scheduler reduces 40-second JS wakeups while keeping every beat in lookahead',async()=>{
+ const f=fixture({musicEnabled:true});await f.audio.unlock();let wakes=0;
+ while(f.context.currentTime<40){
+   const [[id,task]]=[...f.timers.entries()];assert.ok(task);
+   f.timers.delete(id);f.context.advance(task.milliseconds/1000);task.callback();wakes++;
+ }
+ assert.ok(wakes>=245&&wakes<300,'actual timer burst count '+wakes);
+ assert.ok(f.context.sources.length>500,'complete score still scheduled');
+ const before=f.context.nodes[0].gain.events.length,timer=[...f.timers.keys()][0];
+ for(let n=0;n<20;n++){await f.audio.unlock();f.audio.configure({musicVolume:f.audio.settings.musicVolume});f.audio.setActive(true);}
+ assert.equal(f.context.nodes[0].gain.events.length,before,'unchanged gesture/configure must not churn the mixer');
+ assert.deepEqual([...f.timers.keys()],[timer]);
+ await f.audio.destroy();
+});
