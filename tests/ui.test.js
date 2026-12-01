@@ -764,3 +764,23 @@ test('R110 last tactical decision review reconstructs prior state, actual action
  assert.match(h.node('modal-content').innerHTML,/当时建议/);assert.match(h.node('modal-content').innerHTML,/实际公开回应/);
  h.click('tactic-decision-back');assert.deepEqual(JSON.parse(h.storage.get('guandan-tactics-state-v1')).suffix,JSON.parse(JSON.stringify(suffix)));
 });
+
+test('R111 V2 public replay retains verified original progression and only explicitly revealed tribute cards',()=>{
+ const h=harness();let s;
+ for(let seed=1;seed<80;seed++){
+  const candidate=engine.createGame({seed:'r111/'+seed,level:14,teamLevels:[14,12],aFailures:[2,0]});
+  engine.beginTribute(candidate,{order:[0,2,1,3]});if(candidate.tribute.phase!=='offer')continue;
+  while(engine.tributePending(candidate))engine.submitTribute(candidate,candidate.turn,engine.getTributeChoices(candidate)[0].id);
+  while(!candidate.result){const m=engine.chooseMove(candidate);m?engine.play(candidate,candidate.turn,m.ids,m.combo):engine.pass(candidate,candidate.turn)}
+  s=candidate;break;
+ }
+ assert.ok(s);const archive=h.sandbox.publicReplay(s);assert.equal(archive.version,2);const model=h.sandbox.replayModel(archive);
+ assert.deepEqual(JSON.parse(JSON.stringify(model.result)),s.result);
+ assert.equal(archive.context.tribute.leader,s.history[0].seat);assert.equal(archive.context.tribute.transfers.length,2);
+ const publicIds=new Set([...Object.values(s.tribute.offers),...Object.values(s.tribute.returns)]);
+ for(const c of s.hands.flat())if(!publicIds.has(c.id))assert.ok(!JSON.stringify(archive).includes('"'+c.id+'"'));
+ assert.match(model.frames[0].explanation,/贡还/);
+ const spoof=JSON.parse(JSON.stringify(archive));spoof.context.tribute.leader=(spoof.context.tribute.leader+1)%4;assert.equal(h.sandbox.replayModel(spoof),null);
+ const bad=JSON.parse(JSON.stringify(archive));bad.context.result.nextLevel=1;assert.equal(h.sandbox.replayModel(bad),null);
+ assert.ok(h.sandbox.replayModel({version:1,level:archive.level,actions:archive.actions}));
+});

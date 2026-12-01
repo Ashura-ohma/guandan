@@ -675,20 +675,72 @@ function aChallengeResultText(r){
 function showResult(){if(!state?.result)return;settleRound();const r=state.result,win=r.winnerTeam===0;if(announcedAudioRound!==state){announcedAudioRound=state;if(typeof audio.finishRound==='function')audio.finishRound(win);else sound(win?'win':'lose')}modal(`<div class="result-shell"><div class="result-scroll"><div class="modal-eyebrow">${win?'本局胜出':'本局结束'} · 牌友榜</div><div class="result-icon ${win?'result-win':'result-loss'}" aria-hidden="true">${win?'✦':'♠'}</div><h2 class="result-title">${win?'默契制胜！':'再来，下一局！'}</h2><p style="text-align:center">${win?'你与阿曜赢下本局':'小岚与星野赢下本局'} · ${aChallengeProgressLabel(r)}</p><div class="result-ranks">${r.order.map((s,i)=>`<div class="result-place" data-place="${i+1}" data-tied="${r.tiedLast?.includes(s)?'true':'false'}" data-team="${s%2===0?'ally':'rival'}"><b>${r.tiedLast?.includes(s)?'双下': ['头游','二游','三游','末游'][i]}</b><span class="result-seat-name">${names[s]}<small>${s%2===0?'我方':'对方'}</small></span></div>`).join('')}</div><p>${mode==='classic'?`${r.matchWon?'打过 A，本场升级赛完成！下一场从 2 开始。':'下一局打 '+rank(r.nextLevel)+'。'}${aChallengeResultText(r)?aChallengeResultText(r)+'。':''}${settings.tributeEnabled?'已开启局间贡还。':'默认休闲模式不进贡、不还贡。'}`:'换副牌，再试试新的配合。'}</p>${journeyResultBlock(state,mode)}</div><div class="result-actions"><button class="play-button wide" id="next-round">再来一局 ↗</button><button class="secondary wide" id="back-lobby">返回大厅</button></div></div>`);$('#result-journal').onclick=()=>$('#history').onclick();$('#result-journey').onclick=()=>showJourney(true);$('#next-round').onclick=()=>{if(!inputAwake())return;closeModal();start(mode)};$('#back-lobby').onclick=()=>{if(!inputAwake())return;closeModal();state=null;persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI();focusLobbyEntry()}}
 // Public replay reconstruction: original played cards + rankless anonymous placeholders.
 // No original unplayed hand is serialized or used; the real engine validates every action.
+function replayResultSnapshot(r){
+ if(!objectRecord(r))return null;
+ return Object.fromEntries(['winnerTeam','order','finished','doubleDown','partnerPlace','upgrade','previousLevel','nextLevel','teamLevels','matchWon','tiedLast','aFailures','demotedTeams'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]));
+}
+function publicTributeCard(id){
+ if(typeof id!=='string')return null;const m=/^([01])-([SHCDJ])-(\d+)$/.exec(id);
+ const c=m&&{id,rank:Number(m[3]),suit:m[2]};return storedCard(c)&&physicalCard(c)?c:null;
+}
+function replayTributeFromState(s){
+ const t=s.tribute;if(!t)return null;
+ if(!validTributeSnapshot(s)||!['done','resisted'].includes(t.phase))throw Error('invalid tribute');
+ return {phase:t.phase,head:t.head,double:t.double,payers:[...t.payers],leader:t.leader,
+  transfers:t.phase==='done'?t.pairs.map(p=>({from:p.from,to:p.to,offer:publicTributeCard(t.offers[p.from]),returned:publicTributeCard(t.returns[p.to])})):[]};
+}
+function normalizeReplayTribute(raw,level,leader){
+ if(raw===null)return {summary:null,owners:new Map()};
+ if(!objectRecord(raw)||!['done','resisted'].includes(raw.phase)||!seatValue(raw.head)||typeof raw.double!=='boolean'||!Array.isArray(raw.payers)||raw.payers.length!==(raw.double?2:1)||Array.from(raw.payers).some(x=>!seatValue(x)||x===raw.head)||new Set(raw.payers).size!==raw.payers.length||raw.leader!==leader||!Array.isArray(raw.transfers))throw Error('invalid public tribute');
+ if(raw.double&&(raw.payers[0]!==((raw.head+1)%4)||raw.payers[1]!==((raw.head+3)%4)))throw Error('invalid double tribute');
+ const owners=new Map(),summary={phase:raw.phase,head:raw.head,double:raw.double,payers:[...raw.payers],leader,transfers:[]};
+ if(raw.phase==='resisted'){
+  if(leader!==raw.head||raw.transfers.length)throw Error('invalid resistance');
+  return {summary,owners};
+ }
+ if(raw.transfers.length!==raw.payers.length||!raw.payers.includes(leader))throw Error('invalid transfer count');
+ const seenFrom=new Set(),seenReturned=new Set();
+ raw.transfers.forEach((p,i)=>{
+  if(!raw.payers.includes(p?.from)||seenFrom.has(p.from)||p.to!==(i===0?raw.head:(raw.head+2)%4)||i===0&&p.from!==leader)throw Error('invalid public recipients');
+  const offer=publicTributeCard(p.offer?.id),returned=publicTributeCard(p.returned?.id);
+  if(!offer||!returned||offer.rank!==p.offer.rank||offer.suit!==p.offer.suit||returned.rank!==p.returned.rank||returned.suit!==p.returned.suit||offer.rank===level&&offer.suit==='H'||owners.has(offer.id))throw Error('invalid public offer');
+  seenFrom.add(p.from);owners.set(offer.id,{seat:p.to,card:offer});summary.transfers.push({from:p.from,to:p.to,offer,returned});
+ });
+ for(const p of summary.transfers){
+  const prior=owners.get(p.returned.id);
+  if(seenReturned.has(p.returned.id)||prior&&prior.seat!==p.to)throw Error('invalid public return');
+  seenReturned.add(p.returned.id);owners.set(p.returned.id,{seat:p.from,card:p.returned});
+ }
+ return {summary,owners};
+}
+function replayTributeText(t){
+ if(!t)return '';
+ if(t.phase==='resisted')return '公开贡还：两张大王抗贡，'+names[t.leader]+' 领出。';
+ return '公开贡还：'+t.transfers.map(p=>names[p.from]+' 给 '+names[p.to]+' '+cardLabel(p.offer)+'，收回 '+cardLabel(p.returned)).join('；')+'。'+names[t.leader]+' 领出。';
+}
 function publicReplay(s){
  if(!s?.result||!Array.isArray(s.history)||!s.history.length||!s.history.every(validHistory))return null;
  const actions=s.history.map(a=>a.type==='pass'?{type:'pass',seat:a.seat}:{
   type:'play',seat:a.seat,cards:a.cards.map(({id,rank,suit})=>({id,rank,suit})),
   declaration:{type:a.combo.type,key:a.combo.key,size:a.combo.size,...(a.combo.pairRank===undefined?{}:{pairRank:a.combo.pairRank}),...(a.combo.suit===undefined?{}:{suit:a.combo.suit})}
  });
- const raw={version:1,level:s.level,actions},model=replayModel(raw);
+ let raw;
+ try{raw={version:2,level:s.level,actions,context:{teamLevels:validLevels(s.teamLevels)?[...s.teamLevels]:[2,2],...(s.aFailures===undefined?{}:{aFailures:[...s.aFailures]}),tribute:replayTributeFromState(s),result:replayResultSnapshot(s.result)}}}catch{return null}
+ const model=replayModel(raw);
  if(!model||model.result.order.some((seat,i)=>s.result.order[i]!==seat)||model.frames.at(-1).remaining.some((n,i)=>n!==s.hands[i].length))return null;
  return model.replay;
 }
 function replayModel(raw){
- if(raw?.version!==1||!levelValue(raw.level)||!Array.isArray(raw.actions)||raw.actions.length<1||raw.actions.length>500)return null;
+ if(![1,2].includes(raw?.version)||!levelValue(raw.level)||!Array.isArray(raw.actions)||raw.actions.length<1||raw.actions.length>500)return null;
  try{
   const publicHands=[[],[],[],[]],seen=new Set(),faceCounts=new Map(),actions=[];
+  let context=null,owners=new Map();
+  if(raw.version===2){
+   const c=raw.context;
+   if(!objectRecord(c)||!validLevels(c.teamLevels)||c.aFailures!==undefined&&!validAFailures(c.aFailures,c.teamLevels)||!objectRecord(c.result))return null;
+   const tribute=normalizeReplayTribute(c.tribute,raw.level,raw.actions[0]?.seat);owners=tribute.owners;
+   context={teamLevels:[...c.teamLevels],...(c.aFailures===undefined?{}:{aFailures:[...c.aFailures]}),tribute:tribute.summary};
+  }
   for(const a of raw.actions){
    if(!seatValue(a?.seat))return null;
    if(a.type==='pass'){actions.push({type:'pass',seat:a.seat});continue}
@@ -698,15 +750,20 @@ function replayModel(raw){
    const cards=a.cards.map(({id,rank,suit})=>({id,rank,suit}));
    for(const c of cards){
     const face=c.suit+':'+c.rank,count=(faceCounts.get(face)||0)+1;
-    if(seen.has(c.id)||count>2)return null;
+    if(seen.has(c.id)||count>2||raw.version===2&&!physicalCard(c))return null;
+    const known=owners.get(c.id);if(known&&(known.seat!==a.seat||known.card.rank!==c.rank||known.card.suit!==c.suit))return null;
     seen.add(c.id);faceCounts.set(face,count);publicHands[a.seat].push(c);
    }
    actions.push({type:'play',seat:a.seat,cards,declaration:{type:d.type,key:d.key,size:d.size,...(d.pairRank===undefined?{}:{pairRank:d.pairRank}),...(d.suit===undefined?{}:{suit:d.suit})}});
   }
+  for(const [id,known] of owners)if(!seen.has(id)){
+   const c=known.card,face=c.suit+':'+c.rank,count=(faceCounts.get(face)||0)+1;if(count>2)return null;
+   seen.add(id);faceCounts.set(face,count);publicHands[known.seat].push(c);
+  }
   if(publicHands.some(h=>h.length>27))return null;
-  const shadow={version:1,level:raw.level,teamLevels:[2,2],difficulty:'normal',turn:actions[0].seat,hands:publicHands.map((h,i)=>[...h,...Array.from({length:27-h.length},(_,j)=>({id:'?'+i+'-'+j}))]),trick:null,passes:0,finished:[],result:null,history:[],lastAction:null,lastTrick:null,moveNumber:0};
+  const shadow={version:1,level:raw.level,teamLevels:context?.teamLevels??[2,2],...(context?.aFailures?{aFailures:[...context.aFailures]}:{}),difficulty:'normal',turn:actions[0].seat,hands:publicHands.map((h,i)=>[...h,...Array.from({length:27-h.length},(_,j)=>({id:'?'+i+'-'+j}))]),trick:null,passes:0,finished:[],result:null,history:[],lastAction:null,lastTrick:null,moveNumber:0};
   const frame=(previous=null,actor=null,explanation='四家各 27 张，仅回放已公开的操作。')=>({remaining:shadow.hands.map(h=>h.length),turn:shadow.turn,trick:shadow.trick,previous,action:actor,explanation,finished:[...shadow.finished]});
-  const frames=[frame()],highlights=[],highlightKeys=new Set();
+  const frames=[frame(null,null,context?'四家各 27 张 · 原始级别 我方 '+rank(context.teamLevels[0])+' / 对方 '+rank(context.teamLevels[1])+'。'+replayTributeText(context.tribute):undefined)],highlights=[],highlightKeys=new Set();
   for(let i=0;i<actions.length;i++){
    const a=actions[i],previous=shadow.trick;
    if(a.type==='play')play(shadow,a.seat,a.cards.map(c=>c.id),a.declaration);else pass(shadow,a.seat);
@@ -725,12 +782,17 @@ function replayModel(raw){
     explanation='不出是合法选择；记录不能证明这位牌手没有可跟的牌。';
     if(played.trickClosed){explanation+=' 其余有效牌手均不出，'+names[shadow.turn]+(played.partnerLead?(shadow.turn===(previous.seat+2)%4?'获得接风牌权。':'按顺序接续领出。'):'重新领出。');if(played.partnerLead&&shadow.turn===(previous.seat+2)%4)mark('lead','接风')}
    }
-   if(shadow.result){explanation+=' 本局结算。';mark('final','本局结尾')}
+   if(shadow.result){explanation+=' 本局结算。'+(context?(shadow.result.matchWon?'成功过 A。':aChallengeProgressLabel(shadow.result)+'；下一副打 '+rank(shadow.result.nextLevel)+'。')+(aChallengeResultText(shadow.result)?aChallengeResultText(shadow.result)+'。':''):'');mark('final','本局结尾')}
    frames.push(frame(previous,played,explanation));
   }
   if(!shadow.result)return null;
   if(!highlights.length)highlights.push({step:1,title:'开局'});
-  return {replay:{version:1,level:raw.level,actions},frames,highlights,result:shadow.result};
+  if(context){
+   const actual=replayResultSnapshot(shadow.result);
+   if(JSON.stringify(replayResultSnapshot(raw.context.result))!==JSON.stringify(actual))return null;
+   context.result=actual;
+  }
+  return {replay:{version:raw.version,level:raw.level,actions,...(context?{context}:{})},frames,highlights,result:shadow.result};
  }catch{return null}
 }
 function replayOwnStep(frames,at,dir){
