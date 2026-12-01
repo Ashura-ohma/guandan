@@ -171,3 +171,6 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 @media(orientation:landscape) and (max-height:420px){.table{box-shadow:inset 0 0 0 2px #dfb97899,inset 0 0 0 4px #694c2e,inset 0 0 0 6px #a17c4e,inset 0 0 0 8px #123b2b,0 3px 0 #5d3d24,0 6px 0 #17261a,0 9px 15px #041810a6}.hand .card:not(.joker){font-size:18px}.large-cards .hand .card:not(.joker){font-size:20px}.hand .card.joker:before,.large-cards .hand .card.joker:before{font-size:11px}.hand .card.wild .wild-label{font-size:6px;padding:1px}}
 @media(orientation:portrait) and (max-height:600px){.hand .card:not(.joker){font-size:17px}.large-cards .hand .card:not(.joker){font-size:19px}.hand .card.joker:before,.large-cards .hand .card.joker:before{font-size:10px}.hand .card.joker .suit{font-size:9px;margin-top:2px}.hand .card.wild .wild-label{font-size:6px;padding:1px}}
 /* End R12 */
+
+/* R14 keyboard focus stays visible even on ivory cards and selected fans. */
+#hand .card:focus-visible,#picker-grid .card:focus-visible{outline:3px solid #283b26;outline-offset:-5px;box-shadow:inset 0 0 0 3px #f7d67f,0 0 0 2px #f7d67f}

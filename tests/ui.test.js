@@ -305,3 +305,18 @@ test('deal feedback never changes card hit geometry during a first tap',()=>{
  const h=harness(),frames=[];h.node('hand').querySelectorAll=()=>[{animate:(keyframes)=>frames.push(...keyframes)}];
  h.click('mode:classic');assert.ok(frames.length);assert.ok(frames.every(f=>!('transform' in f)),'deal must not displace the tap targets');
 });
+test('a stale stroke is discarded across native pause and resume',()=>{
+ const h=harness();h.click('mode:classic');
+ let removed=0;h.sandbox.fakeCard={classList:{remove:()=>removed++}};
+ vm.runInContext("rangeStroke={active:true,preview:[fakeCard]}",h.sandbox);
+ h.events['guandan-pause']();assert.equal(vm.runInContext('rangeStroke',h.sandbox),null);
+ assert.equal(vm.runInContext('discardRangeClick',h.sandbox),true);assert.equal(removed,2);
+ h.events['guandan-resume']();assert.equal(vm.runInContext('rangeStroke',h.sandbox),null);
+});
+test('transferring control to the AI discards a half-complete stroke',()=>{
+ const h=harness();h.click('mode:classic');
+ h.sandbox.fakeCard={classList:{remove(){}}};
+ vm.runInContext("rangeStroke={active:true,preview:[fakeCard]}",h.sandbox);
+ h.click('auto');assert.equal(vm.runInContext('rangeStroke',h.sandbox),null);assert.equal(h.sandbox.inspect().auto,true);
+ h.click('auto');assert.equal(vm.runInContext('rangeStroke',h.sandbox),null);
+});

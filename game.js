@@ -131,12 +131,18 @@ function persist(){
 }
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),2300)}
 function cancelResult(){clearTimeout(resultTimer);resultTimer=null;resultEpoch++}
-function modal(html){pickerOpen=false;$('#modal').classList.remove('picker-modal');clearTimeout(timer);cancelResult();$('#modal-content').innerHTML=html;const title=$('#modal-content').querySelector?.('h2');if(title)$('#modal').setAttribute('aria-label',title.textContent);if(!$('#modal').open)$('#modal').showModal()}
+function modal(html){abortRange(true);pickerOpen=false;$('#modal').classList.remove('picker-modal');clearTimeout(timer);cancelResult();$('#modal-content').innerHTML=html;const title=$('#modal-content').querySelector?.('h2');if(title)$('#modal').setAttribute('aria-label',title.textContent);if(!$('#modal').open)$('#modal').showModal()}
 function closeModal(){pickerOpen=false;$('#modal').classList.remove('picker-modal');$('#modal').close();if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()}
 $('#modal-close').onclick=closeModal;$('#modal').addEventListener('close',()=>{pickerOpen=false;$('#modal').classList.remove('picker-modal');if(state&&!$('#game').hidden){renderHand();selectionLabel()}if(state?.result)queueResult();else schedule()});
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});
 function rank(r){return({11:'J',12:'Q',13:'K',14:'A',15:'小王',16:'大王'})[r]||r}
-function cardHTML(c,interactive=false){const red=c.suit==='H'||c.suit==='D'||c.rank===16,wild=c.suit==='H'&&c.rank===state.level,joker=c.rank>14,suit=({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit];return `<${interactive?'button':'div'} class="card ${red?'red':''} ${wild?'wild':''} ${c.rank===state.level?'level':''} ${joker?'joker':''} ${selected.has(c.id)&&interactive?'selected':''}" ${interactive?`data-card="${c.id}" aria-label="${cardLabel(c)}${wild?' 逢人配':''}" aria-pressed="${selected.has(c.id)}"`:''}>${rank(c.rank)}<span class="suit">${suit}</span>${!joker?`<span class="big-suit">${suit}</span>`:''}${wild?'<span class="wild-label">百搭</span>':''}</${interactive?'button':'div'}>`}
+// Spoken names use language, not glyph pronunciation; distinguish both decks.
+function spokenCard(c){
+ const suit={S:'黑桃',H:'红桃',C:'梅花',D:'方块',J:''}[c.suit]||'';
+ const special=c.rank===state.level?(c.suit==='H'?'，逢人配':'，级牌'):'';
+ return suit+rank(c.rank)+special+(c.pack===0?'，第一副':c.pack===1?'，第二副':'');
+}
+function cardHTML(c,interactive=false){const red=c.suit==='H'||c.suit==='D'||c.rank===16,wild=c.suit==='H'&&c.rank===state.level,joker=c.rank>14,suit=({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit];return `<${interactive?'button':'div'} class="card ${red?'red':''} ${wild?'wild':''} ${c.rank===state.level?'level':''} ${joker?'joker':''} ${selected.has(c.id)&&interactive?'selected':''}" ${interactive?`data-card="${c.id}" aria-label="${spokenCard(c)}" aria-pressed="${selected.has(c.id)}"`:''}>${rank(c.rank)}<span class="suit">${suit}</span>${!joker?`<span class="big-suit">${suit}</span>`:''}${wild?'<span class="wild-label">百搭</span>':''}</${interactive?'button':'div'}>`}
 function statsUI(){$('#resume-table').hidden=!state||!!state.result;if(state&&!state.result)$('#resume-summary').textContent=`${{classic:'经典升级',quick:'快速开局',practice:'明牌练习'}[mode]} · 打 ${rank(state.level)} · 还剩 ${state.hands[0].length} 张`;$('#stat-rounds').textContent=stats.rounds;$('#stat-wins').textContent=stats.wins;$('#stat-rate').textContent=stats.rounds?Math.round(stats.wins/stats.rounds*100)+'%':'—';paintStorageNotice()}
 function start(m){userGesture();cancelResult();clearSelectionHistory();mode=m;auto=false;roundSaved=false;selected.clear();hintIndex=0;state=createGame({level:m==='classic'?match.level:m==='quick'?2+Math.floor(Math.random()*13):2,difficulty:settings.difficulty,teamLevels:m==='classic'?match.levels:[2,2]});if(m==='classic'&&settings.tributeEnabled&&match.lastOrder){try{beginTribute(state,{order:match.lastOrder});if(state.tribute?.phase==='resisted')toast(tributeReport())}catch{toast('缺少有效上局名次，这副不贡还')}}$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();persist();syncAudio();sound('deal');dealFeedback();schedule()}
 for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{if(state&&!state.result){modal('<div class="modal-eyebrow">YOUR TABLE IS WAITING</div><h2>还有一局没打完</h2><p>继续当前牌局，或放弃当前牌局重新开局。</p><button class="play-button wide" id="resume">继续牌局</button><button class="secondary wide" id="restart">开始新牌局</button>');$('#resume').onclick=()=>{userGesture();closeModal();$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();syncAudio();schedule()};$('#restart').onclick=()=>{closeModal();start(btn.dataset.mode)}}else start(btn.dataset.mode)};
@@ -149,8 +155,8 @@ let rangeStroke=null,discardRangeClick=false;
 function clearRangePreview(g){
  for(const el of g?.preview||[]){el.classList.remove('feel-add');el.classList.remove('feel-drop')}
 }
-function abortRange(){
- if(rangeStroke?.active)discardRangeClick=true;
+function abortRange(releaseClick=false){
+ if(rangeStroke&&(rangeStroke.active||releaseClick))discardRangeClick=true;
  clearRangePreview(rangeStroke);rangeStroke=null;
 }
 function syncSelectedButtons(){
@@ -185,7 +191,7 @@ function installHandStroke(hand){
  }
  hand.addEventListener('pointerdown',e=>{
   if(!e.isPrimary){abortRange();discardRangeClick=true;return}
-  discardRangeClick=false;abortRange();
+  abortRange();discardRangeClick=false;
   if(e.button!==0||blocked())return;
   const btn=e.target.closest?.('[data-card]'),row=btn?.closest('.hand-row');
   if(!row||!hand.contains(row))return;
@@ -213,15 +219,45 @@ function installHandStroke(hand){
   }
   abortRange();
  });
- hand.addEventListener('pointercancel',e=>{if(rangeStroke?.pointer===e.pointerId){abortRange();discardRangeClick=true}});
- hand.addEventListener('pointerleave',e=>{if(rangeStroke?.pointer===e.pointerId&&e.pointerType==='mouse')abortRange()});
+ const cancelPointer=e=>{if(rangeStroke?.pointer===e.pointerId)abortRange(true)};
+ hand.addEventListener('pointercancel',cancelPointer);hand.addEventListener('lostpointercapture',cancelPointer);
+ hand.addEventListener('pointerleave',e=>{if(rangeStroke?.pointer===e.pointerId&&e.pointerType==='mouse')abortRange(true)});
  hand.addEventListener('click',e=>{
   // Do not swallow keyboard/assistive clicks. New pointerdown resets the gate.
   if(discardRangeClick&&e.detail>0){discardRangeClick=false;e.preventDefault();e.stopPropagation()}
  },true);
 }
 installHandStroke($('#hand'));
-function cardSelection(id){if(state?.result||auto||tributePending(state))return;userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();selectionLabel();if(pickerOpen)pickerStatus();sound('select')}
+window.addEventListener('blur',()=>abortRange(true));
+// Keep ordinary native buttons and Tab navigation; arrows only step among
+// cards when a keyboard is already focused on the fan or expanded picker.
+function installCardNavigation(container){
+ container.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  const card=e.target.closest?.('[data-card]'),grid=card?.closest('#hand,#picker-grid');
+  if(!grid)return;
+  const cards=[...grid.querySelectorAll('[data-card]')],i=cards.indexOf(card);if(i<0)return;
+  let next=null;
+  if(e.key==='Home')next=cards[0];else if(e.key==='End')next=cards.at(-1);
+  else if(e.key==='ArrowLeft')next=cards[i-1];else if(e.key==='ArrowRight')next=cards[i+1];
+  else{
+   const center=node=>{const r=node.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+   const from=center(card),sign=e.key==='ArrowUp'?-1:1;let best=Infinity;
+   for(const candidate of cards){
+    const to=center(candidate),dy=(to.y-from.y)*sign;
+    if(dy<18)continue; // Ignore the small lift of selected neighbors in the same row.
+    const distance=dy*dy+4*(to.x-from.x)**2;
+    if(distance<best){next=candidate;best=distance}
+   }
+  }
+  e.preventDefault();
+  if(next){next.focus({preventScroll:true});next.scrollIntoView?.({block:'nearest',inline:'nearest'})}
+ });
+}
+installCardNavigation($('#hand'));
+installCardNavigation($('#modal-content'));
+
+function cardSelection(id){if(!state||state.result||auto||paused||document.hidden||$('#game').hidden||tributePending(state))return;userGesture();rememberSelection();selectionMove=null;selected.has(id)?selected.delete(id):selected.add(id);syncSelectedButtons();selectionLabel();if(pickerOpen)pickerStatus();sound('select')}
 let handRenderState=null,handRenderKey='';
 function renderHand(){
  document.body?.classList.toggle('large-cards',settings.cardSize==='large');
@@ -231,7 +267,7 @@ function renderHand(){
  // AI responses often change only another seat. Preserve actual hand controls,
  // scroll, focus and active pointer targets rather than rebuilding the fan.
  if(handRenderState===state&&handRenderKey===key){syncSelectedButtons();return}
- abortRange();handRenderState=state;handRenderKey=key;
+ abortRange(true);handRenderState=state;handRenderKey=key;
  hand.classList.toggle('grouped',settings.handOrder==='group');
  hand.style.setProperty('--card-width',layout.cardWidth+'px');hand.style.setProperty('--card-step',layout.step+'px');hand.style.setProperty('--row-width',layout.rowWidth+'px');hand.classList.toggle('scrollable',layout.scrollable);hand.dataset.scrollable=String(layout.scrollable);
  $('#sort').textContent=({rank:'点数排序',group:'同点分组',suit:'花色排序'})[settings.handOrder]+' ⇅';
@@ -250,7 +286,11 @@ function selectionLabel(){
  $('#play').disabled=!state.result&&(!mine||!a.valid);$('#clear').disabled=n===0;$('#undo').disabled=selectionHistory.length===0;
  el.classList.toggle('valid',a.valid);el.classList.toggle('invalid',!!n&&!a.valid);
  if(!n)el.textContent=auto?'正在自动出牌':settings.handOrder==='group'?'左右滑动看分组 · 点牌选择':$('#hand').dataset.scrollable==='true'?'左右滑动看余牌 · 可展开大牌选择':'点牌单选 · 横划同一行连选，松手确认';
- else el.textContent=`已选 ${n} 张 · ${a.combo?comboLabel(a.combo):'暂不成牌'}${!mine?' · 等轮到你再出':a.valid?' · 可以出牌':a.reason==='too-small'?' · 压不过桌面':' · 请调整组合'}`;
+ else {
+  const verdict=!mine?'等轮到你':a.valid?'可出牌':a.reason==='too-small'?'压不过桌面':'暂不成牌';
+  el.textContent=verdict+(a.combo?' · '+comboLabel(a.combo):'')+' · '+n+' 张';
+ }
+ el.title=el.textContent;
 }
 function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size}
 function showPicker(){
@@ -298,8 +338,8 @@ function showCoachAdvice(){const a=coachAdvice(state,0);if(!a)return;modal(`<div
 function showCoachFeedback(f){if(!f)return;modal(`<div class="modal-eyebrow">教练 · ${f.lesson}</div><h2>${f.title}</h2><p>${f.explanation}</p><div class="coach-card"><b>教练原建议</b><p>${f.suggested}</p><small>${f.recommendation}</small></div><p class="coach-note">这是教学建议，不按胜负倒推判断，也不读取对手暗牌。</p><button class="play-button wide" id="coach-continue">继续牌局</button>`);$('#coach-continue').onclick=closeModal}
 $('#hint').onclick=()=>{userGesture();if(settings.coachEnabled)return showCoachAdvice();const moves=legalMoves();if(!moves.length)return toast('没有能接的牌，可以选择不出');rememberSelection();const m=moves[hintIndex++%moves.length];selectionMove=m;selected=new Set(m.ids);syncSelectedButtons();selectionLabel();$('#hint').textContent='换个提示';sound('select')};
 $('#sort').onclick=()=>{const orders=['rank','group','suit'];settings.handOrder=orders[(orders.indexOf(settings.handOrder)+1)%orders.length];save('settings',settings);renderHand();selectionLabel()};
-$('#auto').onclick=()=>{userGesture();auto=!auto;selected.clear();clearSelectionHistory();render();schedule();toast(auto?'已托管，再点一次就能接手':'已接手，轮到你时可出牌')};
-$('#home').onclick=()=>{clearTimeout(timer);cancelResult();persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()};
+$('#auto').onclick=()=>{abortRange(true);userGesture();auto=!auto;selected.clear();clearSelectionHistory();render();schedule();toast(auto?'已托管，再点一次就能接手':'已接手，轮到你时可出牌')};
+$('#home').onclick=()=>{abortRange(true);clearTimeout(timer);cancelResult();persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()};
 $('#resume-table').onclick=()=>{userGesture();$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();syncAudio();schedule()};
 $('#music').onclick=async()=>{settings.musicEnabled=!settings.musicEnabled;save('settings',settings);syncAudio();if(settings.musicEnabled){const available=await userGesture();if(settings.musicEnabled)toast(available?'轻音乐已开启 · 设置里可单独调音量':'此设备暂时无法播放声音，牌局仍可继续')}else toast('背景音乐已关闭')};
 
@@ -389,5 +429,5 @@ function showCardCount(){const counts=publicCardCount(state,0);modal(`<div class
 function showHandPlan(){const plan=suggestHandPlan(state.hands[0],state.level);modal(`<div class="modal-eyebrow">HAND PLAN</div><h2>手牌拆解 · 约 ${plan.estimatedPlays} 手</h2><p>仅按你目前手牌生成一种合法拆法，未预测跟牌或对手动作，不是最佳出牌顺序。</p><div class="history-list">${plan.groups.map((g,i)=>`<div class="card-count-item"><b>${i+1}. ${comboLabel(g.combo)}</b><span>${g.cards.map(cardLabel).join(' ')}</span></div>`).join('')||'手牌已经出完。'}</div><button class="secondary wide" id="plan-back">返回出牌记录</button>`);$('#plan-back').onclick=()=>$('#history').onclick()}
 $('#history-top').onclick=()=>$('#history').onclick();
 $('#orientation').onclick=async()=>{landscapeLocked=!landscapeLocked;$('#orientation').textContent=landscapeLocked?'自动旋转':'横屏';if(window.location?.hostname==='appassets.androidplatform.net'){window.location.href='https://appassets.androidplatform.net/ui/'+(landscapeLocked?'landscape':'auto');return}try{if(landscapeLocked){await document.documentElement.requestFullscreen?.();if(window.screen?.orientation?.lock)await window.screen.orientation.lock('landscape');else toast('请将手机横放；此浏览器不支持锁定方向')}else{window.screen?.orientation?.unlock?.();if(document.fullscreenElement)await document.exitFullscreen?.()}}catch{toast('请开启手机自动旋转后横放，牌桌会自动适配')}};
-function syncLifecycle(){paused=nativePaused||pageAway||document.hidden;if(paused){clearTimeout(timer);cancelResult();if(state)persist();syncAudio()}else{syncAudio();if(state?.result)queueResult();else schedule()}}
+function syncLifecycle(){paused=nativePaused||pageAway||document.hidden;if(paused){abortRange(true);clearTimeout(timer);cancelResult();if(state)persist();syncAudio()}else{syncAudio();if(state?.result)queueResult();else schedule()}}
 document.addEventListener('visibilitychange',syncLifecycle);window.addEventListener('guandan-pause',()=>{nativePaused=true;syncLifecycle()});window.addEventListener('guandan-resume',()=>{nativePaused=false;syncLifecycle()});window.addEventListener('pagehide',()=>{pageAway=true;syncLifecycle()});window.addEventListener('pageshow',()=>{pageAway=false;syncLifecycle()});window.addEventListener('resize',()=>{if(state&&!$('#game').hidden){renderHand();selectionLabel()}});restoreCheckpoint();statsUI();syncAudio();
