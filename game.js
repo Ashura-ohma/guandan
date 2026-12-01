@@ -157,14 +157,24 @@ function spokenCard(c){
  const special=c.rank===state.level?(c.suit==='H'?'，逢人配':'，级牌'):'';
  return suit+rank(c.rank)+special+(c.pack===0?'，第一副':c.pack===1?'，第二副':'');
 }
-function cardHTML(c,interactive=false,stacked=false){
+/* Fully exposed cards print their real suit pips. The compact hand corner,
+ * grouped hand, selection semantics and aria-label remain authoritative. */
+const facePipPositions={2:[[50,14],[50,86]],3:[[50,14],[50,50],[50,86]],4:[[22,14],[78,14],[22,86],[78,86]],5:[[22,14],[78,14],[50,50],[22,86],[78,86]],6:[[22,14],[78,14],[22,50],[78,50],[22,86],[78,86]],7:[[22,14],[78,14],[50,32],[22,50],[78,50],[22,86],[78,86]],8:[[22,14],[78,14],[50,32],[22,50],[78,50],[50,68],[22,86],[78,86]],9:[[22,12],[78,12],[22,37],[78,37],[50,50],[22,63],[78,63],[22,88],[78,88]],10:[[22,12],[78,12],[50,25],[22,37],[78,37],[22,63],[78,63],[50,75],[22,88],[78,88]]};
+function printedFace(c,suit){
+ const positions=facePipPositions[c.rank];
+ if(positions)return `<span class="face-print numbered" data-face-rank="${c.rank}" aria-hidden="true">${positions.map(([x,y])=>`<span class="face-pip${y>50?' inverse':''}" style="--pip-x:${x}%;--pip-y:${y}%">${suit}</span>`).join('')}</span><span class="face-corner" aria-hidden="true">${rank(c.rank)}${suit}</span>`;
+ if(c.rank===14)return `<span class="face-print face-ace" data-face-rank="14" aria-hidden="true"><span>${suit}</span></span><span class="face-corner" aria-hidden="true">A${suit}</span>`;
+ if(c.rank>14)return `<span class="face-print face-joker" data-face-rank="${c.rank}" aria-hidden="true"><span>✦</span><small>${rank(c.rank)}</small></span>`;
+ return `<span class="face-print face-court" data-face-rank="${c.rank}" aria-hidden="true"><span>${rank(c.rank)}</span><small>${suit}</small></span><span class="face-corner" aria-hidden="true">${rank(c.rank)}${suit}</span>`;
+}
+function cardHTML(c,interactive=false,stacked=false,fullFace=false){
  const red=c.suit==='H'||c.suit==='D'||c.rank===16,wild=c.suit==='H'&&c.rank===state.level,
   joker=c.rank>14,suit=({H:'♥',D:'♦',S:'♠',C:'♣',J:'✦'})[c.suit];
  // Grouped cards overlap vertically: their entire rank and suit must occupy
  // the exposed top strip, not the default button's vertically centered text.
  const content=stacked?`<span class="stack-corner" aria-hidden="true"><span class="stack-rank">${rank(c.rank)}</span>${joker?'':`<span class="stack-suit">${suit}</span>`}</span><span class="stack-pip" aria-hidden="true">${suit}</span>`:
   `${rank(c.rank)}<span class="suit">${suit}</span>${!joker?`<span class="big-suit">${suit}</span>`:''}`;
- return `<${interactive?'button':'div'} class="card ${red?'red':''} ${wild?'wild':''} ${c.rank===state.level?'level':''} ${joker?'joker':''} ${selected.has(c.id)&&interactive?'selected':''} ${stacked?'stack-card':''}" ${interactive?`data-card="${c.id}" aria-label="${spokenCard(c)}" aria-pressed="${selected.has(c.id)}"`:''}>${content}${wild?'<span class="wild-label">百搭</span>':''}</${interactive?'button':'div'}>`;
+ return `<${interactive?'button':'div'} class="card ${red?'red':''} ${wild?'wild':''} ${c.rank===state.level?'level':''} ${joker?'joker':''} ${selected.has(c.id)&&interactive?'selected':''} ${stacked?'stack-card':''}" ${interactive?`data-card="${c.id}" aria-label="${spokenCard(c)}" aria-pressed="${selected.has(c.id)}"`:''}>${content}${fullFace&&!stacked&&interactive?printedFace(c,suit):''}${wild?'<span class="wild-label">百搭</span>':''}</${interactive?'button':'div'}>`;
 }
 function statsUI(){$('#resume-table').hidden=!state||!!state.result;if(state&&!state.result)$('#resume-summary').textContent=`${{classic:'经典升级',quick:'快速开局',practice:'明牌练习'}[mode]} · 打 ${rank(state.level)} · 还剩 ${state.hands[0].length} 张`;$('#stat-rounds').textContent=stats.rounds;$('#stat-wins').textContent=stats.wins;$('#stat-rate').textContent=stats.rounds?Math.round(stats.wins/stats.rounds*100)+'%':'—';paintStorageNotice()}
 function start(m){const ready=userGesture();cancelResult();clearSelectionHistory();mode=m;auto=false;roundSaved=false;selected.clear();hintIndex=0;state=createGame({level:m==='classic'?match.level:m==='quick'?2+Math.floor(Math.random()*13):2,difficulty:settings.difficulty,teamLevels:m==='classic'?match.levels:[2,2],...(m==='classic'&&settings.aChallengeEnabled?{aFailures:validAFailures(match.aFailures,match.levels)?match.aFailures:[0,0]}:{})});if(m==='classic'&&settings.tributeEnabled&&match.lastOrder){try{beginTribute(state,{order:match.lastOrder});if(state.tribute?.phase==='resisted')toast(tributeReport())}catch{toast('缺少有效上局名次，这副不贡还')}}$('#lobby').hidden=true;$('#game').hidden=false;document.body?.classList.add('playing');render();persist();syncAudio();cueAfterGesture('deal',ready);dealFeedback();schedule()}
@@ -366,7 +376,7 @@ $('#choose-declaration').onclick=()=>showDeclarationOptions(false);
 function pickerStatus(){const a=selectionAssessment();$('#picker-status').textContent=$('#selection-status').textContent;$('#picker-play').disabled=state.turn!==0||auto||!a.valid;$('#picker-clear').disabled=!selected.size;setDeclarationControl('#picker-declaration',canDeclare()?a.choices.length:0)}
 function showPicker(){
  modal(`<div class="modal-eyebrow">大牌选牌</div><h2>每张牌，看清再选</h2><p class="picker-tip">点击牌面选择或取消，选好后可直接出牌。</p><div class="picker-grid" id="picker-grid"></div><div class="picker-footer"><div class="picker-verdict"><p id="picker-status" role="status"></p><button class="text-button declaration-control" id="picker-declaration" hidden>牌型</button></div><div><button class="secondary" id="picker-clear">清空</button><button class="secondary" id="picker-done">选好了</button><button class="play-button" id="picker-play">出这手牌</button></div></div>`);
- pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true)).join('');
+ pickerOpen=true;$('#modal').classList.add('picker-modal');$('#picker-grid').innerHTML=arrangeHand(state.hands[0],state.level,settings.handOrder).map(c=>cardHTML(c,true,false,true)).join('');
  for(const b of document.querySelectorAll('[data-card]'))b.onclick=()=>cardSelection(b.dataset.card);
  $('#picker-clear').onclick=()=>{rememberSelection();selected.clear();selectionMove=null;for(const b of document.querySelectorAll('[data-card]')){b.classList.remove('selected');b.setAttribute('aria-pressed','false')}selectionLabel();pickerStatus()};
  $('#picker-done').onclick=closeModal;$('#picker-declaration').onclick=()=>showDeclarationOptions(true);$('#picker-play').onclick=()=>{const ids=[...selected],declaration=selectionAssessment().combo;closeModal();move(ids,declaration)};pickerStatus();

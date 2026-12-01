@@ -73,6 +73,7 @@ jobs:
           node qa/brand-lobby.cjs
           node qa/feel-grouped.cjs
           node qa/feel-declaration.cjs
+          node qa/picker-face.cjs
           node qa/replay-smoke.cjs
           node qa/tactics-smoke.cjs
           node qa/acoustic-audio.cjs

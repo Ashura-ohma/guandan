@@ -506,3 +506,22 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
  #game .table .seat-play{inset:auto}
  #game #hand.grouped .stack-corner{font-size:11px}
 }
+/* R31 — The printed deck. Full-size picker cards show true pips and a mirrored
+   corner, while overlapping hand/mini cards retain their proven clear corners. */
+.face-print,.face-corner{display:none;pointer-events:none}
+#modal .picker-grid .card:not(.joker):not(.wild):not(.selected){background-image:linear-gradient(145deg,#fffdf6,#f0e5cb);background-size:cover;background-position:center;background-repeat:no-repeat;}
+.picker-grid .card{background-image:linear-gradient(145deg,#fffdf6,#f0e5cb);box-shadow:0 2px 0 #b4a17a,0 4px 5px #071e12a1,inset 0 0 0 1px #fdf7e5;border-color:#dfd0ac}
+.picker-grid .card .big-suit{display:none}
+.picker-grid .card .face-print{display:block;position:absolute;left:39%;top:19%;right:5px;bottom:14%;border-radius:3px;color:inherit;overflow:visible}
+.picker-grid .card .face-pip{font-family:Georgia,"DejaVu Sans",serif;font-size:clamp(7px,1.8vw,11px);position:absolute;left:var(--pip-x);top:var(--pip-y);transform:translate(-50%,-50%);line-height:1;letter-spacing:0;color:inherit}
+.picker-grid .card .face-pip.inverse{transform:translate(-50%,-50%) rotate(180deg)}
+.picker-grid .card .face-corner{display:block;position:absolute;right:3px;bottom:2px;font-size:8px;font-weight:750;line-height:1;letter-spacing:0;transform:rotate(180deg);color:inherit}
+.picker-grid .card.level .face-corner,.picker-grid .card.wild .face-corner{display:none}
+.picker-grid .card .face-ace,.picker-grid .card .face-court,.picker-grid .card .face-joker{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;left:36%;right:4px;top:21%;bottom:14%;border:1px solid #ab8c5364;background:linear-gradient(130deg,#d6b8771f,#c3a45f10);border-radius:5px;text-align:center}
+.picker-grid .card .face-ace{border:1px solid #a88a5d97;border-radius:50%;left:39%;top:24%;bottom:21%}.picker-grid .card .face-ace span{font-size:clamp(16px,4.9vw,23px);font-weight:700;line-height:1}
+.picker-grid .card .face-court:before,.picker-grid .card .face-court:after{content:"";width:12px;height:2px;position:absolute;background:#ab915a65;top:4px;left:50%;transform:translateX(-50%)}.picker-grid .card .face-court:after{top:auto;bottom:4px}.picker-grid .card .face-court span{font-family:Georgia,serif;font-size:18px;line-height:1;font-weight:750}.picker-grid .card .face-court small{font-size:11px;line-height:1}
+.picker-grid .card .face-joker{left:32%;top:19%;bottom:12%;border-color:#b19b64}.picker-grid .card .face-joker span{font-size:21px;line-height:1}.picker-grid .card .face-joker small{font-size:7px;white-space:nowrap;letter-spacing:0}
+.picker-grid .card.selected{background-image:linear-gradient(150deg,#ffedb8,#f5d780)}.picker-grid .card.wild .face-print{border-color:#b3793d85}.picker-grid .card.wild .face-pip{color:#b32e36}
+@media(orientation:landscape) and (max-height:420px){.picker-grid .card .face-pip{font-size:8px}.picker-grid .card .face-court span{font-size:15px}.picker-grid .card .face-court small{font-size:10px}.picker-grid .card .face-joker span{font-size:17px}}
+/* The existing expanded-hand grid remains 44+ CSS px; these decorations do not
+   receive input or change card geometry. */
