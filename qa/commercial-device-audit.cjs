@@ -21,6 +21,7 @@ const ids=(page,selector)=>page.locator(selector).evaluateAll(els=>els.map(e=>e.
    const ctx=await b.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'reduce'}),page=await ctx.newPage();
    page.on('pageerror',e=>errors.push(name+': '+e.message));page.setDefaultTimeout(6000);
    await page.addInitScript(()=>{let n=0x4a414445;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)});
+   if(process.env.QA_HIGH_CONTRAST==='1')await page.addInitScript(()=>localStorage.setItem('guandan-settings',JSON.stringify({highContrastUI:true})));
    await page.goto(ORIGIN);
    const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');assert.match(csp,/connect-src 'none'/);
    await page.locator('#settings').tap();await page.locator('#card-size').selectOption('large');

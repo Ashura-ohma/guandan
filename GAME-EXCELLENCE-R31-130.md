@@ -43,3 +43,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R37 — visualize public card count and physical replay chips（候选）
 公开牌数每点8格/王2格，与实际未见计数一致；手牌拆法和公开牌谱实体牌chips，真实三屏核对。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
+
+## R38 — add persistent independent high-contrast palette（候选）
+真实像素39项全达标，正常最低5.30/平均8.857，高对比灯巷5.36/10.731、竹院5.36/10.315；三屏真实切换、七窗口三排序、八窗牌面压力。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口专项已加入。

@@ -600,3 +600,36 @@ body[data-venue="bamboo"] #game .matchbar{background:#102e25e0;border-radius:0 0
 .plan-row{padding:10px 4px;border-bottom:1px solid #c5af7040}.plan-row:last-child{border-bottom:0}.plan-caption{display:flex;align-items:center;justify-content:space-between;gap:9px}.plan-caption b{font-size:13px;color:#f0e0ad}.plan-caption span{font-size:11px;color:#bdcfb8}
 @media(orientation:portrait) and (max-width:360px){.card-count-grid:has(.count-tile){gap:6px}.card-count-grid .count-tile{padding:7px 5px}.count-title b{font-size:15px}.card-count-grid .count-title span{font-size:10px}.count-pips{gap:2px}.count-pips i{height:6px}}
 @media(orientation:landscape) and (min-width:730px){.card-count-grid:has(.count-tile){grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.card-count-grid .count-tile{padding:7px 6px}.info-card{min-height:25px}}
+/* R38 — Opt-in high contrast: not color-only cues, not forced OS overrides. */
+body.high-contrast-ui{--gold:#ffe39a;--mint:#f3ffe5;--muted:#d8eadb;color:#f5ffeb}
+body.high-contrast-ui.playing{background:#102b23!important}
+.high-contrast-ui .header-tools .icon-button,.high-contrast-ui .match-tools .icon-button,.high-contrast-ui .venue-switch,.high-contrast-ui .text-button,.high-contrast-ui .history-button{color:#f6efce;border-color:#c2d3a4;}
+.high-contrast-ui .brand small,.high-contrast-ui .hero-tags span,.high-contrast-ui .stats span,.high-contrast-ui .rules-note{color:#e4efda}
+.high-contrast-ui .mode-grid .mode p,.high-contrast-ui .journey-entry small{color:#e4efdd}
+.high-contrast-ui .atelier-poster:before{box-shadow:inset 0 0 40px 14px #09241b40}
+body.high-contrast-ui #game .matchbar{background:#11291f;border-color:#9abe9c}
+body.high-contrast-ui #game .match-title,body.high-contrast-ui #game #mode-label{color:#fff3d0}
+body.high-contrast-ui #game .table{background:linear-gradient(135deg,#092a22df,#0c2d23de),url("art_felt.webp"),#102b23;background-size:cover,100% 100%,auto;border-color:#f3cd86}
+body.high-contrast-ui #game .table .seat-name,body.high-contrast-ui #game .table .seat .remaining{background:#0a281e;color:#fff6dd;border-color:#bed2ae;text-shadow:none}
+body.high-contrast-ui #game .table .seat[data-team="ally"] .seat-name{border-color:#f2d58a;color:#ffe9ac}
+body.high-contrast-ui #game .table .seat[data-team="rival"] .seat-name{color:#e9ffe7}
+body.high-contrast-ui #game .table .seat.active .seat-name{background:#e8cc81;color:#10281a;border-color:#fff0b2;text-shadow:none}
+body.high-contrast-ui #game .table .seat.active .remaining{background:#274524;color:#fff4cc}
+body.high-contrast-ui #game .table .seat[data-finish="1"] .finish-badge{background:#f7d98d;color:#2b301d;border-color:#fff4bd}
+body.high-contrast-ui #game .table .seat[data-finish="2"] .finish-badge{background:#d4e6d4;color:#183429;border-color:#f0ffeb}
+body.high-contrast-ui #game .table .seat[data-finish="3"] .finish-badge,body.high-contrast-ui #game .table .seat[data-finish="4"] .finish-badge{background:#263d2b;color:#fff1de;border-color:#c5d1b6}
+body.high-contrast-ui #game .table .play-owner,body.high-contrast-ui #game .table .play-combo,body.high-contrast-ui #game .table .empty-play,body.high-contrast-ui #game .table .trick-number{color:#eef5dc;opacity:1}
+body.high-contrast-ui #game .table .seat-play.waiting-turn:not(.winning){border:2px dashed #e8d58e;background:#1f3424}body.high-contrast-ui #game .table .seat-play.winning{border-color:#f9d989;background:#43532f}
+body.high-contrast-ui #game .table .lead-mark{background:#fce29f;color:#173326}
+body.high-contrast-ui #game .player-zone{background:#102b22;color:#fff4dd}
+body.high-contrast-ui #game .turn-banner{color:#fbfbe4}body.high-contrast-ui #game.your-turn .turn-banner{color:#fff0a4;font-weight:800}
+body.high-contrast-ui #game #selection-status,body.high-contrast-ui #game #hand-count,body.high-contrast-ui #game #turn-status{color:#e9ffe4}
+body.high-contrast-ui #game #selection-status.valid{color:#fff0a9}body.high-contrast-ui #game #selection-status.invalid{color:#ffd0bd}
+body.high-contrast-ui #game .hand .card,body.high-contrast-ui #modal .picker-grid .card{color:#102d23;border-color:#cab784}body.high-contrast-ui #game .hand .card.red,body.high-contrast-ui #modal .picker-grid .card.red{color:#a21b2d}
+body.high-contrast-ui #game .actionbar .secondary,body.high-contrast-ui #modal .secondary{background:#113427;border:1px solid #c6d4ae;color:#fff3d5;box-shadow:inset 0 1px #91a27430,0 3px 0 #071f17}
+body.high-contrast-ui #game .actionbar button:not(:disabled),body.high-contrast-ui #modal button:not(:disabled){text-shadow:none}
+body.high-contrast-ui #game button:disabled{opacity:.68}
+body.high-contrast-ui #modal{background:#102b22;color:#fffbef;border-color:#f4d58e}
+body.high-contrast-ui #modal-content p,body.high-contrast-ui #modal-content li,body.high-contrast-ui #modal-content .settings-row small,body.high-contrast-ui #modal-content .coach-note{color:#edf5dd}
+body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-visible,body.high-contrast-ui input:focus-visible{outline:3px solid #fff0a4;outline-offset:2px}
+@media(orientation:portrait) and (min-height:730px){body.high-contrast-ui #game .table .seat-name{font-size:12px}body.high-contrast-ui #game .table .seat-top .seat-name{font-size:13px}body.high-contrast-ui #game .table .play-owner{font-size:12px}body.high-contrast-ui #game #table-status{font-size:12px}}

@@ -26,7 +26,7 @@ async function sample(page,selector){
  },{before:before.toString('base64'),after:after.toString('base64'),props,selector});
 }
 (async()=>{fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch();const report=[];try{
- for(const [name,width,height] of viewports){const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'reduce'});const page=await context.newPage();if(process.env.QA_VENUE==='bamboo')await page.addInitScript(()=>{localStorage.setItem('guandan-settings',JSON.stringify({venue:'bamboo'}))});await page.goto(url);await page.evaluate(()=>document.fonts.ready);
+ for(const [name,width,height] of viewports){const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'reduce'});const page=await context.newPage();if(process.env.QA_VENUE==='bamboo'||process.env.QA_HIGH_CONTRAST==='1')await page.addInitScript(s=>{localStorage.setItem('guandan-settings',JSON.stringify(s))},{venue:process.env.QA_VENUE==='bamboo'?'bamboo':'lantern',highContrastUI:process.env.QA_HIGH_CONTRAST==='1'});await page.addInitScript(()=>{let n=0x4a414445;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)});await page.goto(url);await page.evaluate(()=>document.fonts.ready);
   const rows=[];const check=async(stage,selectors)=>{for(const s of selectors){const m=await sample(page,s);if(m)rows.push({stage,...m})}};
   await check('lobby',['.hero p','.hero h1','.hero h1 span','.mode.primary h2','.mode.primary p','.mode-grid .mode h2','.mode-grid .mode p','.stats span']);
   await page.locator('[data-mode=classic]').tap();await page.locator('#hint').tap();
