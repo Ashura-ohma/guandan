@@ -77,14 +77,14 @@ adb devices > "$OUT/adb-devices.log" 2>&1
 # The process must remain alive throughout startup. Distinguish an immediate
 # emulator exit from a genuine delayed Android boot; dump evidence into the
 # action log as well as the downloadable artifact.
-# Actual runs: legacy swiftshader_indirect stalled the GLES render pipe;
-# swangle eliminated ANRs but both 5.0 and 6.0 showed missing lobby text
-# layers and art overdraw despite correct accessibility trees. Try Android's
-# supported Mesa lavapipe software graphics backend. Keep full Pixel 6
-# resolution, KVM, guest memory/CPU and APK hardware acceleration unchanged.
-printf 'Requested GPU: lavapipe (Mesa 3D), KVM on, Pixel 6, 3072MiB, 2 guest cores\n' > "$OUT/graphics-config.log"
+# Actual runs: swangle lost lobby layers despite passing zero ANR;
+# lavapipe changed Vulkan but continued to select swangle for GLES. Flat
+# lobby corrected some layers only; header/card corruption remained. Try
+# the supported direct SwiftShader GLES/Vulkan mode, not deprecated indirect,
+# preserving native visual and strict ANR gates and full Pixel 6 configuration.
+printf 'Requested GPU: swiftshader (direct GLES/Vulkan), KVM on, Pixel 6, 3072MiB, 2 guest cores\n' > "$OUT/graphics-config.log"
 grep -E '^hw.lcd.(width|height|density)=' "$ANDROID_AVD_HOME/guandan_ci.avd/config.ini" >> "$OUT/graphics-config.log" || true
-"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu lavapipe -accel on > "$OUT/emulator.log" 2>&1 &
+"$SDK/emulator/emulator" -avd guandan_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 2 -gpu swiftshader -accel on > "$OUT/emulator.log" 2>&1 &
 EMU=$!
 deadline=$((SECONDS+240))
 connected=false

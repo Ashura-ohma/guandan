@@ -67,8 +67,8 @@ exec "$@"
    assert calls.index('avdmanager')<calls.index('emulator -list-avds')<calls.index('adb start-server')<calls.index('emulator -avd'),calls
    assert 'adb -s emulator-5554 shell getprop sys.boot_completed' in calls,calls
    launch=next(line for line in calls.splitlines() if line.startswith('emulator -avd'))
-   assert '-gpu lavapipe -accel on' in launch and '-memory 3072 -cores 2' in launch and '-skin' not in launch and '-no-accel' not in launch,launch
-   assert '--device pixel_6' in calls and 'Requested GPU: lavapipe' in (out/'graphics-config.log').read_text()
+   assert '-gpu swiftshader -accel on' in launch and '-memory 3072 -cores 2' in launch and '-skin' not in launch and '-no-accel' not in launch,launch
+   assert '--device pixel_6' in calls and 'Requested GPU: swiftshader' in (out/'graphics-config.log').read_text()
    assert not (out/'emulator-result.json').exists()
   else:
    assert p.returncode==1,(scenario,p.returncode,log)
