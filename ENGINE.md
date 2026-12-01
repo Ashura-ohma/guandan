@@ -87,3 +87,15 @@ card-conservation and termination assertions.
 
 - `publicCardCount(state, seat)`: aggregate unseen rank counts based only on own hand and public play history.
 - `suggestHandPlan(hand, level)`: a non-optimal greedy legal partition of own cards; no hidden information.
+
+## Optional club-profile tribute (`club-v1`)
+
+Classic mode may opt in to exchanges **between** deals. Fresh matches and old saves with no last standings start without tribute. Default classic, quick, and practice rules are unchanged. This is a named offline house profile of the exchange rules, not tournament certification: A-failure demotion, clocks and referee decisions remain out of scope.
+
+Source: [China University of Petroleum, event rules, §§4–5](https://www.cup.edu.cn/jiguan/docs/2024-03/a37a68b7f82c405f94a214c2becf7cc3.pdf). [Nanjing Sport Institute event rules](https://www.nsi.edu.cn/jgzj/09/70/c1954a67952/page.htm) illustrates that equal double-tribute direction differs across event profiles; do not silently combine those variants. Independently implemented; the MIT `itsVicOC/guandan` tribute module was read as a cross-check, not copied. This profile fixes the following choices explicitly:
+
+- Single: last finisher pays first, even if partners. Double-down: both losing players pay. Maximum single strength, excluding heart-level wildcards; physical ties may be chosen by the paying player. Current level ranks above A and below jokers. If both big jokers are in the obligated single player's hand, or collectively in the two payers' hands, no cards change and the previous first finisher leads.
+- Double: higher tribute to first finisher, other to second. For equal rank, the next seat in the game's normal turn order after the first finisher gives to that finisher and leads. Each receiver returns to the player who paid them. In all non-resisted cases, the payer who gave to the first finisher leads.
+- Returns: ordinary single strength at most 10 (excludes current level and jokers); if none, any physically tied lowest strength in the enlarged hand. The two returns are only revealed after both choices are locked.
+- API: `beginTribute(freshState,{order,matchWon})` (or `nextRound(previous,{tribute:true})`), `tributePending(state)`, `getTributeChoices(state, state.turn)`, `submitTribute(state,state.turn,cardId)`. `validTributeSnapshot` replays staged legal choices against the intact deal on restore. Throughout selection all seats hold exactly 27 cards; transfers commit atomically at the end. During an exchange `turn` is the current selector, normal `play/pass` are blocked, and no made-up passes or plays enter the match history. Exchange details stay available in the table journal.
+- Checked all 24 previous finishing orders × 20 seeded fresh deals, including unequal/equal double contributions, single/double resistance and partner-to-partner single contributions. Invalid commands, restored mid-exchange states, missing low returns, lobby/resume, AI waiting behind the modal, and manual return choice have regression coverage. Device-specific rendering must be checked separately.

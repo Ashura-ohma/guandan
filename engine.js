@@ -146,7 +146,7 @@ export function classify(cards, level = 2, target = null) {
 
 /** Legal move candidates without the exponential expansion of identical card copies. */
 export function getLegalMoves(state, seat = state.turn) {
-  if (state.result || seat !== state.turn || !state.hands[seat]?.length) return [];
+  if (tributePending(state) || state.result || seat !== state.turn || !state.hands[seat]?.length) return [];
   const hand = state.hands[seat], level = state.level, target = state.trick?.combo || null;
   const wilds = hand.filter(c => isWild(c, level));
   const naturals = hand.filter(c => !isWild(c, level));
@@ -224,7 +224,102 @@ export function createGame(options = {}) {
     hands: hands.map(hand => sortHand(hand, level)), trick: null, passes: 0, finished: [], result: null,
     history: [], lastAction: null, lastTrick: null, moveNumber: 0, seed: seed ?? null };
 }
+/** Optional between-hand exchange. The casual default does not call this.
+ * Choices are staged against the unmodified deal. All transfers commit together
+ * after every return choice; persisted intermediate states always have 27×4. */
+export const tributePending = s => s?.tribute?.phase==='offer'||s?.tribute?.phase==='return';
+function maximumOffer(hand, level) {
+  const available=hand.filter(c=>!isWild(c,level));
+  const max=Math.max(...available.map(c=>rankStrength(c.rank,level)));
+  return available.filter(c=>rankStrength(c.rank,level)===max);
+}
+function permittedReturns(hand, level) {
+  const low=hand.filter(c=>rankStrength(c.rank,level)<=10);
+  if(low.length)return low;
+  const min=Math.min(...hand.map(c=>rankStrength(c.rank,level)));
+  return hand.filter(c=>rankStrength(c.rank,level)===min);
+}
+const seatOk=s=>Number.isInteger(s)&&s>=0&&s<4;
+export function beginTribute(s, previous) {
+  if(!s||s.tribute||s.moveNumber!==0||s.history?.length||s.result||s.trick||s.finished?.length||!validLevel(s.level)
+     ||s.hands?.length!==4||!s.hands.every(h=>h.length===27)||new Set(s.hands.flat().map(c=>c.id)).size!==108)
+    throw Error('局间贡还只能在新发的完整牌局开始前进行');
+  if(!previous||previous.matchWon)return s;
+  const order=previous.order;
+  if(!Array.isArray(order)||order.length!==4||new Set(order).size!==4||!order.every(seatOk))throw Error('上局名次无效');
+  const head=order[0],double=order[1]%2===head%2, payers=double?[(head+1)%4,(head+3)%4]:[order[3]];
+  const resisted=payers.reduce((n,seat)=>n+s.hands[seat].filter(c=>c.rank===16).length,0)===2;
+  s.tribute={profile:'club-v1',phase:resisted?'resisted':'offer',head,double,payers,offers:{},returns:{},pairs:[],leader:resisted?head:null};
+  s.turn=resisted?head:payers[0];return s;
+}
+function offerCard(s,t,seat){return s.hands[seat].find(c=>c.id===t.offers[seat]);}
+export function getTributeChoices(s,seat=s?.turn) {
+  if(!tributePending(s)||!seatOk(seat)||seat!==s.turn)return [];
+  const t=s.tribute;
+  if(t.phase==='offer')return maximumOffer(s.hands[seat],s.level);
+  const p=t.pairs.find(p=>p.to===seat);
+  return p?permittedReturns([...s.hands[seat],offerCard(s,t,p.from)],s.level):[];
+}
+export function submitTribute(s,seat,id){
+  if(!getTributeChoices(s,seat).some(c=>c.id===id))throw Error('当前不能选择这张贡还牌');
+  const old=s.tribute,t={...old,offers:{...old.offers},returns:{...old.returns}};
+  let turn;
+  if(t.phase==='offer'){
+    t.offers[seat]=id;turn=t.payers.find(p=>t.offers[p]===undefined);
+    if(turn===undefined){
+      // Ties use the head's next seat (game turn order), not the artificial
+      // order of unresolved double-down losers and never suit as a tie-break.
+      const sorted=t.payers.slice().sort((a,b)=>rankStrength(offerCard(s,t,b).rank,s.level)-rankStrength(offerCard(s,t,a).rank,s.level)
+        ||(a===(t.head+1)%4?-1:1));
+      t.pairs=sorted.map((from,i)=>({from,to:i===0?t.head:(t.head+2)%4}));
+      t.leader=sorted[0];t.phase='return';turn=t.pairs[0].to;
+    }
+  }else{
+    t.returns[seat]=id;turn=t.pairs.map(p=>p.to).find(p=>t.returns[p]===undefined);
+    if(turn===undefined){
+      // Work on copies so an invalid transition never partially transfers a card.
+      const hands=s.hands.map(h=>h.slice());
+      const transfer=(from,to,id)=>{const index=hands[from].findIndex(c=>c.id===id);if(index<0)throw Error('贡还记录与手牌不一致');hands[to].push(hands[from].splice(index,1)[0]);};
+      for(const p of t.pairs)transfer(p.from,p.to,t.offers[p.from]);
+      for(const p of t.pairs)transfer(p.to,p.from,t.returns[p.to]);
+      if(hands.some(h=>h.length!==27)||new Set(hands.flat().map(c=>c.id)).size!==108)throw Error('换牌后牌数不正确');
+      s.hands=hands.map(h=>sortHand(h,s.level));t.phase='done';turn=t.leader;
+    }
+  }
+  s.tribute=t;s.turn=turn;return s;
+}
+
+/** Validate staged submissions against the original unmodified deal on restore.
+ * Completed exchanges need no replay (the deal may already have many plays). */
+export function validTributeSnapshot(s){
+  if(!s?.tribute)return true;
+  try{
+    const t=s.tribute;
+    if(t.profile!=='club-v1'||!seatOk(t.head)||typeof t.double!=='boolean'||!Array.isArray(t.payers)
+      ||t.payers.length!==(t.double?2:1)||!t.payers.every(seatOk)||new Set(t.payers).size!==t.payers.length
+      ||t.payers.includes(t.head)||!Array.isArray(t.pairs)||!t.offers||!t.returns)return false;
+    if(t.double&&(t.payers[0] !== (t.head+1)%4||t.payers[1] !== (t.head+3)%4))return false;
+    if(t.phase==='done'||t.phase==='resisted'){
+      if(!seatOk(t.leader))return false;
+      if(t.phase==='resisted')return t.leader===t.head && !t.pairs.length && !Object.keys(t.offers).length && !Object.keys(t.returns).length;
+      return t.pairs.length===t.payers.length&&t.leader===t.pairs[0].from&&t.pairs.every((p,i)=>t.payers.includes(p.from)&&p.to===(i?(t.head+2)%4:t.head)
+        &&typeof t.offers[p.from]==='string'&&typeof t.returns[p.to]==='string')&&new Set(t.pairs.map(p=>p.from)).size===t.payers.length;
+    }
+    if(!tributePending(s))return false;
+    const order=t.double?[t.head,(t.head+2)%4,...t.payers]:[t.head,...[0,1,2,3].filter(n=>n!==t.head&&n!==t.payers[0]).sort((a,b)=>(a%2===t.head%2)-(b%2===t.head%2)),t.payers[0]];
+    const shadow={...s,tribute:undefined};beginTribute(shadow,{order});
+    for(let i=0;i<4&&tributePending(shadow);i++){
+      const choices=shadow.tribute.phase==='offer'?t.offers:t.returns,id=choices[shadow.turn];if(id===undefined)break;
+      submitTribute(shadow,shadow.turn,id);
+    }
+    const a=shadow.tribute;
+    return shadow.turn===s.turn&&a.phase===t.phase&&a.leader===t.leader
+      &&JSON.stringify(a.pairs)===JSON.stringify(t.pairs)&&JSON.stringify(a.offers)===JSON.stringify(t.offers)&&JSON.stringify(a.returns)===JSON.stringify(t.returns);
+  }catch{return false;}
+}
+
 function assertTurn(state, seat) {
+  if(tributePending(state))throw new Error('请先完成局间贡还');
   if (state.result) throw new Error('本局已结束');
   if (seat !== state.turn) throw new Error('还没轮到你');
   if (!state.hands[seat]?.length) throw new Error('你已出完手牌');
@@ -504,7 +599,7 @@ export function chooseMove(state, seat = state.turn) {
  * Only own cards, legal moves, current trick and public hand counts are read.
  */
 export function coachAdvice(state, seat = state?.turn) {
-  if (!state || state.result || seat !== state.turn || !state.hands[seat]?.length) return null;
+  if (!state || tributePending(state) || state.result || seat !== state.turn || !state.hands[seat]?.length) return null;
   const hand = state.hands[seat], moves = getLegalMoves(state, seat);
   const partner = (seat + 2) % 4, target = state.trick?.combo || null;
   const otherCounts = [0,1,2,3].filter(i => i % 2 !== seat % 2).map(i=>state.hands[i].length).filter(n=>n>0);
@@ -561,7 +656,8 @@ export function coachFeedback(advice, action) {
 export function nextRound(state, options = {}) {
   if (!state.result) throw new Error('请先打完本局');
   const reset = state.result.matchWon;
-  return createGame({ level: reset ? 2 : state.result.nextLevel,
+  const fresh = createGame({ level: reset ? 2 : state.result.nextLevel,
     teamLevels: reset ? [2, 2] : state.result.teamLevels,
     dealer: state.result.order[0], difficulty: state.difficulty, ...options });
+  return options.tribute && !reset ? beginTribute(fresh,state.result) : fresh;
 }

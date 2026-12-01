@@ -218,3 +218,20 @@ test('lesson progress survives malformed storage without rewarding bogus badges'
  for(const bad of [null,{},'pair',['pair','pair','unknown',5]]){const storage=new Map([['guandan-school-v1',JSON.stringify(bad)]]),h=harness(storage);
  h.click('quick-guide');assert.match(h.node('modal-content').innerHTML,Array.isArray(bad)?/已掌握 1 \/ 4/:/已掌握 0 \/ 4/);}
 });
+
+test('opt-in tribute survives Android pause/reload; human choices are legal and AI resumes normal play',()=>{
+ let s;for(let i=0;i<100;i++){s=engine.createGame({seed:'tribute-ui/'+i});engine.beginTribute(s,{order:[0,1,2,3]});if(s.tribute.phase==='offer')break;}
+ const data=new Map([['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');
+ assert.equal(h.node('hint').disabled,true);h.events['guandan-pause']();assert.equal(h.tick(),false);h.events['guandan-resume']();assert(h.tick());
+ let running=h.sandbox.inspect().state;assert.equal(running.tribute.phase,'return');assert.equal(running.turn,0);assert.equal(running.moveNumber,0);assert(!h.node('play').disabled);
+ h.click('play');assert.match(h.node('modal-content').innerHTML,/选一张还贡牌/);assert.match(h.node('modal-content').innerHTML,/收到/);h.click('modal-close');h.click('home');
+ const j=harness(data);j.click('resume-table');const expected=engine.getTributeChoices(j.sandbox.inspect().state,0)[0].id;j.click('play');j.click('tribute-choice-0');
+ running=j.sandbox.inspect().state;assert.equal(running.tribute.phase,'done');assert.equal(running.tribute.returns[0],expected);assert.equal(running.turn,3);assert.equal(running.hands[0].length,27);
+ j.click('history');assert.match(j.node('modal-content').innerHTML,/局间贡还：.*收回/);j.click('modal-close');assert(j.tick());assert.equal(running.moveNumber,1);
+});
+test('tribute toggle persists but never changes the current hand or practice rules',()=>{
+ const h=harness();h.click('mode:practice');const s=h.sandbox.inspect().state,before=JSON.stringify(s);h.click('game-settings');h.click('tribute-toggle');assert.equal(JSON.stringify(s),before);assert.equal(JSON.parse(h.storage.get('guandan-settings')).tributeEnabled,true);
+ h.click('modal-close');h.click('home');h.click('mode:quick');h.click('restart');assert.equal(h.sandbox.inspect().state.tribute,undefined);
+ const conf=new Map([['guandan-settings',JSON.stringify({tributeEnabled:true})],['guandan-match',JSON.stringify({levels:[5,2],level:5,lastOrder:[2,0,1,3]})]]);
+ const replay=harness(conf);replay.click('mode:classic');assert.equal(replay.sandbox.inspect().state.tribute.double,true);
+});

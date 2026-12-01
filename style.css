@@ -86,3 +86,5 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
  .school-lesson>#school-next{grid-column:2;grid-row:6;margin:0;min-height:44px}
  .school-lesson>.school-links{grid-column:1/-1;grid-row:7}
 }
+
+.tribute-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}.tribute-options button{min-height:44px;padding:8px 4px;border-radius:8px}
