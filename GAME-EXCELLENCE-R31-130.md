@@ -289,3 +289,6 @@ Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Indep
 
 ## R119 — avoid opening unused audio hardware in lobby settings (candidate)
 Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R120 — prevent outdated selected-card audio from playing in new UI context (candidate)
+Actual ordered integrated source: ℹ tests 242; ℹ pass 242; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

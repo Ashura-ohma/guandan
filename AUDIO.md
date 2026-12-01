@@ -199,6 +199,41 @@ applicable to Android's stricter media CSP. Numeric rendering is not a human pre
 measurement, and simulated route-loss is not a physical headset test.
 Original compositions only; no unauthorized audio is bundled.
 
+### R113–120: sound and animation ownership, interruption recovery
+
+These eight maintenance passes each began with a separate real Chromium
+reproduction on the stage-1-integrated provisional snapshot
+`aa8710a8c33a1f84cce499e4811b8861430685a7`. The UI clicks, native
+`AudioContext`, scheduled source nodes, and Web Animations were real;
+the synthetic Android lifecycle event and controlled delayed resume simulate
+the signal/race, not physical-device headphone or focus behavior.
+
+| Round | Specific defect and implementation | Actual red → green observation |
+|---|---|---|
+| 113 | A human legal play after an externally suspended context committed the rule action but lost audio while resume was pending. Human play/pass/tribute now own a bounded deferred cue; AI still never waits for hardware. | move #0→1 on both builds; 18→18 scheduled sources before, 18→23 afterward. |
+| 114 | Deal animations already in flight persisted during Android pause. Track and cancel only game-owned WAAPI objects on pause/lobby/new round, release on natural completion. | two real 210/250 ms hand-row animations running → both idle with null current time. |
+| 115 | Immediately starting the next hand left the prior result tail scheduled. Round boundary stops prior gameplay/stinger/preview voices and resets effect cooldown/duck, while preserving the ambient music clock. | four still-future settlement voices, then four shortened at boundary and zero still-future voices. |
+| 116 | Toggling music at intentional volume 0 claimed the device could not play sound. Explicit zero-volume and restored-output messages now distinguish silent choice from failure. | false device warning → music on, volume 0; zero contexts in both cases. |
+| 117 | Once the browser permanently closed a context, every later unlock returned false. Later explicit permissible gesture can retire the obsolete graph and allocate a fresh one. Old graph event/promise generation cannot touch the new mixer. | actual Context close, first=true/second=false/count=1 → first=true/second=true/count=2; old graph listener and voice cleanup, stale async state also unit-tested. |
+| 118 | Changing OS reduced-motion preference while a deal was already animated left WAAPI active. Listen for live preference change (legacy listener fallback), cancel owned animation immediately; keep fresh preference check for new animations. | active, slowed real WAAPI fixture remains running → idle within the change event's few-frame delivery. |
+| 119 | Changing an unrelated coach setting in a silent lobby allocated audio hardware if a previous game had enabled music. Non-audio settings no longer unlock; actual table entry, explicit table audio controls and audition still work. | context 0→1 with 0 sources → context remains 0; subsequent actual table entry produces audible source nodes. |
+| 120 | A delayed selection sound could play after the player had entered settings. Screen ownership epoch invalidates uncommitted selection cues on modal/navigation/takeover; committed rule-action cues have a distinct lifecycle owner so valid feedback may still arrive under immediate coach feedback. | with 280 ms actual Context resume delay and settings already open, 14→16 sources → 14→14 sources. |
+
+The consolidated real acceptance is `qa/audio-ownership.cjs`: pass the
+normal Android-packaged localhost origin with `QA_ORIGIN`; optionally filter
+one case with `QA_CASE`. As a regression test it rejects any remaining
+defect. `QA_REPORT_ONLY=1` is for explicit baseline diagnosis only; CI must
+not use it. The same eight measured cases were red on the earlier source, then
+green after the independent passes. The older quiet-table/preview,
+acoustic-bank, original PCM and local playback tests continue to exercise
+their own cases.
+
+Saved category switches, zero volume, muted route latch, offline CSP and
+original music remain intact. No animation/AudioContext/promise owns any
+rule transition, selection geometry or AI timing. These are browser signal,
+input and lifecycle checks, not a claim about device battery, Bluetooth,
+physical headphone behavior or Android native AudioManager focus.
+
 ## Integration
 
 ```js
