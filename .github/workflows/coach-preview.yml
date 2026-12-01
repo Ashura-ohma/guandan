@@ -137,6 +137,7 @@ jobs:
           node qa/checkpoint-history-smoke.cjs
           node qa/checkpoint-deck-smoke.cjs
           node qa/integrated-round-stress.cjs
+          node qa/feel-history-back.cjs
           node qa/feel-spectator-picker.cjs
           node qa/feel-settings-focus.cjs
           node qa/feel-view-focus.cjs
