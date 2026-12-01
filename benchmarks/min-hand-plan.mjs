@@ -1,0 +1,4 @@
+import {performance} from 'node:perf_hooks';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';import * as e from '../engine.js';
+const old=await import(pathToFileURL(resolve(process.argv[2])));let better=0,delta=0,worst=0,times=[];
+for(let i=0;i<320;i++){const level=2+i%13,h=e.createGame({seed:'min-hand-holdout/'+i,level}).hands[0].slice(0,2+i%9),before=old.suggestHandPlan(h,level);const t=performance.now(),after=e.suggestHandPlan(h,level);times.push(performance.now()-t);assert(after.exact);assert(after.estimatedPlays<=before.estimatedPlays);const d=before.estimatedPlays-after.estimatedPlays;better+=Number(d>0);delta+=d;worst=Math.max(worst,d);}
+times.sort((a,b)=>a-b);console.log(JSON.stringify({hands:320,better,delta,maxSavings:worst,medianMs:times[160],p95Ms:times[303],maxMs:times.at(-1)}));

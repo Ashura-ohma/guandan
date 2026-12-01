@@ -624,12 +624,37 @@ function handCost(cards, level) {
   }
   return score + cards.filter(c => isWild(c, level)).length * 0.1;
 }
+/** Exact minimum count of legal partitions of a small *own* hand. No
+ * assumptions about who controls the table. Each physical bit is used once. */
+function exactHandPlan(hand,level){
+  if(hand.length===0)return {groups:[],remaining:[],estimatedPlays:0,exact:true};
+  if(hand.length>10||!validCards(hand)||!validLevel(level))return null;
+  const full=(1<<hand.length)-1,classified=new Map(),best=new Map([[0,[]]]);
+  function group(mask){if(!classified.has(mask)){
+    const cards=hand.filter((_,i)=>mask&(1<<i)),combo=classify(cards,level);
+    classified.set(mask,combo?{ids:cards.map(c=>c.id),cards,combo}:null);
+  }return classified.get(mask);}
+  function solve(mask){
+    if(best.has(mask))return best.get(mask);
+    if(group(mask)){const one=[mask];best.set(mask,one);return one;}
+    let answer=null;const pivot=mask&-mask;
+    // Every partition contains exactly one group using the lowest remaining
+    // physical bit. Explore every such legal subset, avoiding permutations.
+    for(let sub=(mask-1)&mask;sub;sub=(sub-1)&mask)if((sub&pivot)&&group(sub)){
+      const tail=solve(mask^sub);if(!answer||tail.length+1<answer.length)answer=[sub,...tail];
+      if(answer.length===2)break; // the entire mask already failed as one group
+    }
+    best.set(mask,answer);return answer;
+  }
+  const groups=solve(full).map(group);return {groups,remaining:[],estimatedPlays:groups.length,exact:true};
+}
 /**
  * Greedy hand decomposition adapted from platform ai/power.ts (MIT).
  * Returns a legal partition of the viewer's own hand, not an optimal strategy.
  * Cap candidate generation by actual hand size and reuse the local rules engine.
  */
 export function suggestHandPlan(hand, level) {
+  const optimal=exactHandPlan(hand,level);if(optimal)return optimal;
   let rest = hand.slice();
   const groups = [];
   while (rest.length) {
@@ -641,7 +666,7 @@ export function suggestHandPlan(hand, level) {
     groups.push(best);
     rest = rest.filter(c => !used.has(c.id));
   }
-  return {groups, remaining: rest, estimatedPlays: groups.length + rest.length};
+  return {groups, remaining: rest, estimatedPlays: groups.length + rest.length,exact:false};
 }
 /** Fair heuristic AI: reads own cards, public played cards and opponents' hand sizes only. */
 export function chooseMove(state, seat = state.turn) {

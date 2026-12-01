@@ -19,3 +19,6 @@
 
 ## R49 — prune impossible same-rank classifications（候选）
 剪枝不可能同点和三带二实牌结构，3600组实体选择的完整声明（含百搭映射/顺序）深度全等。九组交错本地基准整批中位94.52→33.67ms，非真机。 集成：ℹ tests 165；ℹ pass 165；ℹ fail 0。
+
+## R50 — compute exact minimum legal groups for small hands（候选）
+十张及以下实体分组精确最少组数，独立BFS60手全等，320手盲测28手获改善，累计省32组。大于10张保留估算；用户界面区别最少/约，非必胜或实际出牌顺序。 集成：ℹ tests 168；ℹ pass 168；ℹ fail 0。

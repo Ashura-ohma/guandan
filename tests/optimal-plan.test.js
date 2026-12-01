@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createGame,suggestHandPlan,classify,classifyAll} from '../engine.js';
+const small=(seed,n,level)=>createGame({seed:'plan-counter/'+seed,level}).hands[0].slice(0,n);
+function validPlan(p,hand,level){assert.equal(p.remaining.length,0);assert.deepEqual(p.groups.flatMap(g=>g.ids).sort(),hand.map(c=>c.id).sort());assert(p.groups.every(g=>classifyAll(g.cards,level).some(x=>x.type===g.combo.type&&x.key===g.combo.key&&x.size===g.combo.size)));}
+// Independent reachability BFS: no pivot recurrence, explore layers of remaining masks.
+function bruteMin(hand,level){const full=(1<<hand.length)-1,legal=[];for(let m=1;m<=full;m++)if(classify(hand.filter((_,i)=>m&(1<<i)),level))legal.push(m);
+ let frontier=new Set([full]),seen=new Set([full]);for(let cost=0;cost<=hand.length;cost++){if(frontier.has(0))return cost;const next=new Set();for(const m of frontier)for(const k of legal)if((k&m)===k&&!seen.has(m^k)){seen.add(m^k);next.add(m^k);}frontier=next;}throw Error('unreachable');}
+test('nine-card example drops greedy five plays to exact three-play legal partition',()=>{const h=small(8,9,10),p=suggestHandPlan(h,10);assert.equal(p.estimatedPlays,3);assert.equal(p.exact,true);validPlan(p,h,10);});
+test('bounded exact own-hand plan matches independent minimum on 60 fixed 2–10-card hands',()=>{for(let i=0;i<60;i++){const level=2+i%13,h=small(100+i,2+i%9,level),p=suggestHandPlan(h,level);assert.equal(p.exact,true);assert.equal(p.estimatedPlays,bruteMin(h,level));validPlan(p,h,level);}});
+test('larger hands retain valid fast estimate rather than claiming global optimum; zero cards exact',()=>{const h=small(4,27,2),p=suggestHandPlan(h,2);assert.equal(p.exact,false);validPlan(p,h,2);assert.deepEqual(suggestHandPlan([],2),{groups:[],remaining:[],estimatedPlays:0,exact:true});});
