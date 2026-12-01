@@ -88,3 +88,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R54 — recommend only provably safe partnership overcalls（候选）
 公开信息证明无人反压且自己余牌一组，实际建议→三家合法不出→本人走完，300自然局2228位置、5严格保障和48风险提示无真实反例。自动困难候选1505:1495不达p<.05且贡还仅501:499，撤回策略、留真人教练。 集成：ℹ tests 186；ℹ pass 186；ℹ fail 0。
+
+## R55 — show live legal school selection feedback（候选）
+课堂实时合法预览，真实引擎校验，不代为提交；横竖实际教学触控。 集成：ℹ tests 187；ℹ pass 187；ℹ fail 0。

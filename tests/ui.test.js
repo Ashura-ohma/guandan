@@ -518,3 +518,12 @@ test('normal hint cycles distinct faces instead of the second physical copy',()=
  h.click('hint');assert.equal([...h.sandbox.inspect().selected][0],'a');h.click('hint');assert.deepEqual([...h.sandbox.inspect().selected].sort(),['a','b']);
  h.click('hint');assert.equal([...h.sandbox.inspect().selected][0],'c');assert.equal(h.node('play').disabled,false);
 });
+
+test('R55 school selections preview actual legality and declaration identity before submission',()=>{
+ const h=harness(),l=vm.runInContext('schoolLessons[0]',h.sandbox);
+ const pair=h.sandbox.schoolSelectionPreview(l,new Set([1,2]));assert.equal(pair.valid,true);assert.equal(pair.combo.rank,7);
+ assert.equal(h.sandbox.schoolSelectionPreview(l,new Set([4])).valid,false);
+ const wild=vm.runInContext('schoolLessons[1]',h.sandbox),w=h.sandbox.schoolSelectionPreview(wild,new Set([0,1,2,3,4]));assert.ok(w.valid);assert.equal(w.combo.wildAssignments[0].rank,7);
+ h.click('quick-guide');h.click('school-lesson-0');h.click('school-card-1');assert.match(h.node('school-response').textContent,/不同牌型/);
+ h.click('school-card-2');assert.match(h.node('school-response').textContent,/对子.*7/);assert.equal(h.storage.get('guandan-school-v1'),undefined);
+});

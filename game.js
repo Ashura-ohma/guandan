@@ -781,6 +781,10 @@ function markSchoolReview(key,needed){
   const review=new Set(schoolReviewKeys());if(needed)review.add(key);else review.delete(key);
   save('school-review-v2',[...review]);
 }
+function schoolSelectionPreview(lesson,indices){
+ const level=lesson.level??SCHOOL_LEVEL,cards=lesson.hand.filter((_,i)=>indices.has(i));
+ return assessSelection(cards,level,lesson.table.length?classify(lesson.table,level):null);
+}
 function gradeSchool(lesson,indices,passAction){
   const level=lesson.level??SCHOOL_LEVEL;
   const cards=lesson.hand.filter((_,i)=>indices.has(i)), target=lesson.table.length?classify(lesson.table,level):null;
@@ -817,7 +821,14 @@ function openSchoolLesson(index){
   modal(`<section class="school school-lesson"><div class="modal-eyebrow">牌桌小练 · ${index+1} / ${schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button></div></section>`);
   const answer=$('#school-response');
   $('#school-next').hidden=true;
-  const clearFeedback=()=>{answer.textContent=picked.size?'已选 '+picked.size+' 张，可以继续选或试着出牌。':'尚未选牌。'; answer.dataset.kind='';};
+  const clearFeedback=()=>{
+    const preview=schoolSelectionPreview(l,picked),target=l.table.length?classify(l.table,l.level??SCHOOL_LEVEL):null;
+    answer.dataset.kind=preview.valid?'ready':'';
+    if(!picked.size)answer.textContent='尚未选牌。';
+    else if(preview.valid)answer.textContent='可以出牌 · '+declarationTitle(preview.combo)+(preview.combo.wildUsed?' · '+declarationDetail(preview.combo):'')+'。是否符合本题目标？试着提交。';
+    else if(preview.combo)answer.textContent='已选 '+picked.size+' 张 · '+(target&&preview.combo.type!==target.type&&!preview.combo.bomb?'不同牌型':'暂时压不过桌面')+'，可继续调整。';
+    else answer.textContent='已选 '+picked.size+' 张 · 尚未成牌，可以继续调整。';
+  };
   l.hand.forEach((_,i)=>{
     const card=$('#school-card-'+i);
     card.onclick=()=>{if(cleared)return; if(picked.has(i))picked.delete(i);else picked.add(i);card.setAttribute('aria-pressed',String(picked.has(i)));clearFeedback();};

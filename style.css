@@ -642,3 +642,6 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 .picker-footer .picker-verdict p{min-width:80px}
 .picker-footer #picker-group{font-size:11px}
 @media(max-width:340px){.picker-footer .picker-verdict .declaration-control{font-size:10px;padding-inline:4px}}
+
+/* R55: distinguish live legal preview from completed lesson. */
+.school #school-response[data-kind=ready]{color:#d6efb1;border-left:2px solid #aacb81;padding-left:10px}
