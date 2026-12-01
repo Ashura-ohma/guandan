@@ -1035,3 +1035,8 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 /* R109: compare two actual completed branches, contained in a scrollable sheet. */
 .tactic-route-review .school-evidence-list article{min-width:0}
 @media(orientation:landscape){dialog:has(.tactic-route-review){width:min(94vw,840px);max-width:94vw}}
+
+/* R110 decision evidence is a distinct modal, not live-card feedback. */
+.tactic-decision-review .coach-card{margin:8px 0}
+.tactic-decision-review .coach-card h3{margin-top:4px}
+@media(orientation:landscape){dialog:has(.tactic-decision-review){width:min(94vw,840px);max-width:94vw}}

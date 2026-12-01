@@ -259,3 +259,6 @@ Actual ordered integrated source: ℹ tests 234; ℹ pass 234; ℹ fail 0. Indep
 
 ## R109 — compare two real tactical completion routes (candidate)
 Actual ordered integrated source: ℹ tests 235; ℹ pass 235; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R110 — review previous tactical decision with actual public evidence (candidate)
+Actual ordered integrated source: ℹ tests 236; ℹ pass 236; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

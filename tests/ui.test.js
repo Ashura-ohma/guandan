@@ -753,3 +753,14 @@ test('R109 two true completed routes retain first public divergence and actual o
  h.sandbox.openTactic(d.key);h.click('tactic-routes');assert.match(h.node('modal-content').innerHTML,/首个不同选择/);h.click('tactic-routes-back');assert.match(h.node('modal-content').innerHTML,/火力该出手/);
  assert.equal(h.storage.get('guandan-game'),undefined);assert.equal(h.sandbox.normalizeTacticAttempts({defend:[[[99]]]}).defend,undefined);
 });
+
+test('R110 last tactical decision review reconstructs prior state, actual action and factual response',()=>{
+ const h=harness(),d=h.sandbox.tacticDefinition('defend');const s=h.sandbox.loadTactic(d.key);
+ engine.pass(s,0);while(!s.result&&s.turn!==0){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+ const suffix=s.history.slice(d.prefix.length).map(h.sandbox.tacticRecord),review=h.sandbox.tacticLastDecision(d.key,suffix);
+ assert.equal(review.actual.type,'pass');assert.deepEqual(Array.from(review.beforeCounts),[8,9,2,2]);assert.deepEqual(Array.from(review.afterCounts),s.hands.map(a=>a.length));assert.ok(review.feedback.suggested.includes('炸弹'));
+ assert.equal(h.sandbox.tacticLastDecision(d.key,[]),null);
+ h.storage.set('guandan-tactics-state-v1',JSON.stringify({key:d.key,suffix}));h.sandbox.openTactic(d.key);h.click('tactic-decision-review');
+ assert.match(h.node('modal-content').innerHTML,/当时建议/);assert.match(h.node('modal-content').innerHTML,/实际公开回应/);
+ h.click('tactic-decision-back');assert.deepEqual(JSON.parse(h.storage.get('guandan-tactics-state-v1')).suffix,JSON.parse(JSON.stringify(suffix)));
+});
