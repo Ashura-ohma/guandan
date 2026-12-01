@@ -16,3 +16,6 @@
 
 ## R48 — use public tribute ownership in fair endgame proof（候选）
 锁定公开贡还推导未出实体归属及各家未知空位，冲突拒绝证明，不读取暗牌。45局实际贡还逐步验证无反例；新增四个红绿回归。 集成：ℹ tests 163；ℹ pass 163；ℹ fail 0。
+
+## R49 — prune impossible same-rank classifications（候选）
+剪枝不可能同点和三带二实牌结构，3600组实体选择的完整声明（含百搭映射/顺序）深度全等。九组交错本地基准整批中位94.52→33.67ms，非真机。 集成：ℹ tests 165；ℹ pass 165；ℹ fail 0。

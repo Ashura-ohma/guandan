@@ -112,6 +112,9 @@ function matchPattern(cards, level, demands, suit) {
 export function classifyAll(cards, level = 2) {
   if (!validLevel(level) || !validCards(cards)) return [];
   const size = cards.length, found = [];
+  const naturalCounts=new Map();for(const c of cards)if(!isWild(c,level))naturalCounts.set(c.rank,(naturalCounts.get(c.rank)||0)+1);
+  const naturalRanks=[...naturalCounts.keys()];
+  const rankCandidates=max=>naturalRanks.length===0?Array.from({length:max-1},(_,i)=>i+2):naturalRanks.length===1&&naturalRanks[0]<=max?naturalRanks:[];
   const add = (type, rank, demands, suit, extra = {}) => {
     const wildAssignments = matchPattern(cards, level, demands, suit);
     if (wildAssignments) found.push(makeCombo(type, rank, size, level, { ...extra, wildAssignments,
@@ -121,12 +124,20 @@ export function classifyAll(cards, level = 2) {
   if (size === 4 && cards.every(c => c.rank > 14) && cards.filter(c => c.rank === 15).length === 2
       && cards.filter(c => c.rank === 16).length === 2)
     return [makeCombo('jokerBomb', 16, 4, level, { wildAssignments: [], wildUsed: 0 })];
-  if (size === 2 || size === 3) for (let rank = 2; rank <= (size === 2 ? 16 : 14); rank++)
+  if (size === 2 || size === 3) for (const rank of rankCandidates(size===2?16:14))
     add(size === 2 ? 'pair' : 'triple', rank, [[rank, size]]);
-  if (size >= 4) for (let rank = 2; rank <= 14; rank++) add('bomb', rank, [[rank, size]]);
+  if (size >= 4) for (const rank of rankCandidates(14)) add('bomb', rank, [[rank, size]]);
   if (size === 5) {
-    for (let rank = 2; rank <= 14; rank++) for (let pair = 2; pair <= 16; pair++) if (pair !== rank)
-      add('fullHouse', rank, [[rank, 3], [pair, 2]], null, { pairRank: pair });
+    // Every non-wild natural belongs to exactly one of the two demanded ranks.
+    // Reject incompatible structures before allocating pattern matching Maps;
+    // keep the original ascending rank/pair traversal and declaration ordering.
+    if(naturalRanks.length<=2)for(let rank=2;rank<=14;rank++){
+      if((naturalCounts.get(rank)||0)>3)continue;
+      const other=naturalRanks.filter(r=>r!==rank);if(other.length>1)continue;
+      const pairs=other.length?other:Array.from({length:15},(_,i)=>i+2);
+      for(const pair of pairs)if(pair!==rank&&(naturalCounts.get(pair)||0)<=2)
+        add('fullHouse',rank,[[rank,3],[pair,2]],null,{pairRank:pair});
+    }
     for (const run of RUNS[5]) {
       const demands = run.ranks.map(rank => [rank, 1]);
       add('straight', run.high, demands, null, { sequence: run.ranks });
