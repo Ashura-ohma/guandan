@@ -438,8 +438,8 @@ test('public replay preserves the actual non-default wildcard declaration and sh
  assert.ok(frame.explanation.includes(detail),'same explicit R24 assignment explanation appears in public replay');
 });
 
-test('three deterministic tactical scenarios replay genuine prefixes and have real winning and losing choices',()=>{
- const h=harness(),defs=vm.runInContext('TACTIC_SCENARIOS',h.sandbox);assert.equal(defs.length,3);
+test('five deterministic tactical scenarios replay genuine prefixes and have real winning and losing choices',()=>{
+ const h=harness(),defs=vm.runInContext('TACTIC_SCENARIOS',h.sandbox);assert.equal(defs.length,5);
  for(const def of defs){
   const start=h.sandbox.loadTactic(def.key);assert.ok(start);assert.equal(start.turn,0);assert.equal(start.moveNumber,def.prefix.length);assert.equal(start.hands.flat().length+start.history.flatMap(a=>a.cards||[]).length,108);
   assert.deepEqual(JSON.parse(JSON.stringify(start)),JSON.parse(JSON.stringify(h.sandbox.loadTactic(def.key))));
@@ -541,4 +541,13 @@ test('R56 practice laboratory generates varying physically possible engine-valid
  assert.ok(sets.size>=60);
  h.click('quick-guide');h.click('school-lab');assert.match(h.node('modal-content').innerHTML,/规则实验室/);
  assert.equal(h.storage.get('guandan-school-v1'),undefined);h.click('school-lab-skip');assert.match(h.node('modal-content').innerHTML,/第 2 题/);
+});
+
+test('R57 high-pressure branch and wildcard route are real seeded exercises',()=>{
+ const h=harness(),defs=vm.runInContext('TACTIC_SCENARIOS',h.sandbox);assert.ok(defs.some(d=>d.key==='defend'));assert.ok(defs.some(d=>d.key==='wild-route'));
+ for(const key of ['defend','wild-route']){
+  const s=h.sandbox.loadTactic(key);assert.equal(s.turn,0);assert.equal(s.hands.flat().length+s.history.flatMap(a=>a.cards).length,108);
+  if(key==='defend'){assert.equal(s.trick.combo.type,'single');assert.equal(s.hands[s.trick.seat].length,2);assert.ok(engine.getLegalMoves(s).every(m=>m.combo.bomb))}
+  else{const ms=engine.getLegalMoves(s);assert.ok(ms.some(m=>ms.some(n=>m.ids.length===n.ids.length&&m.ids.every(id=>n.ids.includes(id))&&!handLayout.sameDeclaration(m.combo,n.combo))))}
+ }
 });

@@ -38,7 +38,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const win=await finish(defs[0]);assert.equal(win.result.winnerTeam,0);assert.match(await page.locator('#tactic-result').innerText(),/目标达成/);
    await page.screenshot({path:'qa/screenshots/tactics-'+name+'-result.png'});await tap('tactic-back');
    for(let i=1;i<defs.length;i++){await tap('tactic-scenario-'+i);const result=await finish(defs[i]);assert.equal(result.result.winnerTeam,0);assert.match(await page.locator('#tactic-result').innerText(),/目标达成/);await tap('tactic-back')}
-   assert.match(await page.locator('#modal').innerText(),/已达成 3 \/ 3/);await tap('modal-close');assert.deepEqual(await storage('game'),live);assert.deepEqual(errors,[]);await page.close();console.log('tactics-'+name+': PASS');
+   assert.match(await page.locator('#modal').innerText(),new RegExp('已达成 '+defs.length+' / '+defs.length));await tap('modal-close');assert.deepEqual(await storage('game'),live);assert.deepEqual(errors,[]);await page.close();console.log('tactics-'+name+': PASS');
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

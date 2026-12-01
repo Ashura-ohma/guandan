@@ -94,3 +94,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R56 — generate deterministic independent rules lab variants（候选）
 四种规则实验室变种；完整生成1248索引、212种可见组合及29952子集恰一解，两副牌合法。 集成：ℹ tests 188；ℹ pass 188；ℹ fail 0。
+
+## R57 — introduce tested tactical endgames（候选）
+两个新增真实残局，累计五局标准AI各有胜负可验证分支，实际训练不影响正式局。 集成：ℹ tests 189；ℹ pass 189；ℹ fail 0。
