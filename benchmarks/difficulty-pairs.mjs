@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import * as current from '../engine.js';
+const [baseline,a='normal',b='easy',count='600',family='easy-validation-frozen-v1']=process.argv.slice(2),old=await import(pathToFileURL(resolve(baseline)));let wins=0,ww=0,ll=0,d=0;assert(Number.isInteger(+count)&&+count>0);
+for(let k=0;k<+count;k++){let pair=0;for(const side of[0,1]){const s=old.createGame({seed:family+'/'+k,level:2+k%13,dealer:k%4});while(!s.result){const base=s.turn%2===side;s.difficulty=base?a:b;const m=(base?old:current).chooseMove(s);m?old.play(s,s.turn,m.ids,m.combo):old.pass(s,s.turn);}const won=s.result.winnerTeam===side;pair+=Number(won);d+=(won?1:-1)*s.result.upgrade;}wins+=pair;ww+=Number(pair===2);ll+=Number(pair===0);}
+console.log(JSON.stringify({a,b,pairs:+count,games:2*count,wins,loss:2*count-wins,ww,ll,delta:d}));

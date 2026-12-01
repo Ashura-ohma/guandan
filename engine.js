@@ -680,6 +680,9 @@ export function suggestHandPlan(hand, level) {
   }
   return {groups, remaining: rest, estimatedPlays: groups.length + rest.length,exact:false};
 }
+/** Deterministic easy-response cadence, local to the acting seat's public
+ * history. Global move parity is highly correlated with dealer/team parity. */
+export function easyResponseCadence(state,seat){return (state.history||[]).reduce((n,a)=>n+Number(a.seat===seat),0)%2===0;}
 /** Fair heuristic AI: reads own cards, public played cards and opponents' hand sizes only. */
 export function chooseMove(state, seat = state.turn) {
   const moves=getLegalMoves(state,seat);
@@ -705,6 +708,12 @@ function chooseFromLegalMoves(state, seat, moves) {
   const normal = moves.filter(m => !m.combo.bomb);
   if (target && !normal.length && danger > 5 && hand.length > 8) return null;
   const hard = state.difficulty === 'hard', easy = state.difficulty === 'easy';
+  // Easy alternates its original structure-aware heuristic with an economical,
+  // weakest legal ordinary follow. No arbitrary pass, illegal play, or secret
+  // hand data. Count only this actor's public actions: global move parity
+  // aliases the four-seat rotation and nearly always selects one team.
+  if(easy&&target&&normal.length&&easyResponseCadence(state,seat))
+    return normal.reduce((best,m)=>m.combo.key*2+m.combo.wildUsed<best.combo.key*2+best.combo.wildUsed?m:best,normal[0]);
   const counts = groupCounts(hand, state.level);
   const score = move => {
     const combo = move.combo;
