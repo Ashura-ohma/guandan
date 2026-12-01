@@ -678,3 +678,8 @@ test('return advice appears without hiding alternate legal choices or automating
  const choices=engine.getTributeChoices(s),a=engine.tributeRecommendation(s),other=choices.findIndex(c=>c.id!==a.card.id),data=new Map([['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');h.click('play');const html=h.node('modal-content').innerHTML;
  assert.match(html,/建议还/);assert.equal((html.match(/id="tribute-choice-/g)||[]).length,choices.length);h.click('tribute-choice-'+other);assert.equal(h.sandbox.inspect().state.tribute.returns[0],choices[other].id);
 });
+
+test('public card-count panel explains single resistance’s two known big jokers instead of claiming all ownership is unknowable',()=>{
+ let s;for(let k=0;k<200;k++){s=engine.createGame({seed:'resist-count-ui/'+k,difficulty:'hard'});engine.beginTribute(s,{order:[0,1,2,3]});if(s.tribute.phase==='resisted')break;}
+ assert.equal(s.tribute.phase,'resisted');const data=new Map([['guandan-game',JSON.stringify({state:s,mode:'classic',roundSaved:false})]]),h=harness(data);h.click('resume-table');h.click('history');h.click('card-count');const html=h.node('modal-content').innerHTML;assert.match(html,/公开可确认归属/);assert.match(html,/星野：大王；星野：大王/);
+});

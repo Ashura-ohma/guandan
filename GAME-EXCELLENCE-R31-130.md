@@ -226,3 +226,6 @@ Actual ordered integrated source: ℹ tests 213; ℹ pass 213; ℹ fail 0. Indep
 
 ## R98 — human equal-high tribute suggestion preserves straight-flush potential; reject no-benefit auto strategy (candidate)
 Actual ordered integrated source: ℹ tests 215; ℹ pass 215; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.
+
+## R99 — public anti-tribute joker ownership constraints without hidden cards (candidate)
+Actual ordered integrated source: ℹ tests 220; ℹ pass 220; ℹ fail 0. Independent lane red/green and measured evidence preserved in linked tests/design/engine/audio documents. Native claims require authentic CI.

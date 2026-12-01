@@ -779,11 +779,25 @@ function chooseFromLegalMoves(state, seat, moves) {
   return best;
 }
 
+/** A successful public resistance proves both original big jokers belong
+ * to the obligated payer group; exact identities are located only when the
+ * remaining public capacities/own observation leave a unique recipient. */
+function resistanceKnowledge(state,seat){
+  const t=state.tribute,payers=t.payers;
+  if(!Array.isArray(payers)||payers.length!==(t.double?2:1)||!payers.every(seatOk)||new Set(payers).size!==payers.length||!Array.isArray(state.history))return null;
+  const jokers=createDeck().filter(c=>c.rank===16),remaining=new Map(jokers.map(c=>[c.id,c]));
+  for(const a of state.history)if(a?.type==='play')for(const c of a.cards||[])if(c.rank===16){if(!payers.includes(a.seat)||!remaining.delete(c.id))return null;}
+  for(const c of state.hands[seat])if(c.rank===16){if(!payers.includes(seat)||!remaining.delete(c.id))return null;}
+  const possible=payers.filter(i=>i!==seat&&state.hands[i].length>0),capacity=possible.reduce((n,i)=>n+state.hands[i].length,0);
+  if(remaining.size>capacity)return null;
+  if(possible.length===1)return [...remaining.values()].map(card=>({seat:possible[0],card}));
+  return [];
+}
 /** Publicly revealed, still-unplayed exchange cards outside the viewer's own
  * hand. A null result means the public record contradicts another observation.
  * This helper is intentionally separate from full private checkpoint auditing. */
 export function publicKnownTribute(state,seat){
-  const t=state?.tribute;if(!t||t.phase!=='done')return [];
+  const t=state?.tribute;if(t?.phase==='resisted')return seatOk(seat)?resistanceKnowledge(state,seat):null;if(!t||t.phase!=='done')return [];
   if(!seatOk(seat)||t.profile!=='club-v1'||!Array.isArray(t.pairs)||t.pairs.length!==(t.double?2:1)||!t.offers||!t.returns||!Array.isArray(state.history))return null;
   const canonical=new Map(createDeck().map(c=>[c.id,c])),owners=new Map(),returned=new Set();
   for(const pair of t.pairs){
@@ -826,8 +840,9 @@ function publicThreatModel(state,seat,tributeAware=true) {
   if(sizes.some(n=>!Number.isInteger(n)||n<0||n>27)||sizes.reduce((a,b)=>a+b,0)!==unseen.size)return null;
   const largest=Math.max(...sizes),{ranks,naturals,suited,wilds}=publicPoolStats(unseen.values(),level);
   const known=tributeAware?publicKnownTribute(state,seat):[];if(!known)return null;
+  const restricted=tributeAware&&state.tribute?.phase==='resisted'?new Set(state.tribute.payers):null;
   let constraints=null;
-  if(known.length){
+  if(known.length||restricted){
     const forced=new Set(known.map(x=>x.card.id));if([...forced].some(id=>!unseen.has(id)))return null;
     const unknown=publicPoolStats([...unseen.values()].filter(c=>!forced.has(c.id)),level);
     const seats=sizes.map((capacity,i)=>{const cards=known.filter(x=>x.seat===i).map(x=>x.card);return {capacity,free:capacity-cards.length,...publicPoolStats(cards,level)};});
@@ -840,14 +855,15 @@ function publicThreatModel(state,seat,tributeAware=true) {
       if(onlySeat!==null&&onlySeat!==i)return false;
       let size=0,deficits=0,nonjoker=0,missing=0;const held=suit?s.suited[suit]:s.naturals,pool=suit?unknown.suited[suit]:unknown.naturals;
       for(const [r,n] of demands){size+=n;const rest=Math.max(0,n-held[r]);deficits+=rest;
-        const gap=Math.max(0,rest-pool[r]);if(r>14&&gap)return false;if(r<=14){nonjoker+=rest;missing+=gap;}}
+        const available=r===16&&restricted&&!restricted.has(i)?0:pool[r];
+        const gap=Math.max(0,rest-available);if(r>14&&gap)return false;if(r<=14){nonjoker+=rest;missing+=gap;}}
       return size<=s.capacity&&missing<=s.wilds+unknown.wilds&&deficits-Math.min(s.wilds,nonjoker)<=s.free;
     });}
     let size=0,missing=0;const pool=suit?suited[suit]:naturals;
     for(const [r,n] of demands){size+=n;const deficit=Math.max(0,n-pool[r]);if(r>14&&deficit)return false;missing+=deficit;}
     return size<=(onlySeat===null?largest:sizes[onlySeat])&&missing<=wilds;
   }
-  function possibleSingle(rank,onlySeat=null){return constraints?constraints.seats.some((s,i)=>(onlySeat===null||onlySeat===i)&&s.capacity>0&&(s.ranks[rank]>0||(s.free>0&&constraints.unknown.ranks[rank]>0))):(onlySeat===null||sizes[onlySeat]>0)&&ranks[rank]>0;}
+  function possibleSingle(rank,onlySeat=null){return constraints?constraints.seats.some((s,i)=>(onlySeat===null||onlySeat===i)&&s.capacity>0&&(s.ranks[rank]>0||(s.free>0&&(!restricted||rank!==16||restricted.has(i))&&constraints.unknown.ranks[rank]>0))):(onlySeat===null||sizes[onlySeat]>0)&&ranks[rank]>0;}
   const strongest=(a,b)=>canBeat(b,a)?b:a;
   let bomb=null;
   if(largest>=4){
