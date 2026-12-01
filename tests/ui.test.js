@@ -530,13 +530,13 @@ test('R55 school selections preview actual legality and declaration identity bef
 
 test('R56 practice laboratory generates varying physically possible engine-valid tasks',()=>{
  const h=harness(),sets=new Set();
- for(let i=0;i<416;i++){
+ for(let i=0;i<1248;i++){
   const l=h.sandbox.schoolLabLesson(i);sets.add(l.scene+'|'+l.hand.map(engine.cardLabel).join(','));
   const all=[...l.hand,...l.table];assert.equal(new Set(all.map(c=>c.id)).size,all.length);const faces=new Map();
   for(const c of all){const k=engine.cardLabel(c);faces.set(k,(faces.get(k)||0)+1)}assert.ok(Math.max(...faces.values())<=2);
   let solutions=0;
   for(let mask=0;mask<2**l.hand.length;mask++){const ids=new Set(l.hand.flatMap((_,j)=>mask&(1<<j)?[j]:[]));if(h.sandbox.gradeSchool(l,ids,false).kind==='success')solutions++}
-  assert.ok(solutions>0,l.scene);
+  assert.equal(solutions,1,l.scene);
  }
  assert.ok(sets.size>=60);
  h.click('quick-guide');h.click('school-lab');assert.match(h.node('modal-content').innerHTML,/规则实验室/);
@@ -600,4 +600,27 @@ test('R61 replay navigation jumps only to actual own-seat actions and bounds its
  }
  h.sandbox.showPublicReplay(model.replay,()=>{});h.click('replay-begin');h.click('replay-own-next');
  assert.match(h.node('modal-content').innerHTML,/本步/);
+});
+
+test('R62 round learning observations cite only contemporaneous public evidence and real practice links',()=>{
+ const h=harness();let cases=0;
+ for(let i=0;i<12;i++){
+  const s=engine.createGame({seed:'r62-learning/'+i});
+  while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+  const model=h.sandbox.replayModel(h.sandbox.publicReplay(s)),points=h.sandbox.replayLearningPoints(model);
+  for(const p of points){
+   assert.ok(h.sandbox.tacticDefinition(p.training));assert.ok(p.steps.length);assert.equal(new Set(p.steps).size,p.steps.length);
+   for(const j of p.steps){const f=model.frames[j],before=model.frames[j-1];assert.equal(f.action.seat,0);
+    if(p.key==='partner')assert.equal(before.trick.seat,2);
+    if(p.key==='pressure'){assert.ok(before.trick.seat%2===1);assert.ok(before.remaining[before.trick.seat]<=2)}
+    if(p.key==='power')assert.ok(f.action.combo?.bomb);
+    if(p.key==='wild')assert.ok(f.action.combo?.wildUsed>0);
+   }
+   cases+=p.steps.length;
+  }
+ }
+ assert.ok(cases>10);
+ const h2=harness(),s=engine.createGame({seed:'r62-feedback'});
+ while(!s.result){const m=engine.chooseMove(s);m?engine.play(s,s.turn,m.ids,m.combo):engine.pass(s,s.turn)}
+ const archive=h2.sandbox.publicReplay(s);h2.sandbox.showPublicReplay(archive,()=>{});h2.click('replay-insights');assert.match(h2.node('modal-content').innerHTML,/只根据公开/);
 });

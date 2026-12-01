@@ -609,6 +609,30 @@ function replayOwnStep(frames,at,dir){
  for(let i=at+dir;i>=0&&i<frames.length;i+=dir)if(frames[i].action?.seat===0)return i;
  return null;
 }
+// These are observable situations, not diagnoses or counterfactual claims.
+function replayLearningPoints(model){
+ const groups=[
+  {key:'partner',title:'搭档领先时的选择',training:'partner',steps:[],plays:0,passes:0,note:'让牌和争先都可能合理，需看剩牌；不能仅凭胜负判断哪手更好。'},
+  {key:'pressure',title:'对手报少时的回应',training:'follow',steps:[],plays:0,passes:0,note:'对手已出到两张以内，留意牌型与牌权，但公开张数不能证明暗牌。'},
+  {key:'power',title:'火力使用时机',training:'defend',steps:[],plays:0,passes:0,note:'使用炸弹不一定浪费，保留也不一定更好；对照当时的目标与余张数。'},
+  {key:'wild',title:'百搭声明',training:'wild-route',steps:[],plays:0,passes:0,note:'本局的声明是确定事实，其他声明是否更好需看己方当时手牌。'}
+ ];
+ for(let i=1;i<model.frames.length;i++){
+  const f=model.frames[i],before=model.frames[i-1],a=f.action;if(a?.seat!==0)continue;
+  const target=before.trick?.seat,matched=[target===2,(target===1||target===3)&&before.remaining[target]<=2,!!a.combo?.bomb,a.combo?.wildUsed>0];
+  groups.forEach((g,j)=>{if(matched[j]){g.steps.push(i);if(a.type==='pass')g.passes++;else g.plays++}});
+ }
+ return groups.filter(g=>g.steps.length);
+}
+function showReplayInsights(model,openStep,back){
+ const observations=replayLearningPoints(model);
+ modal(`<section class="replay-insight"><div class="modal-eyebrow">本局牌艺 · 学习回顾</div><h2>从真实操作找练习方向</h2><p>只根据公开牌况，含托管操作；不是技术评分，不猜测暗牌，也不因输赢判责。</p><div class="replay-insight-list">${observations.map((g,i)=>`<article><h3>${g.title}</h3><b>${g.steps.length} 次 · 出牌 ${g.plays} · 不出 ${g.passes}</b><p>${g.note}</p><div class="replay-insight-steps">${g.steps.slice(0,5).map((n,j)=>`<button class="secondary" id="replay-insight-step-${i}-${j}">第 ${n} 步</button>`).join('')}${g.steps.length>5?'<small>另有 '+(g.steps.length-5)+' 次，可在完整回放查看。</small>':''}</div><button class="secondary wide" id="replay-insight-practice-${i}">练习相关残局 ↗</button></article>`).join('')||'<p>本局没有命中这些观察场景。仍可查看完整公开操作。</p>'}</div><button id="replay-insight-back" class="play-button wide">返回公开回放</button></section>`);
+ observations.forEach((g,i)=>{
+  g.steps.slice(0,5).forEach((n,j)=>$('#replay-insight-step-'+i+'-'+j).onclick=()=>openStep(n));
+  $('#replay-insight-practice-'+i).onclick=()=>openTactic(g.training,()=>showReplayInsights(model,openStep,back));
+ });
+ $('#replay-insight-back').onclick=back;$('#modal').scrollTop=0;
+}
 function showPublicReplay(raw,back){
  const model=replayModel(raw);if(!model){toast('这局没有可验证的完整回放');return}
  const last=model.frames.length-1;let playback=null,playing=false;
@@ -618,7 +642,8 @@ function showPublicReplay(raw,back){
   playback=setTimeout(()=>{
    if(!playing||!$('#modal').open||document.hidden||paused||$('#replay-play')!==control){stopPlayback();if($('#replay-play')===control){control.textContent='▶ 连续播放';control.setAttribute('aria-pressed','false')}return}
    if(at>=last){stopPlayback();renderReplayAt(last);return}
-   renderReplayAt(at+1);
+   const focused=document.activeElement?.id;
+   renderReplayAt(at+1,focused?.startsWith('replay-')?focused:null);
   },800);
  }
  function renderReplayAt(requested,focusId=null){
@@ -627,14 +652,16 @@ function showPublicReplay(raw,back){
   const ownPrev=replayOwnStep(model.frames,at,-1),ownNext=replayOwnStep(model.frames,at,1);
   if(at===last)stopPlayback();
   const cards=a?.type==='play'?a.cards.map(c=>`<span class="replay-card ${['H','D'].includes(c.suit)||c.rank===16?'red':''}">${cardLabel(c)}</span>`).join(''):'';
-  modal(`<section class="public-replay"><div class="modal-eyebrow">星曜回放 · 仅公开牌况</div><h2>关键回合复盘</h2><div class="replay-header"><span>打 ${rank(raw.level)} · ${at}/${last} 步</span><b>${next}</b></div><div class="replay-highlights"><button class="text-button" id="replay-begin">开局</button>${model.highlights.map((h,i)=>`<button class="text-button" id="replay-highlight-${i}" aria-pressed="${at===h.step}">${h.title}</button>`).join('')}</div><div class="replay-table"><div class="replay-seats">${[2,1,3,0].map(seat=>`<div class="replay-seat ${a?.seat===seat?'acted':''}"><span>${names[seat]}</span><b>${f.remaining[seat]} 张</b>${f.finished.includes(seat)?'<small>已出完</small>':''}</div>`).join('')}</div><div class="replay-event"><small>${owner}${a?' · 本步':''}</small><strong>${a?.type==='pass'?'不出':a?.combo?publicComboLabel(a.combo):'未出牌'}</strong><div class="replay-cards">${cards}</div><div class="replay-trick">${prior?'上一步牌权：'+names[prior.seat]+' · '+publicComboLabel(prior.combo):'自由领出'}<br>${after?'当前最大：'+names[after.seat]+' · '+publicComboLabel(after.combo):'当前无跟牌目标'}</div></div></div><p class="replay-explanation" role="status">${f.explanation}</p><label class="replay-seek-label" for="replay-position">跳转至第 ${at} 步</label><input id="replay-position" class="replay-seek" type="range" min="0" max="${last}" value="${at}"><div class="replay-jumps"><button class="secondary" id="replay-own-prev" ${ownPrev===null?'disabled':''}>‹ 我的上一步</button><button class="secondary" id="replay-play" aria-pressed="${playing}" ${at===last?'disabled':''}>${playing?'Ⅱ 暂停':'▶ 连续播放'}</button><button class="secondary" id="replay-own-next" ${ownNext===null?'disabled':''}>我的下一步 ›</button></div><div class="replay-actions"><button class="secondary" id="replay-prev" ${at===0?'disabled':''}>‹ 上一步</button><button class="secondary" id="replay-back">返回记录</button><button class="play-button" id="replay-next" ${at===last?'disabled':''}>下一步 ›</button></div></section>`);
+  modal(`<section class="public-replay"><div class="modal-eyebrow">星曜回放 · 仅公开牌况</div><h2>关键回合复盘</h2><div class="replay-header"><span>打 ${rank(raw.level)} · ${at}/${last} 步</span><b>${next}</b></div><div class="replay-highlights"><button class="text-button" id="replay-begin">开局</button><button class="text-button" id="replay-insights">本局学习回顾</button>${model.highlights.map((h,i)=>`<button class="text-button" id="replay-highlight-${i}" aria-pressed="${at===h.step}">${h.title}</button>`).join('')}</div><div class="replay-table"><div class="replay-seats">${[2,1,3,0].map(seat=>`<div class="replay-seat ${a?.seat===seat?'acted':''}"><span>${names[seat]}</span><b>${f.remaining[seat]} 张</b>${f.finished.includes(seat)?'<small>已出完</small>':''}</div>`).join('')}</div><div class="replay-event"><small>${owner}${a?' · 本步':''}</small><strong>${a?.type==='pass'?'不出':a?.combo?publicComboLabel(a.combo):'未出牌'}</strong><div class="replay-cards">${cards}</div><div class="replay-trick">${prior?'上一步牌权：'+names[prior.seat]+' · '+publicComboLabel(prior.combo):'自由领出'}<br>${after?'当前最大：'+names[after.seat]+' · '+publicComboLabel(after.combo):'当前无跟牌目标'}</div></div></div><p class="replay-explanation" role="status">${f.explanation}</p><label class="replay-seek-label" for="replay-position">跳转至第 ${at} 步</label><input id="replay-position" class="replay-seek" type="range" min="0" max="${last}" value="${at}"><div class="replay-jumps"><button class="secondary" id="replay-own-prev" ${ownPrev===null?'disabled':''}>‹ 我的上一步</button><button class="secondary" id="replay-play" aria-pressed="${playing}" ${at===last?'disabled':''}>${playing?'Ⅱ 暂停':'▶ 连续播放'}</button><button class="secondary" id="replay-own-next" ${ownNext===null?'disabled':''}>我的下一步 ›</button></div><div class="replay-actions"><button class="secondary" id="replay-prev" ${at===0?'disabled':''}>‹ 上一步</button><button class="secondary" id="replay-back">返回记录</button><button class="play-button" id="replay-next" ${at===last?'disabled':''}>下一步 ›</button></div></section>`);
   const jump=(step,id)=>{stopPlayback();renderReplayAt(step,id)};
   $('#replay-begin').onclick=()=>jump(0,'replay-begin');
+  $('#replay-insights').onclick=()=>{stopPlayback();showReplayInsights(model,n=>renderReplayAt(n),()=>renderReplayAt(at))};
   model.highlights.forEach((h,i)=>$('#replay-highlight-'+i).onclick=()=>jump(h.step,'replay-highlight-'+i));
   $('#replay-prev').onclick=()=>jump(at-1,'replay-prev');$('#replay-next').onclick=()=>jump(at+1,'replay-next');
   $('#replay-own-prev').onclick=()=>{if(ownPrev!==null)jump(ownPrev,'replay-own-prev')};
   $('#replay-own-next').onclick=()=>{if(ownNext!==null)jump(ownNext,'replay-own-next')};
   $('#replay-play').onclick=()=>{if(playing)stopPlayback();else playing=true;renderReplayAt(at,'replay-play')};
+  $('#replay-position').onpointerdown=()=>{if(playing){stopPlayback();$('#replay-play').textContent='▶ 连续播放';$('#replay-play').setAttribute('aria-pressed','false')}};
   $('#replay-position').onchange=e=>jump(Number(e.target.value),'replay-position');$('#replay-back').onclick=()=>{stopPlayback();back()};
   if(focusId){const el=$('#'+focusId);if(!el.disabled)el.focus?.({preventScroll:true})}
   if(playing)schedulePlayback(at);
@@ -908,11 +935,11 @@ function openSchoolLesson(index,lab=null){
   const answer=$('#school-response');
   $('#school-next').hidden=true;
   const clearFeedback=()=>{
-    const preview=schoolSelectionPreview(l,picked),target=l.table.length?classify(l.table,l.level??SCHOOL_LEVEL):null;
+    const preview=schoolSelectionPreview(l,picked);
     answer.dataset.kind=preview.valid?'ready':'';
     if(!picked.size)answer.textContent='尚未选牌。';
     else if(preview.valid)answer.textContent='可以出牌 · '+declarationTitle(preview.combo)+(preview.combo.wildUsed?' · '+declarationDetail(preview.combo):'')+'。是否符合本题目标？试着提交。';
-    else if(preview.combo)answer.textContent='已选 '+picked.size+' 张 · '+(target&&preview.combo.type!==target.type&&!preview.combo.bomb?'不同牌型':'暂时压不过桌面')+'，可继续调整。';
+    else if(preview.combo)answer.textContent='已选 '+picked.size+' 张 · '+(preview.reason==='wrong-pattern'?'不同牌型':preview.reason==='need-power'?'需要更高火力':'暂时压不过桌面')+'，可继续调整。';
     else answer.textContent='已选 '+picked.size+' 张 · 尚未成牌，可以继续调整。';
   };
   l.hand.forEach((_,i)=>{

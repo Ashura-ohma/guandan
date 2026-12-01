@@ -109,3 +109,6 @@ CI 46666833334正确安装APK且识别首次系统全屏引导，随后Android Q
 
 ## R61 — add continuous public replay and own-action navigation（候选）
 公开回放连续播放/本人动作导航，拖动停止、焦点恢复，未揭示暗牌不进回放。 集成：ℹ tests 193；ℹ pass 193；ℹ fail 0。
+
+## R62 — turn public replay evidence into targeted learning（候选）
+公开真实行动跳转相应练习，组合教学原因按正确形状/火力/压不过分类，真实10条横竖入口通过。 集成：ℹ tests 194；ℹ pass 194；ℹ fail 0。

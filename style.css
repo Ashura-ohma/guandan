@@ -660,3 +660,31 @@ body.high-contrast-ui button:focus-visible,body.high-contrast-ui select:focus-vi
 .public-replay .replay-jumps{display:flex;gap:6px;margin:6px 0}
 .public-replay .replay-jumps button{flex:1;min-width:0;min-height:44px;font-size:12px;padding:4px 5px;border-radius:9px}
 .public-replay .replay-jumps button[aria-pressed=true]{border-color:#efcc81;background:#2d4a31}
+
+/* R62: evidence-based learning review, fully scrollable in either orientation. */
+.replay-insight-list{display:grid;gap:10px;margin:10px 0}
+.replay-insight-list article{border:1px solid #d2b87a55;background:#102e24;border-radius:11px;padding:11px;min-width:0}
+.replay-insight-list h3{margin:0 0 4px;color:#ffe0a6;font-size:16px}
+.replay-insight-list article>b{color:#dbe9ba;font-size:13px}
+.replay-insight-list article p{margin:8px 0;font-size:13px;line-height:1.5}
+.replay-insight-steps{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.replay-insight-steps button{min-height:44px;font-size:12px;padding:7px 10px}
+.replay-insight-steps small{width:100%;color:#d3dac7}
+@media(orientation:landscape){.replay-insight-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* R62 visual acceptance: preserve the compact horizontal declaration and review workspace. */
+@media(orientation:landscape) and (max-height:520px){
+ dialog:has(.replay-insight){width:min(94vw,850px);max-width:94vw;padding:12px 22px}
+ .replay-insight h2{font-size:22px;margin:4px 36px 6px 0}
+ .replay-insight>p{margin:5px 0;line-height:1.5}
+ .replay-insight-list article{padding:8px}
+ .replay-insight-list article p{margin:5px 0}
+ .tactic-deal>.tactic-hand{align-self:start;gap:4px;padding-right:29px}
+ .tactics .tactic-hand .school-card{width:46px;min-width:44px;padding:3px}
+ .tactics .tactic-hand .school-card b{font-size:17px}
+ .tactic-deal>.tactic-footer{gap:4px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #modal-content .tactic-deal>h2{margin:0;font-size:22px}
+ .tactic-target .replay-cards:empty{display:none}
+ #modal-content .replay-insight>h2{margin:4px 36px 6px 0}
+}
