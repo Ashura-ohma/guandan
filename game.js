@@ -345,7 +345,7 @@ $('#music').onclick=async()=>{settings.musicEnabled=!settings.musicEnabled;save(
 
 function settleRound(){if(!state?.result||roundSaved)return;const r=state.result;stats.rounds++;if(r.winnerTeam===0)stats.wins++;if(mode==='classic'){match=r.matchWon?{levels:[2,2],level:2}:{levels:r.teamLevels||state.teamLevels,level:r.nextLevel,lastOrder:[...r.order]}}roundSaved=true;persist();statsUI()}
 function showResult(){if(!state?.result)return;settleRound();const r=state.result,win=r.winnerTeam===0;sound(win?'win':'lose');modal(`<div class="modal-eyebrow">ROUND COMPLETE</div><div class="result-icon">${win?'✦':'♠'}</div><h2 class="result-title">${win?'默契制胜！':'再来，下一局！'}</h2><p style="text-align:center">${win?'你与阿曜赢下本局':'小岚与星野赢下本局'} · 升 ${r.upgrade} 级</p><div class="result-ranks">${r.order.map((s,i)=>`<div><b>${r.tiedLast?.includes(s)?'双下': ['头游','二游','三游','末游'][i]}</b>${names[s]}</div>`).join('')}</div><p>${mode==='classic'?`${r.matchWon?'打过 A，本场升级赛完成！下一场从 2 开始。':'下一局打 '+rank(r.nextLevel)+'。'}${settings.tributeEnabled?'已开启局间贡还。':'默认休闲模式不进贡、不还贡。'}`:'换副牌，再试试新的配合。'}</p><button class="play-button wide" id="next-round">再来一局 ↗</button><button class="secondary wide" id="back-lobby">返回大厅</button>`);$('#next-round').onclick=()=>{closeModal();start(mode)};$('#back-lobby').onclick=()=>{closeModal();state=null;persist();$('#game').hidden=true;$('#lobby').hidden=false;document.body?.classList.remove('playing');syncAudio();statsUI()}}
-function showHelp(){modal(`<div class="modal-eyebrow">3 步上手</div><h2>和对面的阿曜，一起赢</h2><button class="play-button wide" id="school-start">去牌桌小练 · 亲自试四手</button><div class="guide-step"><b>1</b><div><h3>先选牌，再出牌</h3><p>点击牌面选中。牌型合法且能压过桌面时，「出牌」才会亮起。牌太密？点「展开选牌」。</p><div class="guide-cards">A♠ A♥ <span>对子</span>　7♠ 7♥ 7♣ 8♠ 8♥ <span>三带二</span></div></div></div><div class="guide-step"><b>2</b><div><h3>接不上，也可以不出</h3><p>跟牌要同类型、同张数并且更大。点「提示」会选好一手，再点可换一个建议；不会替你出牌。自由领出时不能不出。</p></div></div><div class="guide-step"><b>3</b><div><h3>帮搭档先出完</h3><p>你和阿曜同队，拿到头游就赢。搭档二游升 3 级、三游升 2 级、末游升 1 级。红桃级牌是百搭，但不能代替王。</p></div></div><details><summary>支持的牌型与大小</summary><p>单张、对子、三张、三带二；5 张顺子、3 连对、2 连三张（钢板）；4 张以上同点数炸弹、同花顺、四王炸。</p><p>级牌高于 A，小王和大王更大。顺子按自然点数，A 可在最小或最大端，不能绕回。炸弹压普通牌；同花顺压 5 张及以下炸弹，低于 6 张及以上炸弹；四王炸最大。</p></details><details><summary>接风、升级与休闲规则</summary><p>其余有效玩家都不出，本轮最后出牌者重新领出；若已出完，仍有牌的搭档接风。A 必须实打，打 A 时搭档进前三即可通关并重置为 2。</p><p>默认休闲版不含进贡；可在设置开启「局间贡还」，经典升级第 2 副起执行单贡、双贡或双大王抗贡。进贡排除红桃级牌；还贡选牌力不超过 10，若无则选最小。双贡同点时头游下家贡给头游并先手，否则贡大者先手。抗贡由上副头游先手。未实现三次 A 退级或真人联网。</p></details><details><summary>音乐、存档和练习</summary><p>背景音乐和音效默认关闭，点击 ♫ 或在设置中开启；各自音量单独保存。切到后台会暂停。返回大厅会保存当前牌局。「明牌练习」可在记录中查看四家手牌。在设置中开启掼蛋教练，点击教练提示会说明建议；每次手动出牌或不出后可查看点评。</p></details>`);$('#school-start').onclick=showSchool;}
+function showHelp(){modal(`<div class="modal-eyebrow">3 步上手</div><h2>和对面的阿曜，一起赢</h2><button class="play-button wide" id="school-start">去牌桌小练 · 亲自试牌</button><div class="guide-step"><b>1</b><div><h3>先选牌，再出牌</h3><p>点击牌面选中。牌型合法且能压过桌面时，「出牌」才会亮起。牌太密？点「展开选牌」。</p><div class="guide-cards">A♠ A♥ <span>对子</span>　7♠ 7♥ 7♣ 8♠ 8♥ <span>三带二</span></div></div></div><div class="guide-step"><b>2</b><div><h3>接不上，也可以不出</h3><p>跟牌要同类型、同张数并且更大。点「提示」会选好一手，再点可换一个建议；不会替你出牌。自由领出时不能不出。</p></div></div><div class="guide-step"><b>3</b><div><h3>帮搭档先出完</h3><p>你和阿曜同队，拿到头游就赢。搭档二游升 3 级、三游升 2 级、末游升 1 级。红桃级牌是百搭，但不能代替王。</p></div></div><details><summary>支持的牌型与大小</summary><p>单张、对子、三张、三带二；5 张顺子、3 连对、2 连三张（钢板）；4 张以上同点数炸弹、同花顺、四王炸。</p><p>级牌高于 A，小王和大王更大。顺子按自然点数，A 可在最小或最大端，不能绕回。炸弹压普通牌；同花顺压 5 张及以下炸弹，低于 6 张及以上炸弹；四王炸最大。</p></details><details><summary>接风、升级与休闲规则</summary><p>其余有效玩家都不出，本轮最后出牌者重新领出；若已出完，仍有牌的搭档接风。A 必须实打，打 A 时搭档进前三即可通关并重置为 2。</p><p>默认休闲版不含进贡；可在设置开启「局间贡还」，经典升级第 2 副起执行单贡、双贡或双大王抗贡。进贡排除红桃级牌；还贡选牌力不超过 10，若无则选最小。双贡同点时头游下家贡给头游并先手，否则贡大者先手。抗贡由上副头游先手。未实现三次 A 退级或真人联网。</p></details><details><summary>音乐、存档和练习</summary><p>背景音乐和音效默认关闭，点击 ♫ 或在设置中开启；各自音量单独保存。切到后台会暂停。返回大厅会保存当前牌局。「明牌练习」可在记录中查看四家手牌。在设置中开启掼蛋教练，点击教练提示会说明建议；每次手动出牌或不出后可查看点评。</p></details>`);$('#school-start').onclick=showSchool;}
 // Fixed practice hands, independent of the current match, using the live rules engine.
 const SCHOOL_LEVEL = 2;
 const schoolCard = (rank,suit,id) => ({rank,suit,id});
@@ -358,37 +358,70 @@ const schoolLessons = [
   {key:'partner',name:'把牌权留给搭档',scene:'搭档的 K 目前最大。两位对手都还有八张，搭档只剩一张；你手里还有一对和一张 A。',goal:'练习一次不拆牌、不抢搭档牌权的选择。',hint:'可以接不等于非接不可。搭档此刻领先，你没有一手走完的机会。',
    table:schoolDeal([[13,'D']]),hand:schoolDeal([[5,'S'],[5,'D'],[14,'C']]),owner:'搭档'},
   {key:'finish',name:'最后一手，不必让',scene:'搭档这一轮打出一对 7，轮到你。你手里只剩一对 Q，还没有人出完。',goal:'抓住机会，争取头游。',hint:'先数自己的余牌。如果一次能全部打完，接搭档不一定是坏事。',
-   table:schoolDeal([[7,'H'],[7,'S']]),hand:schoolDeal([[12,'D'],[12,'C']]),owner:'搭档'}
+   table:schoolDeal([[7,'H'],[7,'S']]),hand:schoolDeal([[12,'D'],[12,'C']]),owner:'搭档'},
+  {key:'level',name:'级牌高于 A',level:9,scene:'本局打 9。对手出了一张 A。',goal:'不用王，找一张能压过 A 的牌。',hint:'除了王以外，本局级牌单张最大。这里打 9，不是打 2。',
+   table:schoolDeal([[14,'S']]),hand:schoolDeal([[8,'S'],[11,'D'],[9,'C'],[14,'H']]),owner:'对手',goalCombo:['single',9],explain:'打 9 时，单张 9 大过 A。级牌的顺子自然点数仍是 9。'},
+  {key:'house',name:'三带二一次走五张',scene:'你自由领出，还有三张 6、两张 8 和一张 K。',goal:'选出三带二，保留 K。',hint:'三张相同点数作为主牌，再带另一对。',
+   table:[],hand:schoolDeal([[6,'C'],[6,'D'],[6,'S'],[8,'D'],[8,'H'],[13,'C']]),owner:'',goalCombo:['fullHouse',6],explain:'三张 6 带一对 8，组成三带二；大小比较看三张的点数。'},
+  {key:'pair-run',name:'三连对',scene:'你自由领出，手里有三组相邻点数的对子。',goal:'一次出六张三连对。',hint:'每个点数恰好两张，必须是三组连续自然点数。',
+   table:[],hand:schoolDeal([[7,'S'],[7,'H'],[8,'D'],[8,'C'],[9,'S'],[9,'H'],[13,'D']]),owner:'',goalCombo:['pairRun',9],explain:'77、88、99 连续成三连对，六张一起出。它不同于两个三张组成的钢板。'},
+  {key:'steel',name:'两组连三 · 钢板',scene:'你自由领出，手里有三张 10、三张 J 和一张 Q。',goal:'练习一次六张钢板。',hint:'两个相邻的三张，合起来六张。',
+   table:[],hand:schoolDeal([[10,'S'],[10,'D'],[10,'C'],[11,'S'],[11,'D'],[11,'C'],[12,'H']]),owner:'',goalCombo:['tripleRun',11],explain:'三张 10 和三张 J 是两连三张，也叫钢板。Q 继续留作后手。'},
+  {key:'joker',name:'百搭不能当王',scene:'本局打 2。对方出一对小王，你有一张大王和红桃 2。',goal:'判断这手是否有合法跟法。',hint:'红桃级牌可代替普通牌，不能补成第二张大王。',
+   table:schoolDeal([[15,'J'],[15,'J']]),hand:schoolDeal([[16,'J'],[2,'H'],[8,'S'],[10,'C']]),owner:'对手',passSuccess:true,explain:'只有一张大王，红桃 2 不能代替王；这里没有合法的跟牌，选择不出。'},
+  {key:'flush',name:'同花顺压五炸',scene:'对手打出五张 7 的炸弹。你有五张连续黑桃。',goal:'找出可以压过五张炸弹的同花顺。',hint:'5 张及以下炸弹可以被同花顺压过；六张炸弹则大过同花顺。',
+   table:schoolDeal([[7,'S'],[7,'H'],[7,'D'],[7,'C'],[7,'C']]),hand:schoolDeal([[3,'S'],[4,'S'],[5,'S'],[6,'S'],[7,'S'],[13,'D']]),owner:'对手',goalCombo:['straightFlush',7],explain:'黑桃 3 到 7 构成同花顺，压过五张炸弹，但六张或更多的普通炸弹可以再压它。'},
+  {key:'save-bomb',name:'炸弹不是非用不可',scene:'对手出一对 6，你有一对 7、四张 8 炸弹以及一张 K。暂时没有谁只剩一手。',goal:'既接住对手，又完整保留炸弹。',hint:'普通对子就能接，不必把四张 8 拆开或炸出去。',
+   table:schoolDeal([[6,'D'],[6,'C']]),hand:schoolDeal([[7,'S'],[7,'H'],[8,'S'],[8,'H'],[8,'C'],[8,'D'],[13,'S']]),owner:'对手',goalCombo:['pair',7],explain:'一对 7 已够接住，四张 8 完整保留。实战中有压制即将走完的对手等情况，才可能值得用炸弹。'},
+  {key:'pressure',name:'抵挡报单压力',scene:'对手刚打出单张 8，只剩一张。你有 A、9 和一对 4。',goal:'本题练习用手里最大的普通单张压住对手。',hint:'对手已经报单，优先考虑防止他再轻松接上一张；这里你没有王或级牌。',
+   table:schoolDeal([[8,'S']]),hand:schoolDeal([[14,'C'],[9,'H'],[4,'S'],[4,'D']]),owner:'对手',goalCombo:['single',14],explain:'A 比 9 更难被另一张普通牌接走，增加了阻挡机会，但不能保证对手没有更大的级牌或王。'}
 ];
 function schoolStars(){
   const raw=read('school-v1',[]);
   return schoolLessons.map(l=>l.key).filter(key=>Array.isArray(raw)&&raw.includes(key));
 }
+function schoolReviewKeys(){
+  const raw=read('school-review-v2',[]);
+  return schoolLessons.map(l=>l.key).filter(key=>Array.isArray(raw)&&raw.includes(key));
+}
+function markSchoolReview(key,needed){
+  const review=new Set(schoolReviewKeys());if(needed)review.add(key);else review.delete(key);
+  save('school-review-v2',[...review]);
+}
 function gradeSchool(lesson,indices,passAction){
-  const cards=lesson.hand.filter((_,i)=>indices.has(i)), target=lesson.table.length?classify(lesson.table,SCHOOL_LEVEL):null;
+  const level=lesson.level??SCHOOL_LEVEL;
+  const cards=lesson.hand.filter((_,i)=>indices.has(i)), target=lesson.table.length?classify(lesson.table,level):null;
   if(passAction){
-    if(!target) return {kind:'rule',text:'现在是自由领出，不能选择不出。试试选出五张牌。'};
+    if(!target) return {kind:'rule',text:'现在是自由领出，不能选择不出。'+(lesson.key==='wild'?'试试选出五张牌。':'试着领出题目要求的一手。')};
+    if(lesson.passSuccess)return {kind:'success',text:lesson.explain};
+    if(lesson.goalCombo)return {kind:'legal',text:'不出是合法的；这手的练习目标是：'+lesson.goal};
     if(lesson.key==='partner') return {kind:'success',text:'你没有盖过搭档，也没有拆散手里的对子。若另外两家也不压，搭档就能再领一手；并不是保证搭档一定能赢。'};
     return {kind:'legal',text:lesson.key==='finish'?'不出是合法的，但你手上只剩两张，眼前就有争头游的机会。':'不出是合法的。这一题专练跟牌，试着找一对比 6 大的。'};
   }
   if(!cards.length) return {kind:'rule',text:'先点手牌选中，再点「试着出牌」。'};
-  const natural=classify(cards,SCHOOL_LEVEL),combo=classify(cards,SCHOOL_LEVEL,target);
+  const natural=classify(cards,level),combo=classify(cards,level,target);
   if(!natural) return {kind:'rule',text:'这几张还不能组成合法牌型，可以点回已选的牌重新搭配。'};
   if(!combo) return {kind:'rule',text:(target&&natural.type!==target.type&&!natural.bomb?'牌型对不上：':'这手压不住：')+'桌面是'+comboLabel(target)+'，你选了'+comboLabel(natural)+'。'};
   if(lesson.key==='pair')return combo.type==='pair'&&combo.rank===7?{kind:'success',text:'一对 7 刚好大过一对 6，而一对 Q 还在手中。对方后面若再出对子，你仍有高牌可用。'}:{kind:'legal',text:'这对 Q 确实能接，但会先用掉大对子。还有更节省的跟法，再试一次。'};
   if(lesson.key==='wild')return combo.type==='straight'&&combo.wildAssignments?.some(a=>a.rank===7)?{kind:'success',text:'♥2 在这手牌中当 7：5、6、7、8、9 成顺，手里还剩 K。离开这手牌，♥2 不会永远变成 7。'}:{kind:'legal',text:'这手可以领出，但还不是本题要练的五张顺子。缺口在 6 和 8 之间。'};
   if(lesson.key==='partner')return {kind:'legal',text:'用 A 接 K 在规则上没错，但你还剩一对 5。此题想让搭档保留领下一手的机会，试试另一种选择。'};
+  if(lesson.goalCombo)return combo.type===lesson.goalCombo[0]&&combo.rank===lesson.goalCombo[1]?{kind:'success',text:lesson.explain}:{kind:'legal',text:'这手符合规则，但不是本题要练的决策。'+lesson.hint};
+  if(lesson.passSuccess)return {kind:'legal',text:lesson.hint};
   return {kind:'success',text:'一对 Q 压过一对 7，你的两张手牌一次出完，拿到头游。让搭档是策略，不是硬性规则。'};
 }
 function showSchool(){
-  const done=schoolStars();
-  modal(`<section class="school"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>四手，四个决定</h2><p>不用开整局。亲自点牌、试着出，再听阿曜讲这一手。做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 4 课"><b style="width:${25*done.length}%"></b></div><p class="school-notice">已掌握 ${done.length} / 4 · 不计胜率，不动当前牌局</p><div class="school-list">${schoolLessons.map((l,i)=>`<button id="school-lesson-${i}" class="school-row"><strong>0${i+1}</strong><span>${l.name}</span><small>${done.includes(l.key)?'✓ 已练':'演练 →'}</small></button>`).join('')}</div><button id="school-rules" class="secondary wide">查看基础规则</button></section>`);
+  const done=schoolStars(),review=schoolReviewKeys(),total=schoolLessons.length;
+  const reviewIndex=schoolLessons.findIndex(l=>review.includes(l.key)),nextIndex=reviewIndex>=0?reviewIndex:schoolLessons.findIndex(l=>!done.includes(l.key));
+  const groups=[['入门 · 四个决定',0,4],['进阶 · 组合与级牌',4,8],['实战 · 火力与判断',8,total]];
+  const row=(l,i)=>`<button id="school-lesson-${i}" class="school-row"><strong>${String(i+1).padStart(2,'0')}</strong><span>${l.name}</span><small>${review.includes(l.key)?'建议复习':done.includes(l.key)?'✓ 已练':'演练 →'}</small></button>`;
+  modal(`<section class="school school-curriculum"><div class="modal-eyebrow">阿曜的牌课 · 离线练习</div><h2>星曜牌课 · ${total} 手实战</h2><p>逐个练习牌型、搭档配合与关键决策。不计时，做错可以重来。</p><div class="school-meter" aria-label="已完成 ${done.length} 课，共 ${total} 课"><b style="width:${100*done.length/total}%"></b></div><p class="school-notice">已掌握 ${done.length} / ${total} · 不计胜率，不动当前牌局</p>${nextIndex>=0?`<button id="school-recommended" class="play-button wide">${reviewIndex>=0?'建议复习':'继续学习'} · ${schoolLessons[nextIndex].name}</button>`:'<p class="school-finished">课程已全部练过，随时回来看任意一手。</p>'}<div class="school-list">${groups.map(([title,from,to])=>`<section class="school-chapter"><h3>${title}</h3>${schoolLessons.slice(from,to).map((l,i)=>row(l,i+from)).join('')}</section>`).join('')}</div><button id="school-rules" class="secondary wide">查看基础规则</button></section>`);
   schoolLessons.forEach((_,i)=>$('#school-lesson-'+i).onclick=()=>openSchoolLesson(i));
+  if(nextIndex>=0)$('#school-recommended').onclick=()=>openSchoolLesson(nextIndex);
   $('#school-rules').onclick=showHelp;
 }
 function openSchoolLesson(index){
-  const l=schoolLessons[index], picked=new Set();let cleared=false;
-  modal(`<section class="school school-lesson"><div class="modal-eyebrow">牌桌小练 · ${index+1} / 4</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${index<3?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button></div></section>`);
+  const l=schoolLessons[index], picked=new Set();let cleared=false,usedHint=false;
+  modal(`<section class="school school-lesson"><div class="modal-eyebrow">牌桌小练 · ${index+1} / ${schoolLessons.length} · 打 ${rank(l.level??SCHOOL_LEVEL)}</div><h2>${l.name}</h2><p>${l.scene}</p><div class="school-board"><small>${l.owner?l.owner+'当前出牌':'桌面牌权'}</small><strong>${l.table.length?l.table.map(cardLabel).join('　'):'你自由领出'}</strong></div><h3>${l.goal}</h3><div class="school-hand" aria-label="练习手牌">${l.hand.map((c,i)=>`<button id="school-card-${i}" aria-label="${cardLabel(c)}" aria-pressed="false" class="school-card ${['H','D'].includes(c.suit)||c.rank===16?'school-red':''}"><b>${rank(c.rank)}</b><span>${({H:'♥',D:'♦',C:'♣',S:'♠',J:'✦'})[c.suit]}</span></button>`).join('')}</div><div class="school-commands"><button id="school-pass" class="secondary">不出</button><button id="school-submit" class="play-button">试着出牌</button></div><p id="school-response" role="status" aria-live="polite">点手牌可选中，再点一次取消。</p><button id="school-next" class="play-button wide" hidden>${index<schoolLessons.length-1?'下一手 →':'回看学习进度'}</button><div class="school-links"><button class="text-button" id="school-back">‹ 课程</button><button class="text-button" id="school-hint">给个线索</button></div></section>`);
   const answer=$('#school-response');
   $('#school-next').hidden=true;
   const clearFeedback=()=>{answer.textContent=picked.size?'已选 '+picked.size+' 张，可以继续选或试着出牌。':'尚未选牌。'; answer.dataset.kind='';};
@@ -400,6 +433,7 @@ function openSchoolLesson(index){
     if(cleared)return;
     const result=gradeSchool(l,picked,passAction);answer.dataset.kind=result.kind;
     answer.textContent=({rule:'规则提醒：',legal:'合法，但换个思路：',success:'这一手过关：'})[result.kind]+result.text;
+    markSchoolReview(l.key,result.kind!=='success'||usedHint);
     if(result.kind==='success'){
       cleared=true; save('school-v1',[...new Set([...schoolStars(),l.key])]);
       l.hand.forEach((_,i)=>$('#school-card-'+i).disabled=true);
@@ -408,8 +442,8 @@ function openSchoolLesson(index){
     }
   };
   $('#school-pass').onclick=()=>submit(true);$('#school-submit').onclick=()=>submit(false);
-  $('#school-hint').onclick=()=>{answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
-  $('#school-next').onclick=()=>{if(cleared){if(index<3)openSchoolLesson(index+1);else showSchool();}};
+  $('#school-hint').onclick=()=>{usedHint=true;markSchoolReview(l.key,true);answer.dataset.kind='hint';answer.textContent='线索：'+l.hint;};
+  $('#school-next').onclick=()=>{if(cleared){if(index<schoolLessons.length-1)openSchoolLesson(index+1);else showSchool();}};
   $('#school-back').onclick=showSchool;
 }
 $('#help').onclick=showHelp;$('#quick-guide').onclick=showSchool;$('#table-help').onclick=showHelp;

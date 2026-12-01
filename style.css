@@ -174,3 +174,8 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 
 /* R14 keyboard focus stays visible even on ivory cards and selected fans. */
 #hand .card:focus-visible,#picker-grid .card:focus-visible{outline:3px solid #283b26;outline-offset:-5px;box-shadow:inset 0 0 0 3px #f7d67f,0 0 0 2px #f7d67f}
+
+/* R15: short optional practice chapters, always available without unlocks. */
+.school-curriculum .school-list{grid-template-columns:1fr;gap:10px;margin:12px 0}
+.school-chapter{display:grid;gap:7px;min-width:0}.school-chapter h3{margin:3px 0;font-size:13px;color:#e6ce95}.school-curriculum .school-row{min-height:48px}.school-curriculum .school-finished{color:#e6ce95}.school-card:has(b) b{white-space:nowrap}
+@media(min-width:650px){dialog:has(.school-curriculum){max-width:min(92vw,830px);width:92vw}.school-curriculum .school-list{grid-template-columns:repeat(3,minmax(0,1fr))}.school-curriculum .school-row{flex-wrap:wrap;gap:4px 8px}.school-curriculum .school-row small{flex-basis:100%;margin-left:25px}}

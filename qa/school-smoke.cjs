@@ -19,10 +19,19 @@ const fs=require('node:fs');
    for(const i of [0,1,2,3,4])await click('school-card-'+i);
    await click('school-submit');assert.match(await page.locator('#school-response').innerText(),/♥2 在这手牌中当 7/);await click('school-next');
    await click('school-pass');await click('school-next');await click('school-card-0');await click('school-card-1');await click('school-submit');await click('school-next');
-   assert.match(await page.locator('#modal').innerText(),/已掌握 4 \/ 4/);
+   await click('school-hint');await click('school-card-2');await click('school-submit');await click('school-back');
+   assert.match(await page.locator('#school-recommended').innerText(),/建议复习/);await click('school-recommended');
+   await click('school-card-2');await click('school-submit');await click('school-next');
+   for(const [i,ids] of [[5,[0,1,2,3,4]],[6,[0,1,2,3,4,5]],[7,[0,1,2,3,4,5]],[8,[]],[9,[0,1,2,3,4]],[10,[0,1]],[11,[0]]]){
+    assert.match(await page.locator('#modal').innerText(),new RegExp((i+1)+' / 12'));
+    for(const id of ids)await click('school-card-'+id);
+    await click(ids.length?'school-submit':'school-pass');assert.match(await page.locator('#school-response').innerText(),/这一手过关/);
+    await click('school-next');
+   }
+   assert.match(await page.locator('#modal').innerText(),/已掌握 12 \/ 12/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('guandan-game')),null);
-   await page.reload();await click('quick-guide');assert.match(await page.locator('#modal').innerText(),/已掌握 4 \/ 4/);
-   assert.equal(await page.evaluate(()=>{const d=document.querySelector('#modal');return d.scrollWidth>d.clientWidth+1;}),false);
+   await page.reload();await click('quick-guide');assert.match(await page.locator('#modal').innerText(),/已掌握 12 \/ 12/);
+   assert.equal(await page.evaluate(()=>{const d=document.querySelector('#modal');return d.scrollWidth>d.clientWidth+1;}),false);await page.screenshot({path:'qa/screenshots/'+name+'-curriculum.png'});
    assert.deepEqual(errors,[]);await page.close();console.log(name+': PASS');
   }
  }finally{await browser.close();}
