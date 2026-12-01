@@ -55,3 +55,9 @@ header{border-color:#d3b98630}.brand{color:#ffebba;text-shadow:0 2px 7px #0008}.
 #settings,#game-settings{font-size:0}#settings:before,#game-settings:before{content:"";width:19px;height:19px;display:block;background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dccb9f' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='m10 3 4 0 .6 2.2 1.8 1 2.1-.6 2 3.4-1.6 1.6v2.2l1.6 1.6-2 3.4-2.1-.6-1.8 1L14 21h-4l-.6-2.2-1.8-1-2.1.6-2-3.4 1.6-1.6v-2.2L3.5 9.6l2-3.4 2.1.6 1.8-1z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
 @media (orientation:landscape) and (max-height:650px){.mode-grid .mode .mode-icon{display:none}.mode.primary:after{height:78%}}
 /* End Atelier 02 */
+
+
+/* FEEL-03: readable power-play stamp. Kept in normal flow at every table size;
+   its meaning is also present in the localized combo label without the color. */
+.seat-play .play-combo.feel-power{color:#ffe3a1;font-weight:750;letter-spacing:.035em;text-shadow:0 1px 3px #16251b}
+.seat-play .play-combo.feel-power:before{content:"◆";color:#e7bf73;font-size:.72em;vertical-align:.12em;margin-right:.35em}

@@ -145,3 +145,33 @@ test('coach final play requeues settlement after feedback closes',()=>{
  assert.equal(h.sandbox.inspect().stats.rounds,1);
  h.click('coach-continue');h.tick();assert.match(h.node('modal-content').innerHTML,/默契制胜/);
 });
+
+test('deal and seat feedback only animate real actions, not resume/resize/selection',()=>{
+ const h=harness(),runs=[],row={animate:(frames,opt)=>runs.push({name:'row',frames,opt})};
+ h.node('hand').querySelectorAll=()=>[row,row];
+ for(let i=0;i<4;i++)h.node('play-seat-'+i).querySelector=sel=>({animate:(frames,opt)=>runs.push({name:sel,frames,opt})});
+ h.click('mode:classic');assert.equal(runs.length,2);
+ h.events.resize();h.click('home');h.click('resume-table');h.click('hint');assert.equal(runs.length,2);
+ h.click('clear');const s=h.sandbox.inspect().state,id=s.hands[0].find(c=>c.rank!==s.level).id;
+ h.click('card:'+id);h.click('play');assert.equal(s.moveNumber,1);
+ assert.equal(runs.length,3);assert.equal(runs[2].name,'.mini-hand');assert.ok(runs[2].opt.duration<=210);
+ assert.equal(JSON.parse(h.storage.get('guandan-game')).state.moveNumber,1);
+ h.sandbox.renderUI();assert.equal(runs.length,3);
+});
+test('a legal bomb gets one stronger landing and a legible static label with reduced motion',()=>{
+ for(const reduced of [false,true]){
+  const h=harness(),runs=[];h.sandbox.window.matchMedia=()=>({matches:reduced});
+  h.node('play-seat-0').querySelector=()=>({animate:(frames,opt)=>runs.push({frames,opt})});
+  h.click('mode:classic');const s=h.sandbox.inspect().state;
+  s.turn=0;s.trick=null;s.hands[0]=[...['S','D','H','C'].map((suit,i)=>({id:'b'+i,rank:7,suit})),{id:'extra',rank:4,suit:'C'}];
+  h.sandbox.renderUI();for(let i=0;i<4;i++)h.click('card:b'+i);h.click('play');
+  assert.match(h.node('play-seat-0').innerHTML,/play-combo feel-power/);assert.match(h.node('play-seat-0').innerHTML,/炸/);
+  assert.equal(s.moveNumber,1);assert.equal(runs.length,reduced?0:1);
+  if(!reduced){assert.equal(runs[0].frames.length,3);assert.equal(runs[0].opt.duration,300)}
+ }
+});
+test('passes do not cover the hand; a closed trick is announced in the turn bar',()=>{
+ const h=harness();h.click('mode:classic');h.click('card:'+h.sandbox.inspect().state.hands[0][0].id);h.click('play');
+ for(let i=0;i<3;i++){vm.runInContext('passTurn()',h.sandbox);assert.equal(h.node('toast').classList.contains('visible'),false)}
+ assert.match(h.node('table-status').textContent,/本轮结束/);assert.equal(h.sandbox.inspect().state.turn,0);
+});
