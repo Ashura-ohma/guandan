@@ -34,3 +34,6 @@ CI 46664170823 的 Android 构建/Chromium通过，SDK实际安装与加速成�
 
 ## R34 — show team turn and finished-seat status（候选）
 团队身份、行动中与头游至末游真实标记，三屏及八窗口牌桌压力；无动画偏好得到尊重。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。
+
+## R35 — differentiate actual win and loss settlement（候选）
+六个真实胜负终局触控验收，展示金币式奖励之外的真实队伍和名次（无付费），双下同名同色。 集成：ℹ tests 169；ℹ pass 169；ℹ fail 0；CI真实入口测试已加入。

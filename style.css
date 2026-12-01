@@ -564,3 +564,16 @@ body[data-venue="bamboo"] #game .matchbar{background:#102e25e0;border-radius:0 0
 #game .table .seat-play.waiting-turn:not(.winning){border-color:#e8d18c9c;background:#254a2b66}
 @media(prefers-reduced-motion:no-preference){#game .table .seat.active .thinking-dots{animation:seat-breathe 1.2s ease-in-out infinite alternate}@keyframes seat-breathe{from{opacity:.70}to{opacity:1}}}
 @media(orientation:portrait) and (max-height:575px),(orientation:landscape) and (max-height:360px){#game .table .seat.active .thinking-dots{font-size:8px;line-height:8px;padding:0 2px;bottom:0}}
+/* R35 — Two honest outcomes, distinct from the ranking of either team. */
+#modal-content>.result-icon.result-win{background:radial-gradient(circle at 33% 21%,#fff5ca,#f2d391 49%,#ba8648 100%);box-shadow:inset 0 0 0 5px #ac733757,inset 0 0 0 7px #ffe4acba,0 5px 0 #79542c,0 9px 23px #d0a65d33;color:#4a3d24}
+#modal-content>.result-icon.result-loss{background:radial-gradient(circle at 29% 22%,#e0eee0,#9faea1 58%,#637f75);border-color:#c8d9ca;box-shadow:inset 0 0 0 5px #48675c66,inset 0 0 0 7px #e3ead490,0 4px 0 #355044,0 9px 17px #081c17a6;color:#284d42}
+#modal-content>.result-icon.result-loss:before,#modal-content>.result-icon.result-loss:after{background:repeating-linear-gradient(0deg,#a3baaa70 0 4px,transparent 4px 9px);border-color:#9bbab2aa}
+#modal-content>.result-icon.result-loss+.result-title{color:#e1ead6;text-shadow:0 2px #17382a}
+#modal-content>.result-ranks .result-seat-name{font-size:13px;line-height:1.15;font-weight:700;min-width:0;overflow-wrap:anywhere}#modal-content>.result-ranks .result-seat-name small{display:block;font-size:10px;font-weight:500;line-height:1.1;margin-top:3px;color:#acc8b1}
+#modal-content>.result-ranks .result-place[data-team="ally"]{border-color:#c6ac7090;background:#334d35}#modal-content>.result-ranks .result-place[data-team="ally"] .result-seat-name small{color:#f1d28e}
+#modal-content>.result-ranks .result-place[data-place="1"]{border-color:#edd090c4;box-shadow:inset 0 0 0 1px #e0bf7350}
+#modal-content>.result-ranks .result-place[data-place="2"]>b{background:#b1c7bb;color:#173629;border-color:#ecf1df}
+#modal-content>.result-ranks .result-place[data-place="3"]>b{background:#76523d;color:#f5e1c7;border-color:#b48d65}
+#modal-content>.result-ranks .result-place[data-place="4"]>b{background:#365445;color:#e7e9cd;border-color:#a0b69a}
+@media(orientation:portrait) and (max-height:720px),(orientation:landscape) and (max-height:480px){#modal-content>.result-ranks .result-seat-name{font-size:12px;line-height:1.1}#modal-content>.result-ranks .result-seat-name small{font-size:9px;line-height:1;margin-top:2px}#modal-content>.result-ranks .result-place{padding:5px 6px;gap:6px}}
+#modal-content>.result-ranks .result-place[data-tied="true"]>b{background:#4b5949;color:#e5e8d4;border-color:#9ca991}
