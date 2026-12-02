@@ -48,3 +48,22 @@ try:shade()
 except AssertionError as e:assert 'did not appear' in str(e)
 else:raise AssertionError('system shade gate passed without system UI')
 print('PASS: 4 real provider parser cases, 4 font-scale/shade helper positive/negative decisions (test doubles only)')
+
+# Actual failing CI shape: app document title only, no accessible action.
+doc='<hierarchy><node package="io.neonguandan.release" class="android.webkit.WebView" scrollable="true" bounds="[0,128][1080,2400]"/></hierarchy>'
+ns.update(PKG='io.neonguandan.release',window=lambda:ET.fromstring(doc))
+refresh=load('refresh_font_scale_accessibility',ns)
+assert refresh().get('text')=='继续当前对局'
+assert ('shell','input','swipe','540','1491','540','1036','350') in calls
+assert state['font_scale_accessibility_refresh'] is True
+ns['window']=lambda:ET.fromstring(doc.replace('io.neonguandan.release','other.app'))
+try:refresh()
+except AssertionError as e:assert 'not uniquely scrollable' in str(e)
+else:raise AssertionError('refresh accepted unrelated document')
+ns['window']=lambda:ET.fromstring(doc)
+def missing(*args):raise AssertionError('still missing')
+ns['locate']=missing
+try:refresh()
+except AssertionError as e:assert 'still missing' in str(e)
+else:raise AssertionError('refresh passed without rediscovering a real control')
+print('PASS: bounded native accessibility refresh requires app document and rediscovered control')

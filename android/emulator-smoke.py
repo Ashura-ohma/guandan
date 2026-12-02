@@ -169,6 +169,24 @@ def provider_major(info):
  return int(m.group(1)) if m else None
 def resume_count():
  return resume_hand_count(label(locate(r'继续(?:未完牌局|当前对局)',30)))
+def refresh_font_scale_accessibility():
+ # On Android 35 after Activity recreation, the actual lobby can be drawn
+ # while UIAutomator initially exposes only the WebView document title.
+ # Exercise real native scrolling inside that document, then require a
+ # fresh accessible button; do not tap guessed button coordinates.
+ root=window()
+ nodes=[n for n in root.iter('node') if n.get('package')==PKG and n.get('class')=='android.webkit.WebView' and n.get('scrollable')=='true']
+ require(len(nodes)==1,'Font-scale document not uniquely scrollable')
+ b=list(map(int,re.findall(r'\d+',nodes[0].get('bounds',''))))
+ require(len(b)==4 and b[2]>b[0] and b[3]>b[1],'Font-scale document bounds invalid')
+ x=(b[0]+b[2])//2
+ y1=b[1]+(b[3]-b[1])*3//5;y2=b[1]+(b[3]-b[1])*2//5
+ screenshot('font-scale-before-accessibility-refresh')
+ shell('input','swipe',str(x),str(y1),str(x),str(y2),'350');time.sleep(.5)
+ shell('input','swipe',str(x),str(y2),str(x),str(y1),'350');time.sleep(.5)
+ screenshot('font-scale-after-accessibility-refresh')
+ report['font_scale_accessibility_refresh']=True
+ return locate(r'继续(?:未完牌局|当前对局)|提示',30)
 def verify_font_scale():
  global original_font_scale
  original_font_scale=shell('settings','get','system','font_scale')
@@ -178,7 +196,8 @@ def verify_font_scale():
  report['font_scale']={'before':original_font_scale,'tested':float(actual)}
  time.sleep(2);launch()
  # A font-scale resource configuration may recreate Activity or retain table.
- target=locate(r'继续(?:未完牌局|当前对局)|提示',30)
+ try:target=locate(r'继续(?:未完牌局|当前对局)|提示',15)
+ except AssertionError:target=refresh_font_scale_accessibility()
  if re.search(r'继续(?:未完牌局|当前对局)',label(target)):
   require(resume_count()==report['restored_hand_count'],'Font-scale recreation changed saved hand count')
   tap(r'继续(?:未完牌局|当前对局)')
