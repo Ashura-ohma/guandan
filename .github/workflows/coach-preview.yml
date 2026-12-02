@@ -1,11 +1,11 @@
-name: Test offline release 7 (CI-only signer)
+name: Test offline release 8 (CI-only signer)
 on:
   pull_request:
     branches: [main]
 permissions:
   contents: read
 env:
-  RELEASE7_PRIOR_MASTERPIECE_SHA256: 10b985c5bee06954b64643dd69a8a212bc3460e5390b029617d5caf7a0137759
+  RELEASE8_PRIOR_MASTERPIECE_SHA256: 10b985c5bee06954b64643dd69a8a212bc3460e5390b029617d5caf7a0137759
 jobs:
   android-preview:
     runs-on: ubuntu-latest
@@ -36,7 +36,7 @@ jobs:
           python3 android/test-native-evidence.py
           python3 android/test-startup-diagnostics.py
           python3 android/test-native-extended.py
-          python3 android/test-source-bundle.py android/verify-release7.py
+          python3 android/test-source-bundle.py android/verify-release8.py
           python3 android/test-webview-compatibility.py
           python3 android/test-renderer-recovery.py
           python3 qa/test-browser-ci.py
@@ -44,17 +44,17 @@ jobs:
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || sdkmanager "build-tools;36.0.0"
-      - name: Build and verify release 7
+      - name: Build and verify release 8
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash android/build-release7.sh
+        run: bash android/build-release8.sh
       - name: Pin verified release output independently
         id: pin
         run: |
           python3 - <<'PY_PIN'
           import hashlib, json, os, re
           from pathlib import Path
-          bundle=Path('android/build/release7')
+          bundle=Path('android/build/release8')
           release=json.loads((bundle/'release.json').read_text())
           apk=hashlib.sha256((bundle/release['apk']).read_bytes()).hexdigest()
           assert apk==release['sha256']
@@ -66,8 +66,8 @@ jobs:
           PY_PIN
       - uses: actions/upload-artifact@v4
         with:
-          name: guandan-release7-ci-test-apk
-          path: android/build/release7/
+          name: guandan-release8-ci-test-apk
+          path: android/build/release8/
           if-no-files-found: error
           retention-days: 14
 
@@ -103,6 +103,8 @@ jobs:
           node qa/journey-smoke.cjs
           node qa/voyage-smoke.cjs
           node qa/release7-entry.cjs
+          node qa/table8-smoke.cjs
+          node qa/table8-geometry.cjs
           node qa/a-challenge-smoke.cjs
           node qa/audio-browser.cjs
           node qa/audio-premium.cjs
@@ -186,19 +188,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: guandan-release7-ci-test-apk
-          path: android/build/release7/
+          name: guandan-release8-ci-test-apk
+          path: android/build/release8/
       - name: Verify downloaded artifact before native launch
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
           EXPECTED_INDEX_SHA: ${{ needs.android-preview.outputs.index_sha }}
           EXPECTED_CERT_SHA: ${{ needs.android-preview.outputs.cert_sha }}
-        run: python3 android/verify-release7.py android/build/release7 --expected-head "$PR_HEAD_SHA" --expected-apk-sha256 "$EXPECTED_APK_SHA" --expected-bundle-index-sha256 "$EXPECTED_INDEX_SHA" --expected-certificate "$EXPECTED_CERT_SHA" --expected-prior-masterpiece-certificate "$RELEASE7_PRIOR_MASTERPIECE_SHA256"
+        run: python3 android/verify-release8.py android/build/release8 --expected-head "$PR_HEAD_SHA" --expected-apk-sha256 "$EXPECTED_APK_SHA" --expected-bundle-index-sha256 "$EXPECTED_INDEX_SHA" --expected-certificate "$EXPECTED_CERT_SHA" --expected-prior-masterpiece-certificate "$RELEASE8_PRIOR_MASTERPIECE_SHA256"
       - name: Native Android emulator test (reports NOT_RUN if KVM unavailable)
         env:
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
-        run: bash android/run-emulator-ci.sh android/build/release7/neon-guandan-release-7.0.0.apk android-emulator-evidence io.neonguandan.release "$EXPECTED_APK_SHA"
+        run: bash android/run-emulator-ci.sh android/build/release8/neon-guandan-release-8.0.0.apk android-emulator-evidence io.neonguandan.release "$EXPECTED_APK_SHA"
       - name: Require actual emulator gameplay and exact release evidence
         env:
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}

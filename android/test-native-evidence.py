@@ -4,9 +4,9 @@ import importlib.util, hashlib, json, struct, tempfile, zlib, copy
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('native_gate',Path(__file__).with_name('verify-native-evidence.py'))
 gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
-def png(w,h,bright=False):
+def png(w,h,bright=False,white=False):
     def chunk(kind,data):return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data))
-    return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\x00'+b''.join((b'\xff\xe0\x88' if bright and (x+y)%2==0 else b'\x08\x17\x19') for x in range(w)) for y in range(h))))+chunk(b'IEND',b'')
+    return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\x00'+b''.join((b'\xff\xe0\x88' if white or bright and (x+y)%2==0 else b'\x08\x17\x19') for x in range(w)) for y in range(h))))+chunk(b'IEND',b'')
 with tempfile.TemporaryDirectory() as tmp:
     p=Path(tmp); pin='a'*64; pkg='io.neonguandan.heritagepreview'; names=['offline-lobby','portrait-table','after-play','landscape-table','restored-lobby','restored-table']
     good={'status':'PASS','emulator_verified':True,'native_device_verified':False,'package':pkg,'apk_sha256':pin,'serial':'emulator-5554','sdk':'35','checks':['Android package installation','Offline native Activity launch and actual WebView lobby','Native touch starts a real 27-card game','Native WebView hint and play, then next human turn','Native orientation command rotates actual emulator','Background, process stop and relaunch preserve resumable game'],'restored_hand_count':2,'played_hand_labels':['红桃3 第⼀副'.replace('⼀','一'),'红桃3 第二副'],'app_anr_events':[],'screenshots':{}}
@@ -44,8 +44,9 @@ with tempfile.TemporaryDirectory() as tmp:
     bad=copy.deepcopy(extended);bad['visual_frame_timings']['force-stop-relaunch']['pid']=41;run(bad,False)
     bad=copy.deepcopy(extended);bad['lobby_visual_landmarks']['offline-lobby'][labels[0]]=0;run(bad,False)
     old=(p/'offline-lobby.png').read_bytes();b=png(20,44);(p/'offline-lobby.png').write_bytes(b);bad=copy.deepcopy(extended);bad['screenshots']['offline-lobby']['sha256']=hashlib.sha256(b).hexdigest();run(bad,False);(p/'offline-lobby.png').write_bytes(old)
+    old=(p/'offline-lobby.png').read_bytes();b=png(20,44,white=True);(p/'offline-lobby.png').write_bytes(b);bad=copy.deepcopy(extended);bad['screenshots']['offline-lobby']['sha256']=hashlib.sha256(b).hexdigest();run(bad,False);(p/'offline-lobby.png').write_bytes(old)
     old=(p/'large-font-table.png').read_bytes();b=(p/'large-font-picker.png').read_bytes();(p/'large-font-table.png').write_bytes(b);bad=copy.deepcopy(extended);bad['screenshots']['large-font-table']['sha256']=hashlib.sha256(b).hexdigest();run(bad,False);(p/'large-font-table.png').write_bytes(old)
     bad=copy.deepcopy(extended);bad['font_scale']['tested']=1.0;run(bad,False)
     bad=copy.deepcopy(extended);bad['webview_chromium_major']=107;run(bad,False)
     (p/'system-shade.png').write_bytes(png(3,2));run(extended,False)
-print('PASS: 2 valid and 19 invalid detached native evidence fixtures (synthetic only)')
+print('PASS: 2 valid and 20 invalid detached native evidence fixtures (synthetic only)')

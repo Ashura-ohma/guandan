@@ -1,0 +1,182 @@
+/* R8: classic four-sided card table. Layout only; theme belongs to palette8.css.
+   Every card dock has its own grid area on the table, never a gallery row. */
+#game .table{
+ display:grid; position:relative; box-sizing:border-box; isolation:isolate;
+ flex:1 0 auto; width:calc(100% - 14px); max-width:1100px;
+ border-radius:clamp(26px,6vw,76px); margin:5px auto 6px;
+ padding:7px 9px; gap:3px; align-items:stretch;
+ grid-template-columns:minmax(54px,13%) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(54px,13%);
+ grid-template-rows:minmax(46px,1fr) minmax(46px,1fr) minmax(46px,1fr) 24px;
+ min-height:176px;
+}
+#game .table :is(.seat,.seat-play,.trick-center,.team-score,.table-utilities){
+ position:relative; inset:auto; transform:none; width:auto; max-width:none; min-width:0; margin:0;
+}
+#game .table .seat{align-self:center;justify-self:center;display:flex;gap:3px;flex-direction:column;text-align:center;z-index:3}
+#game .table .seat-top{grid-area:1/2/2/3;flex-direction:row;justify-self:end}
+#game .table .seat-left{grid-area:2/1/3/2}
+#game .table .seat-right{grid-area:2/5/3/6}
+#game .table .seat .avatar{width:clamp(27px,5.5vh,52px);height:clamp(27px,5.5vh,52px)}
+#game .table .seat-name,#game .table .seat-top .seat-name{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1;padding:2px 4px;white-space:nowrap;font-size:11px;min-width:0}
+#game .table .seat-name small{display:none}
+#game .table .seat .remaining{margin:0;font-size:10px;min-width:0;padding:1px 4px}
+#game .table .seat-play{display:flex;flex-direction:column;justify-content:center;align-items:center;align-self:stretch;gap:1px;padding:1px 3px;min-width:0;min-height:0;border-radius:8px;overflow:visible}
+#game .table .play-top{grid-area:1/3/2/4}
+#game .table .play-left{grid-area:2/2/3/3}
+#game .table .play-right{grid-area:2/4/3/5}
+#game .table .play-bottom{grid-area:3/3/4/4}
+#game .table .trick-center{grid-area:2/3/3/4;display:flex;align-self:center;justify-self:center;align-items:center;justify-content:center;gap:2px;padding:2px 5px;min-width:0;z-index:1}
+#game .table .team-score{grid-area:4/1/5/3;align-self:center;justify-self:start;flex-direction:row;gap:3px}
+#game .table .table-utilities{grid-area:4/4/5/6;align-self:center;justify-self:end;display:flex;gap:4px}
+#game .table .table-utilities .history-button{min-height:22px;padding:2px 6px;line-height:1.1;font-size:10px}
+#game .table .seat-play :is(.play-owner,.play-combo){display:flex;justify-content:center;align-items:center;white-space:nowrap;gap:3px;min-height:0;height:auto;line-height:1.15;font-size:11px;max-width:100%;margin:0;padding:0;text-align:center;flex-shrink:0}
+#game .table .seat-play .play-order{font-size:9px;line-height:1.2;font-weight:650;opacity:.86}
+#game .table .seat-play .pass-badge{font-size:12px;line-height:1;letter-spacing:0;margin:0}
+#game .table .seat-play .empty-play{height:auto;line-height:1.2;font-size:10px}
+#game .table .seat-play .mini-hand{width:100%;max-width:100%;display:flex;flex-wrap:nowrap;justify-content:center;padding:0;margin:1px 0;min-width:0;flex-shrink:0}
+#game .table .seat-play .mini-hand .card{box-sizing:border-box;flex:0 1 34px;width:34px;min-width:0;height:clamp(22px,7vh,47px);padding:2px;font-size:clamp(10px,2.9vh,15px);margin-left:-7px;line-height:1.05;border-radius:4px}
+#game .table .seat-play .mini-hand .card:first-child{margin-left:0}
+#game .table .seat-play .mini-hand .card .suit{font-size:clamp(9px,2.7vh,13px)}
+#game .table .seat-play[data-last="pass"] .mini-hand{opacity:.68}
+#game .table .seat-play[data-last="pass"] .play-combo{opacity:.9}
+#game .table .seat-play.waiting-turn:not(.winning){border-style:dashed}
+#game .table .watermark{z-index:0;opacity:.13}
+@media(orientation:landscape) and (max-height:420px){
+ #game .table{min-height:143px;grid-template-rows:minmax(34px,1fr) minmax(34px,1fr) minmax(34px,1fr) 19px;gap:1px;padding:4px 6px}
+ #game .table .seat .avatar{width:27px;height:27px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{font-size:10px;padding:1px 3px}
+ #game .table .seat .remaining{font-size:9px}
+ #game .table .seat-play :is(.play-owner,.play-combo){font-size:9px;line-height:1}
+ #game .table .seat-play .mini-hand .card{height:22px;width:25px;flex-basis:25px;padding:1px;font-size:10px}
+ #game .table .seat-play .mini-hand .card .suit{font-size:9px}
+ #game .table .trick-center .trick-phase{font-size:11px}
+ #game .table .seat-play .play-order,#game .table .seat-play .pass-badge{font-size:9px}
+ #game .table .table-utilities .history-button{min-height:18px;font-size:9px}
+ #game .table .team-score span{min-width:0;padding:1px 4px}
+}
+@media(orientation:portrait){
+ #game .table{
+   grid-template-columns:repeat(6,minmax(0,1fr));
+   grid-template-rows:minmax(37px,.65fr) minmax(47px,1fr) minmax(36px,.73fr) minmax(47px,1fr) minmax(47px,1fr) 25px;
+   min-height:255px;padding:5px 7px;gap:2px
+ }
+ #game .table .seat-top{grid-area:1/2/2/6;justify-self:center;flex-direction:row}
+ #game .table .seat-left{grid-area:3/1/4/3;justify-self:start;flex-direction:row}
+ #game .table .seat-right{grid-area:3/5/4/7;justify-self:end;flex-direction:row-reverse}
+ #game .table .play-top{grid-area:2/2/3/6}
+ #game .table .play-left{grid-area:4/1/5/4}
+ #game .table .play-right{grid-area:4/4/5/7}
+ #game .table .play-bottom{grid-area:5/2/6/6}
+ #game .table .trick-center{grid-area:3/3/4/5}
+ #game .table .team-score{grid-area:6/1/7/3}
+ #game .table .table-utilities{grid-area:6/3/7/7}
+ #game .table .seat .avatar{width:clamp(27px,5vh,46px);height:clamp(27px,5vh,46px)}
+}
+@media(orientation:portrait) and (max-height:730px){
+ #game .table{min-height:215px;grid-template-rows:29px minmax(39px,1fr) 31px minmax(39px,1fr) minmax(39px,1fr) 22px}
+ #game .table .seat .avatar{width:27px;height:27px}
+ #game .table .seat-play .mini-hand .card{height:clamp(25px,4vh,35px);width:29px;flex-basis:29px;font-size:11px}
+ #game .table .seat-play :is(.play-owner,.play-combo){font-size:9px}
+ #game .table .trick-center .trick-phase{font-size:10px}
+}
+@media(orientation:portrait) and (max-height:570px), (orientation:landscape) and (max-height:380px){
+ /* Better to scroll a very small WebView than replace the four-sided table by
+    unreadable overlapping columns. The hand and action buttons remain reachable. */
+ body.playing{overflow-y:auto;overflow-x:hidden}
+ #game{height:auto;min-height:100svh}
+}
+/* Keep the lower cards and play controls on screen; only exceptionally short
+   windows scroll. Grid rows may shrink, but never to less than content. */
+#game .table{flex:1 1 0}
+@media(orientation:portrait) and (max-height:730px){
+ #game .table{grid-template-rows:39px minmax(44px,1fr) 39px minmax(44px,1fr) minmax(44px,1fr) 22px;min-height:254px}
+ #game .table .seat-play .mini-hand .card{height:24px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ #game .table{min-height:151px;grid-template-rows:minmax(38px,1fr) minmax(38px,1fr) minmax(38px,1fr) 19px}
+ #game .table .seat{flex-direction:row;gap:2px}
+ #game .table .seat .avatar{width:26px;height:26px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{padding:1px 2px;gap:1px}
+ #game .table .seat-play .mini-hand .card{height:21px}
+ #game .table .seat-play .mini-hand{margin:0}
+ #game .table .seat-play{padding:0}
+}
+/* On small displays place the play owner and declared hand in one caption row.
+   That buys 28px card height without pushing the main controls off screen. */
+@media(orientation:portrait) and (max-height:730px), (orientation:landscape) and (max-height:420px){
+ #game .table .seat-play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:12px minmax(0,1fr);align-items:center;justify-items:center;align-content:center;gap:0;padding:0 1px}
+ #game .table .seat-play .play-owner{grid-area:1/1/2/2;font-size:9px;line-height:1;max-width:100%;width:auto;min-width:0}
+ #game .table .seat-play:not(:has(.play-combo)) .play-owner{grid-column:1/-1}
+ #game .table .seat-play .play-combo{grid-area:1/2/2/3;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1;max-width:100%}
+ #game .table .seat-play .mini-hand{grid-area:2/1/3/3;margin:0;align-self:center}
+ #game .table .seat-play .mini-hand .card{height:27px;font-size:12px;padding:1px}
+ #game .table .seat-play .mini-hand .card .suit{font-size:10px}
+ #game .table .seat-play .empty-play{grid-area:2/1/3/3}
+ #game .table .seat-play .play-order{font-size:8px}
+}
+@media(orientation:portrait) and (max-height:730px){
+ #game .table .seat-play .mini-hand .card{height:29px}
+}
+#game .table .seat-play>.pass-banner{display:flex;align-items:center;justify-content:center;min-height:20px;padding:1px 6px;font-size:clamp(13px,3.4vh,19px);font-weight:800}
+@media(orientation:portrait) and (max-height:730px), (orientation:landscape) and (max-height:420px){
+ #game .table .seat-play>.pass-banner{grid-area:2/1/3/3}
+}
+/* Wide phone landscape: devote one compact strip to turn/hand tools,
+   buying actual play-card height and 44px main actions rather than empty chrome. */
+@media(orientation:landscape) and (min-width:760px) and (max-height:420px){
+ #game .player-zone{display:grid;grid-template-columns:minmax(0,38%) minmax(0,62%);grid-template-rows:auto auto auto auto;align-items:center;column-gap:0}
+ #game .player-zone>.turn-banner{grid-area:1/1/2/2;min-width:0;height:26px;line-height:26px;text-align:left;padding-left:10px;margin:0}
+ #game .player-zone>.player-meta{grid-area:1/2/2/3;min-width:0}
+ #game .player-zone>.hand{grid-area:2/1/3/3;min-width:0}
+ #game .player-zone>.selection-line{grid-area:3/1/4/3;min-width:0;width:100%;margin-inline:auto}
+ #game .player-zone>.actionbar{grid-area:4/1/5/3}
+ #game .actionbar button{height:44px}
+ #game .table .seat-play .mini-hand .card{height:31px}
+ #game .table .seat-play{grid-template-rows:12px minmax(0,1fr)}
+ #game .table{grid-template-rows:minmax(43px,1fr) minmax(43px,1fr) minmax(43px,1fr) 19px;min-height:166px}
+}
+/* Tiny upright screens: retain compass positions in a five-row compact table,
+   so opt-in large/high-contrast hands still keep all three actions on screen. */
+@media(orientation:portrait) and (max-height:500px){
+ #game .table{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:38px 29px 38px 38px 18px;min-height:170px;max-height:183px;padding:2px 4px;gap:1px;margin:3px auto 3px}
+ #game .table .seat-top{grid-area:1/1/2/3;justify-self:center;flex-direction:row}
+ #game .table .play-top{grid-area:1/3/2/6}
+ #game .table .seat-left{grid-area:2/1/3/3;justify-self:start}
+ #game .table .seat-right{grid-area:2/5/3/7;justify-self:end}
+ #game .table .trick-center{grid-area:2/3/3/5}
+ #game .table .play-left{grid-area:3/1/4/4}
+ #game .table .play-right{grid-area:3/4/4/7}
+ #game .table .play-bottom{grid-area:4/2/5/6}
+ #game .table .team-score{grid-area:5/1/6/3}
+ #game .table .table-utilities{grid-area:5/3/6/7}
+ #game .table .seat-play .mini-hand .card{height:24px;font-size:10px}
+ #game .table .seat .avatar{width:23px;height:23px}
+ #game .table .seat-name,#game .table .seat-top .seat-name{font-size:9px;gap:1px;padding:1px 2px}
+ #game .table .table-utilities .history-button{min-height:17px;padding:1px 4px;font-size:9px}
+ #game .table .trick-center{padding:1px 3px}
+}
+@media(orientation:portrait) and (max-height:500px){
+ #game .table .trick-center{height:22px;min-height:0;max-height:22px;flex-direction:row;gap:2px;padding:1px 3px;white-space:nowrap}
+ #game .table .trick-center :is(.trick-number,.trick-phase){font-size:9px;line-height:12px;min-height:0;margin:0;padding:0}
+}
+/* Compact landscapes and grouped hands: keep real play controls in the viewport. */
+@media(orientation:landscape) and (max-height:380px) and (min-width:550px){
+ #game{height:100svh;min-height:0}
+ #game .player-zone{display:grid;grid-template-columns:minmax(0,35%) minmax(0,65%);grid-template-rows:auto auto auto auto;align-items:center;column-gap:0}
+ #game .player-zone>.turn-banner{grid-area:1/1/2/2;min-width:0;height:24px;line-height:24px;text-align:left;margin:0;padding-left:6px}
+ #game .player-zone>.player-meta{grid-area:1/2/2/3;min-width:0}
+ #game .player-zone>.hand{grid-area:2/1/3/3;min-width:0}
+ #game .player-zone>.selection-line{grid-area:3/1/4/3;min-width:0;width:100%;margin-inline:auto}
+ #game .player-zone>.actionbar{grid-area:4/1/5/3}
+ #game .table{min-height:109px;grid-template-rows:minmax(27px,1fr) minmax(27px,1fr) minmax(27px,1fr) 17px;padding:2px 5px;gap:1px;margin-block:3px}
+ #game .table .seat-play{grid-template-rows:9px minmax(0,1fr)}
+ #game .table .seat-play .mini-hand .card{height:20px;font-size:10px}
+ #game .table .seat-play .mini-hand .card .suit{font-size:9px}
+ #game .table .trick-center{height:21px;max-height:21px;min-height:0;flex-direction:row;padding:1px 3px;gap:2px}
+ #game .table .trick-center :is(.trick-number,.trick-phase){font-size:9px;line-height:10px;margin:0;padding:0;min-height:0}
+ #game .table .table-utilities .history-button{min-height:16px;padding:1px 4px}
+}
+@media(orientation:landscape) and (min-width:760px) and (min-height:381px) and (max-height:420px){
+ #game:has(.hand.grouped) .table{min-height:132px;grid-template-rows:minmax(32px,1fr) minmax(32px,1fr) minmax(32px,1fr) 17px;gap:1px;padding:3px 6px}
+ #game:has(.hand.grouped) .table .seat-play .mini-hand .card{height:23px;font-size:10px}
+}

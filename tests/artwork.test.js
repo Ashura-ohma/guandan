@@ -45,3 +45,10 @@ test('7.0 original hero and second cast stay under a bounded offline art budget'
   for(const [name,budget] of assets){const bytes=readFileSync(new URL('../'+name,import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=budget,name+' exceeds offline budget');total+=bytes.length;assert.ok(css.includes(name)||sheet.includes(name.split('/').at(-1)));}
   assert.ok(total<=345*1024);assert.match(html,/href="art7\/table\.css"/);assert.match(sheet,/body\[data-venue=bamboo\]/);
 });
+
+
+test('8.0 bright hero is a bounded original offline WebP and theme is explicitly linked',()=>{
+ const bytes=readFileSync(new URL('../art8_sunlit.webp',import.meta.url)),palette=read('palette8.css');
+ assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=220*1024);
+ assert.match(html,/href="palette8\.css"/);assert.match(html,/href="table8\.css"/);assert.match(palette,/art8_sunlit\.webp/);
+});

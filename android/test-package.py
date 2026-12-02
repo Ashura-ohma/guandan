@@ -17,7 +17,7 @@ import shutil
 import warnings
 
 base = Path(__file__).resolve().parent
-names = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css', 'third_party/guandan-poker-platform.LICENSE')
+names = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp', 'third_party/guandan-poker-platform.LICENSE')
 csp = "default-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"
 content = {name: '// synthetic test asset\n' for name in names}
 content['index.html'] = f'<head><meta http-equiv="Content-Security-Policy" content="{csp}"></head>'

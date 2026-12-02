@@ -1,0 +1,190 @@
+/* SUNLIT CLUB — palette 8.0. Color & material only, independently of table geometry.
+ * Normal mode: cool paper, pond green, cloud blue, persimmon CTA, clean ink.
+ * Preserve the user's optional high-contrast palette and all functional geometry. */
+body:not(.high-contrast-ui) {
+ --mint:#176a61;--gold:#a04d09;--ink:#173f4b;--muted:#45616a;--line:#86b7c478;
+ --p-paper:#fffdf4;--p-ink:#173d49;--p-pale:#e4f3f5;--p-blue:#09619c;--p-teal:#086757;
+ --p-orange:#f8b33b;--p-line:#8dbac6;color:var(--p-ink);
+}
+html:has(body:not(.high-contrast-ui)){background:#e9f5f8}
+body:not(.high-contrast-ui):not(.playing){background:linear-gradient(165deg,#d9f2ff 0%,#f9fcf8 38%,#fff6e6 100%)}
+body:not(.high-contrast-ui)>header {background:linear-gradient(90deg,#fbfdff,#ebf7fc);border-color:#b5d9e6;box-shadow:0 2px 6px #5aa4c218;color:var(--p-ink)}
+body:not(.high-contrast-ui) .brand{color:#163b49;text-shadow:none}
+body:not(.high-contrast-ui) .brand small{color:#45616a;letter-spacing:.05em}
+body:not(.high-contrast-ui) .brand-icon{box-shadow:none;filter:drop-shadow(0 2px 2px #2d617a35)}
+body:not(.high-contrast-ui) .offline{color:#176443}
+body:not(.high-contrast-ui) .icon-button{background:#fffefd;border:1px solid #80b5cc;color:#19516a;box-shadow:0 2px 0 #c0dae5}
+body:not(.high-contrast-ui) .text-button{color:#165b7b}
+body:not(.high-contrast-ui) .text-button:hover{background:#b7dfe955}
+body:not(.high-contrast-ui) #lobby .atelier-poster{border:2px solid #f9ffff;border-radius:17px;background-color:#d2ebf6;box-shadow:0 6px 0 #93bdcc80,0 11px 21px #4587a327;background-image:linear-gradient(90deg,#f2fcffed,#edfbf9ba 24%,#ecf9f346 47%,#ecf9f300 64%),url("art8_sunlit.webp");background-position:center,right 48%;background-size:cover,cover}
+body:not(.high-contrast-ui)[data-venue=bamboo] #lobby .atelier-poster{background-image:linear-gradient(90deg,#f9ffeadd,#f9ffebc4 27%,#ffffeb10 55%,transparent 65%),url("art_bamboo_hall.webp");background-position:center,64% 45%}
+body:not(.high-contrast-ui) #lobby .atelier-poster:after{border-color:#ffffff9f}
+body:not(.high-contrast-ui) .atelier-copy .eyebrow{color:#215e6d;font-weight:750;letter-spacing:.08em}
+body:not(.high-contrast-ui) .atelier-copy .eyebrow i{background:#427983}
+body:not(.high-contrast-ui) .atelier-copy h1{color:#183f54;text-shadow:0 2px #f9fffb;font-weight:900;letter-spacing:.04em}
+body:not(.high-contrast-ui) .atelier-copy h1 span{color:#986011}
+body:not(.high-contrast-ui) .atelier-copy p{color:#245663;font-weight:700;text-shadow:0 1px #fafff7}
+body:not(.high-contrast-ui) .atelier-seal{background:#d14e31;color:#fff7df;border-color:#f8c08a;box-shadow:inset 0 0 0 2px #d14e31,inset 0 0 0 3px #fff2bd77}
+body:not(.high-contrast-ui) .atelier-folio{color:#fff;text-shadow:0 1px 3px #16394c,0 1px 4px #17394b}
+body:not(.high-contrast-ui) .atelier-hero .hero-tags span{color:#376571}
+body:not(.high-contrast-ui) .atelier-hero .hero-tags span:before{background:#187d78}
+body:not(.high-contrast-ui) #venue-switch{color:#146653;background:#e7f9f2;border:1px solid #83b7b0;box-shadow:0 2px 0 #a6d2c6}
+body:not(.high-contrast-ui) #venue-switch:before{color:#187d78}
+body:not(.high-contrast-ui) #lobby .section-title{color:#1e5a70;font-weight:800;border-color:#8fbfca}
+body:not(.high-contrast-ui) #lobby .mode.primary{background:linear-gradient(180deg,#ffe196,#ffb943 83%);color:#613005;border:1px solid #ed9b26;border-radius:16px;box-shadow:inset 0 2px #fff8,0 4px 0 #c48019,0 7px 10px #ad7a2333}
+body:not(.high-contrast-ui) #lobby .mode.primary h2{color:#603007;text-shadow:none;font-family:inherit;font-weight:900}
+body:not(.high-contrast-ui) #lobby .mode.primary :is(small,p){color:#6c4214}
+body:not(.high-contrast-ui) #lobby .mode[data-mode=quick]{background:linear-gradient(165deg,#f0fbff,#cfe9f8);border:1px solid #7fb7df;border-radius:15px;box-shadow:inset 0 2px #fff,0 4px 0 #85b6d7,0 6px 10px #6196c526}
+body:not(.high-contrast-ui) #lobby .mode[data-mode=practice]{background:linear-gradient(165deg,#f4fff6,#d8f0db);border:1px solid #88bd9b;border-radius:15px;box-shadow:inset 0 2px #fff,0 4px 0 #8cbf9b,0 6px 10px #4d9b5927}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode h2{color:#16485f;font-family:inherit;font-weight:850}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode p{color:#365d67}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode b{color:#1e6a76}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode .mode-icon{filter:brightness(.63) saturate(1.6)}
+body:not(.high-contrast-ui) #lobby .mode.primary:after{opacity:.22}
+body:not(.high-contrast-ui) #lobby .resume-table{background:#dff5ed;border:1px solid #85c2b0;box-shadow:inset 0 1px white,0 4px 0 #acd4c9;color:#125446}
+body:not(.high-contrast-ui) #lobby .resume-table :is(strong,small,.resume-detail,.resume-kicker){color:#176153}
+body:not(.high-contrast-ui) #lobby .resume-table .resume-arrow{color:#145247;background:#bde6d2;border-color:#7fbba5}
+body:not(.high-contrast-ui) #lobby .stats{border-color:#b6d6df}
+body:not(.high-contrast-ui) #lobby .stats strong{color:#125f8e}
+body:not(.high-contrast-ui) #lobby .stats span,body:not(.high-contrast-ui) #lobby .rules-note{color:#47656b}
+body:not(.high-contrast-ui) #lobby .journey-entry{background:#fffdf4;border:1px solid #a9c9d0;color:#18556d;box-shadow:0 2px 0 #c5dbe0}
+body:not(.high-contrast-ui) #lobby .journey-entry small{color:#446773}
+body:not(.high-contrast-ui) #lobby .journey-entry b{color:#316987}
+body:not(.high-contrast-ui) #lobby #voyage-button{background:linear-gradient(115deg,#ffa866,#f28b58);border-color:#e98b4c;color:#582100;box-shadow:inset 0 1px #ffecbc,0 3px 0 #d37234}
+body:not(.high-contrast-ui) #lobby #voyage-button :is(small,b){color:#632705}
+body:not(.high-contrast-ui) #lobby .journey-entry:before{filter:brightness(.68) saturate(1.7)}
+body:not(.high-contrast-ui).playing {
+  background:radial-gradient(ellipse at 15% 5%,#fff9d9 0%,transparent 38%),linear-gradient(155deg,#b8e5fc,#d7f3ee 65%,#fff4dc);
+}
+body:not(.high-contrast-ui) #game .matchbar{background:#f7fdffc9;border-color:#98c4d5;color:#163e52;box-shadow:0 2px 5px #69a4bc20}
+body:not(.high-contrast-ui) #game :is(.match-title,#mode-label,.match-tools .text-button){color:#124e6c}
+body:not(.high-contrast-ui) #game :is(.match-title .pill,.level-wild){color:#7c4113;background:#ffe6a4;border-color:#eab867;text-shadow:none}
+body:not(.high-contrast-ui) #game .table {
+ background:radial-gradient(ellipse at 42% 45%,#6bcfae 0%,#43b89d 65%,#249d8e 100%);
+ border-color:#87c9d8;box-shadow:inset 0 0 0 2px #f3fffed1,inset 0 0 0 5px #89cbd1,inset 0 0 0 8px #c8f5e7,0 4px 0 #6fadb9,0 9px 15px #4d889c36;
+}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table{
+ background:radial-gradient(ellipse at 40% 35%,#9ad9a8 0%,#65bd90 65%,#48a982 100%);border-color:#b4d3ba
+}
+body:not(.high-contrast-ui)[data-venue=lantern] #game .table{
+ background:radial-gradient(ellipse at 40% 35%,#80d6d1 0%,#51b7bd 65%,#35a1a9 100%)
+}
+body:not(.high-contrast-ui)[data-venue] #game .table-line{border-color:#d6f6e4a8;box-shadow:inset 0 0 0 1px #407c7150;opacity:.45;background:none}
+body:not(.high-contrast-ui) #game .table .watermark{color:#164d5926;opacity:.6;text-shadow:none}
+body:not(.high-contrast-ui) #game .table .seat-name{
+ background:#f4fffa;border:1px solid #6ebaaa;color:#194f4b;text-shadow:none;box-shadow:0 2px 0 #217e8350
+}
+body:not(.high-contrast-ui) #game .table .seat .remaining{background:#dff5eb;border-color:#83b7ad;color:#194f4b;text-shadow:none}
+body:not(.high-contrast-ui) #game .table .seat[data-team=ally] .seat-name{background:#fff0bd;color:#67430a;border-color:#e6b45d}
+body:not(.high-contrast-ui) #game .table .seat[data-team=ally] .seat-name small{color:#77480a}
+body:not(.high-contrast-ui) #game .table .seat[data-team=rival] .seat-name small{color:#195d61}
+body:not(.high-contrast-ui) #game .table .seat.active .seat-name{background:#fff5cb;color:#624208;border-color:#efae3d;box-shadow:0 0 0 2px #ffdc6b88}
+body:not(.high-contrast-ui) #game .table .seat .avatar{border-color:#f6fff2;outline-color:#4c9c92;box-shadow:0 3px 2px #206c6555;border-radius:28%}
+body:not(.high-contrast-ui) #game .table .seat.active .avatar{border-color:#ffefbb;outline-color:#cf8018;box-shadow:0 0 0 2px #ffb820,0 3px 6px #387c6650}
+body:not(.high-contrast-ui) #game .table :is(.play-owner,.play-combo,.empty-play,.trick-center,.trick-number){color:#164b50;text-shadow:none}
+body:not(.high-contrast-ui) #game .table .play-combo.feel-power{color:#8e350c}
+body:not(.high-contrast-ui) #game .table .play-combo.feel-power:before{color:#a94c10}
+body:not(.high-contrast-ui) #game .table .play-owner .pass-badge{background:#fafcfbe6;color:#23596b;border:1px solid #5c9baf7a}
+body:not(.high-contrast-ui) #game .table .trick-center{background:#dcf6e8df;border-color:#87bfb8}
+body:not(.high-contrast-ui) #game .table .lead-mark{background:linear-gradient(#fff4c8,#ffd06d);color:#684008}
+body:not(.high-contrast-ui) #game .table .seat-play.waiting-turn:not(.winning){border-color:#e5ffffbd;background:#e3f9f321}
+body:not(.high-contrast-ui) #game .table .seat-play.winning{background:#fff2c15c;border-color:#ffe2a0;box-shadow:inset 0 0 0 1px #fff8}
+body:not(.high-contrast-ui) #game .table :is(.team-score span,.history-button){color:#195065;background:#f1fafde8;border-color:#97c7d6}
+body:not(.high-contrast-ui) #game .table .team-score b{color:#194b60}
+body:not(.high-contrast-ui) #game .table .team-score span:first-child{color:#724116;background:#fff0bd;border-color:#e7b466}
+body:not(.high-contrast-ui) #game .table .team-score span:first-child b{color:#744007}
+body:not(.high-contrast-ui)[data-venue] #game .player-zone{background:linear-gradient(#f5fcfbea,#e6f4f8f2);border:0;box-shadow:0 -1px 0 #a5cedc88;color:#1a4155}
+body:not(.high-contrast-ui) #game :is(.player-meta,#hand-count,#turn-status,.turn-banner,.selection-status){color:#214f64}
+body:not(.high-contrast-ui) #game.your-turn .turn-banner{color:#0a6657}
+body:not(.high-contrast-ui) #game .selection-status.valid{color:#075e38}
+body:not(.high-contrast-ui) #game .selection-status.invalid{color:#9b291d}
+body:not(.high-contrast-ui) #game :is(#undo,#clear,#hint,#pass,#sort,#expand-hand,#auto){color:#124c70}
+body:not(.high-contrast-ui) #game .actionbar .secondary,body:not(.high-contrast-ui) .secondary{
+ background:linear-gradient(#fff,#d9edf9);border:1px solid #86b4d2;box-shadow:inset 0 1px white,0 3px 0 #7daac7;color:#164e7c
+}
+body:not(.high-contrast-ui) #game .actionbar .play-button,body:not(.high-contrast-ui) .play-button{
+ background:linear-gradient(#ffe18a,#ffb339);border:1px solid #df9f3c;color:#693407;box-shadow:inset 0 1px white,0 3px 0 #c3841c,0 5px 9px #bd8b3f27;text-shadow:none
+}
+body:not(.high-contrast-ui) #game .actionbar .play-button:disabled,body:not(.high-contrast-ui) .play-button:disabled{opacity:.85;background:#e6e9df;border:1px solid #c3cecb;color:#556e73;box-shadow:0 2px 0 #b6c7c7}
+body:not(.high-contrast-ui) #game .actionbar .secondary:disabled{opacity:.64;box-shadow:none}
+body:not(.high-contrast-ui) #game #hand .card:not(.wild):not(.joker):not(.selected),body:not(.high-contrast-ui) #game .mini-hand .card:not(.wild):not(.joker),body:not(.high-contrast-ui) #modal .picker-grid .card:not(.wild):not(.joker):not(.selected){background-image:linear-gradient(160deg,#fff 20%,#fffcf2);border-color:#b8c9cb;color:#172e40;text-shadow:none;box-shadow:0 2px 0 #7faaa7,0 4px 5px #28646b30}
+body:not(.high-contrast-ui) #game #hand .card.red,body:not(.high-contrast-ui) #game .mini-hand .card.red,body:not(.high-contrast-ui) #modal .picker-grid .card.red{color:#b71f39}
+body:not(.high-contrast-ui) #game #hand .card.selected,body:not(.high-contrast-ui) #modal .picker-grid .card.selected{background:#fff2ba;outline-color:#e68c16;box-shadow:0 0 0 2px #e59222,0 4px 0 #ce9e45}
+body:not(.high-contrast-ui) :is(button,a,select,input):focus-visible{outline-color:#0b68a3}
+/* Light sheets replace the old opaque military-green dialogue boxes. */
+body:not(.high-contrast-ui) #modal{background:#fffdf4;color:#224b61;border:1px solid #9ac9da;box-shadow:0 0 0 2px #e0f4fa,0 18px 55px #1a56756f;scrollbar-color:#95bacb #f3fafa}
+body:not(.high-contrast-ui) #modal:not(.picker-modal){background:linear-gradient(155deg,#f8fdff,#fffaf0)}
+body:not(.high-contrast-ui) #modal::backdrop{background:#173f6260;backdrop-filter:blur(2px)}
+body:not(.high-contrast-ui) #modal .modal-close,body:not(.high-contrast-ui) #modal:not(.picker-modal)>.modal-close{background:#e2f1f7;color:#1d5a75;border-color:#a5c7d8}
+body:not(.high-contrast-ui) #modal-content .modal-eyebrow{color:#99530d}
+body:not(.high-contrast-ui) #modal-content :is(h2,h3){color:#15485e;text-shadow:none;font-family:inherit}
+body:not(.high-contrast-ui) #modal-content :is(p,li,.coach-note,.picker-tip,.settings-disclaimer,.count-legend){color:#355b69;text-shadow:none}
+body:not(.high-contrast-ui) #modal-content :is(.settings-row,.settings-group,.settings-pane-head,.result-actions,.plan-row){color:#204f66;border-color:#c9dee4}
+body:not(.high-contrast-ui) #modal-content .settings-group>h3{color:#164c63}
+body:not(.high-contrast-ui) #modal-content .settings-group>h3 span{background:#d5ebf6;color:#205b7a;border-color:#a1c7da}
+body:not(.high-contrast-ui) #modal-content .settings-row small{color:#43636d}
+body:not(.high-contrast-ui) #modal-content .settings-row :is(select,.toggle){background:#f0faff;color:#19536b;border-color:#a2c9dc;box-shadow:none}
+body:not(.high-contrast-ui) #modal-content .settings-row .toggle.on{background:#ddf6e9;color:#145f43;border-color:#87c4ae}
+body:not(.high-contrast-ui) #modal-content .settings-row select option{background:#fff;color:#1c4b5b}
+body:not(.high-contrast-ui) #modal-content :is(.volume-row,.settings-pane-body){color:#245267;background:#eaf6f8;border-color:#aac9d5}
+body:not(.high-contrast-ui) #modal-content .volume-row output{color:#1e5367}
+body:not(.high-contrast-ui) #modal-content :is(.settings-nav,.rule-topic-nav,.school-routes,.school-chapter-nav,.replay-jumps,.replay-highlights) button{background:#e7f4fa;border-color:#a1c9dc;color:#1a5272;box-shadow:none}
+body:not(.high-contrast-ui) #modal-content :is(.settings-nav,.rule-topic-nav,.school-routes,.school-chapter-nav,.replay-jumps,.replay-highlights) button[aria-pressed=true]{background:#ffd88d;border-color:#ecb65b;color:#633910}
+body:not(.high-contrast-ui) #modal-content :is(.coach-card,.coach-cards,.school-board,.guide-step,.rule-flow>div,.tactic-board,.tactic-counts>div,.replay-seat,.replay-event,.plan-row,.count-tile,.review-seat,.journey-result,.journey-records article,.result-place,.result-ranks>div,.journey-badges article,.school-progress,.school-meter,.public-replay .replay-transport){background:#e8f5f7;border-color:#adcfdb;color:#224b61;box-shadow:none;text-shadow:none}
+body:not(.high-contrast-ui) #modal-content :is(.coach-card,.coach-cards,.school-board,.guide-step,.rule-flow>div,.tactic-board,.tactic-counts>div,.replay-seat,.replay-event,.plan-row,.count-tile,.review-seat,.journey-result,.journey-records article,.result-place,.result-ranks>div,.journey-badges article,.school-progress,.school-meter) :is(small,p,strong,b,span):not(.card):not(.info-card):not(.red){color:#264f61;text-shadow:none}
+body:not(.high-contrast-ui) #modal-content :is(.plan-caption b,.count-title b,.count-title span,.count-legend span,.journey-numbers b,.journey-result-title strong,.journey-records article small){color:#245c75}
+body:not(.high-contrast-ui) #modal-content .count-pips i{background:#badde9;border-color:#aac4cf}
+body:not(.high-contrast-ui) #modal-content .count-pips i.unseen{background:#258da2;border-color:#228197}
+body:not(.high-contrast-ui) #modal-content :is(.result-scroll,.result-ranks) .result-place[data-team=ally]{background:#fff3cd;border-color:#d9b769}
+body:not(.high-contrast-ui) #modal-content :is(.result-scroll,.result-ranks) .result-place[data-team=ally] .result-seat-name small{color:#765120}
+body:not(.high-contrast-ui) #modal-content .result-title,body:not(.high-contrast-ui) #modal-content .result-icon.result-loss+.result-title{color:#174e66;text-shadow:none}
+body:not(.high-contrast-ui) #modal-content .result-title+p{color:#385968}
+body:not(.high-contrast-ui) #modal-content :is(.result-place,.result-ranks>div)>b{background:#cee7f0;color:#12465f;border-color:#9ac2d2}
+body:not(.high-contrast-ui) #modal-content .result-place[data-place="1"]>b{background:#ffda79;color:#603b0c;border-color:#d79d38}
+body:not(.high-contrast-ui) #modal-content .voyage{--v-paper:#164d62;--v-ink:#173c4a;--v-gold:#925015;--v-line:#97c7d6;color:#1b4a61}
+body:not(.high-contrast-ui) #modal-content .voyage :is(.v-ticket,.v-observe,.v-controls,.v-stop){background:#e7f4fb;border-color:#a6c8d8;color:#174d65;box-shadow:none}
+body:not(.high-contrast-ui) #modal-content .voyage :is(.v-ticket p,.v-stop small,.v-stop em,.v-trick small,.v-objective small,.v-section span,.v-seats small,.v-feed,.v-feed small,.v-fine,.v-footer,.v-leg b,.v-message,.v-warn,.v-result small){color:#325e70}
+body:not(.high-contrast-ui) #modal-content .voyage :is(.v-objective strong,.v-trick strong){color:#174f61}
+body:not(.high-contrast-ui) #modal-content .voyage :is(.v-seats>div,.v-footer,.v-leg span){border-color:#a6c8d8}
+body:not(.high-contrast-ui) #modal-content .voyage .v-seats .ally{background:#fdf0c7;color:#754710}
+body:not(.high-contrast-ui) #modal-content .voyage .v-leg span.on{background:#ffd57e;color:#62400a}
+body:not(.high-contrast-ui) #modal-content .voyage .v-stop i{color:#226985;border-color:#8dbdcd;outline-color:#9cc6d3}
+body:not(.high-contrast-ui) #modal-content .voyage .v-earned i{background:#df8947;color:#45240a;border-color:#ffebae;outline-color:#cc9451}
+body:not(.high-contrast-ui) #modal-content .voyage .v-btn{background:linear-gradient(#fff,#dbedf8);border-color:#a3c4d7;color:#1b5278;box-shadow:0 2px 0 #8fb8d0}
+body:not(.high-contrast-ui) #modal-content .voyage .v-btn.v-primary{background:linear-gradient(#ffe19a,#ffbf51);color:#68400d;border-color:#e8b15f;box-shadow:0 2px 0 #bc8d34}
+body:not(.high-contrast-ui) #modal-content .voyage .v-mast{background-image:linear-gradient(90deg,#e8f8fade 0%,#e7f8fbb9 30%,#e7f8fb11 78%),url("art8_sunlit.webp");background-size:cover,cover;background-position:center,center 45%;border-color:#a6cbd5}
+body:not(.high-contrast-ui)[data-venue=bamboo] #modal-content .voyage .v-mast{background-image:linear-gradient(90deg,#fbffe5ee,#f8ffe5ba 34%,#f8ffe500 72%),url("art_bamboo_hall.webp")}
+body:not(.high-contrast-ui) #modal-content .voyage .v-mast :is(h2,p,.v-kicker){text-shadow:0 1px #e7fffb;color:#1d5266}
+body:not(.high-contrast-ui) #modal-content .voyage .v-river{opacity:.1}
+body:not(.high-contrast-ui) #toast{background:#1f617c;color:#fff;border-color:#a1d2ea}
+body:not(.high-contrast-ui) #game #level-label,body:not(.high-contrast-ui) #game .match-title .pill b{color:#774009;text-shadow:none}
+body:not(.high-contrast-ui) #game .table :is(.trick-phase,.trick-phase.ready,.trick-phase.follow){color:#17464d;text-shadow:none}
+body:not(.high-contrast-ui) #game .hand .card .big-suit{opacity:.19;font-size:clamp(13px,3.6vmin,23px)}
+body:not(.high-contrast-ui) #game .hand .card .suit{opacity:1}
+/* Review pass: maintain actual text-vs-pixel contrast and cloth identity. */
+body:not(.high-contrast-ui) .atelier-copy p{color:#103849}
+body:not(.high-contrast-ui) .atelier-copy .eyebrow{text-shadow:none;color:#17475a}
+body:not(.high-contrast-ui) .header-tools .icon-button,body:not(.high-contrast-ui) .match-tools .icon-button{color:#155b7f}
+body:not(.high-contrast-ui) .header-tools .icon-button::before,body:not(.high-contrast-ui) .match-tools .icon-button::before{filter:brightness(.52) saturate(1.6)}
+body:not(.high-contrast-ui)[data-venue=bamboo].playing{background:linear-gradient(150deg,#d5f3ffe7,#e5f7e8e4 64%,#faf1d7cf),url("art_bamboo_hall.webp") center/cover no-repeat fixed}
+body:not(.high-contrast-ui)[data-venue=lantern].playing{background:linear-gradient(150deg,#c3ebffe5,#e5faf2e5 65%,#ffefd7e0),url("art8_sunlit.webp") center/cover no-repeat fixed}
+body:not(.high-contrast-ui)[data-venue] #game .table{
+ box-shadow:inset 0 0 0 2px #fff7db,inset 0 0 0 4px #d5a864,inset 0 0 0 6px #f4ce8b,inset 0 0 0 8px #fff1c2,0 4px 0 #bb9b72,0 8px 12px #668d9455;
+}
+body:not(.high-contrast-ui)[data-venue=lantern] #game .table{
+ background-image:radial-gradient(ellipse at 41% 38%,#8be4da92,transparent 65%,#247f9160),repeating-linear-gradient(125deg,#f7ffff14 0 .7px,transparent .7px 3px);background-color:#54bfc0;
+}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table{
+ background-image:radial-gradient(ellipse at 41% 38%,#c4f2b690,transparent 65%,#50946b60),repeating-linear-gradient(125deg,#ffffed14 0 .7px,transparent .7px 3px);background-color:#74cfa1;
+}
+body:not(.high-contrast-ui) #modal-content:has(#plan-back) .plan-row{background:#e8f5f7;border-color:#adcfdb}
+body:not(.high-contrast-ui) #modal-content:has(#plan-back) .plan-row :is(.plan-caption b,.plan-caption span){color:#173f51}
+/* Keep suit colors independent of material selector specificity. */
+body:not(.high-contrast-ui) #game #hand .card.red:not(.wild):not(.joker),
+body:not(.high-contrast-ui) #game .mini-hand .card.red:not(.wild):not(.joker),
+body:not(.high-contrast-ui) #modal .picker-grid .card.red:not(.wild):not(.joker){color:#b51f38}
+body:not(.high-contrast-ui) .atelier-copy h1 span{color:#754506}
+/* Small silk weave, not stripes bright enough to compete with the cards. */
+body:not(.high-contrast-ui)[data-venue=lantern] #game .table{background-image:radial-gradient(ellipse at 41% 38%,#8be4da92,transparent 65%,#247f9160),repeating-linear-gradient(125deg,#f7ffff0b 0 .7px,transparent .7px 3px)}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table{background-image:radial-gradient(ellipse at 41% 38%,#c4f2b690,transparent 65%,#50946b60),repeating-linear-gradient(125deg,#ffffed0b 0 .7px,transparent .7px 3px)}
+body:not(.high-contrast-ui) #modal-content .card .suit,body:not(.high-contrast-ui) #modal-content .card .big-suit,body:not(.high-contrast-ui) #modal-content .v-card span{color:inherit}

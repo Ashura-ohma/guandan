@@ -6,7 +6,7 @@ formats produced by adb screencap. Human screenshot review remains necessary.
 import re,struct,zlib
 from xml.etree import ElementTree as ET
 
-# These text landmarks have light text on the dark lobby and can be located
+# These text landmarks use contrasting text on either light or dark lobbies, and can be located
 # exactly via the native accessibility TextView bounds. Avoid static screen
 # coordinates and avoid counting art/highlights outside the real text bounds.
 HEADER=('星曜掼蛋','和搭档，好好打一局')
@@ -68,10 +68,13 @@ def bright_fractions(png,boxes):
     return {label:round(count[label]/((x2-x1)*(y2-y1)),5) for label,(x1,y1,x2,y2) in boxes.items()}
 
 def verify_lobby(png,xml,package,restored=False):
-    scores=bright_fractions(png,regions(xml,package,restored))
+    bright=bright_fractions(png,regions(xml,package,restored))
+    # 8.0 uses dark glyphs on light paper, while high contrast mode uses the reverse.
+    # Both require a mixed luminance region; uniformly dark or bright blank frames fail.
+    scores={label:round(min(fraction,1-fraction),5) for label,fraction in bright.items()}
     # Actual clean SwiftShader capture had 15–41% bright glyph pixels; broken
     # swangle captures from two versions had exactly 0% for every landmark.
     # The clean help icon covers 7.3% of its central capture; allow 2%.
     # Conservative floors detect missing layers, not minor font variation.
-    assert all(score>=(.02 if label==HELP else .04) for label,score in scores.items()),'Lobby visual landmark rendering missing: '+repr(scores)
+    assert all(score>=(.02 if label==HELP else .04) for label,score in scores.items()),'Lobby visual landmark contrast rendering missing: '+repr(scores)
     return scores

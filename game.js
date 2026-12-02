@@ -307,8 +307,8 @@ function applyVenue(){
  const title=$('#atelier-title'),eyebrow=$('#venue-eyebrow'),tagline=$('#venue-tagline'),folio=$('#venue-folio'),control=$('#venue-switch');
  if(title)title.innerHTML=bamboo?'竹院<br><span>晨叙</span>':'灯巷<br><span>雅集</span>';
  if(eyebrow)eyebrow.innerHTML=bamboo?'星曜画集 <i></i> 卷三':'星曜画集 <i></i> 卷二';
- if(tagline)tagline.textContent=bamboo?'晨光入席，默契一局。':'月下相逢，默契一局。';
- if(folio)folio.textContent=bamboo?'叁 · 竹影':'贰 · 月下';
+ if(tagline)tagline.textContent=bamboo?'晨光入席，默契一局。':'春日相逢，默契一局。';
+ if(folio)folio.textContent=bamboo?'叁 · 竹影':'贰 · 春日';
  if(control){control.textContent=bamboo?'换景 · 竹院':'换景 · 灯巷';control.setAttribute('aria-label',bamboo?'当前场景竹院晨叙，切换场景':'当前场景灯巷雅集，切换场景')}
 }
 if($('#venue-switch'))$('#venue-switch').onclick=()=>{settings.venue=settings.venue==='bamboo'?'lantern':'bamboo';save('settings',settings);applyVenue()};
@@ -1044,7 +1044,7 @@ function ruleExampleHTML([key,type,faces,note]){
 }
 function showHelp(){
  const topics=[['start','3 步上手'],['patterns','牌型大小'],['match','升级贡还'],['device','声音存档']];
- modal(`<section class="rules-atlas"><div class="modal-eyebrow">3 步上手 · 牌型图鉴</div><h2>和对面的阿曜，一起赢</h2><button class="play-button wide" id="school-start">去牌桌小练 · 亲自试牌</button><nav class="rule-topic-nav" aria-label="玩法主题">${topics.map(([key,label],i)=>`<button class="text-button" id="rule-topic-${key}" aria-controls="rule-pane-${key}" aria-pressed="${i===0}">${label}</button>`).join('')}</nav><div class="rule-pane-body">
+ modal(`<section class="rules-atlas"><div class="modal-eyebrow">3 步先前 · 牌型图鉴</div><h2>和对面的阿曜，一起赢</h2><button class="play-button wide" id="school-start">去牌桌小练 · 亲自试牌</button><nav class="rule-topic-nav" aria-label="玩法主题">${topics.map(([key,label],i)=>`<button class="text-button" id="rule-topic-${key}" aria-controls="rule-pane-${key}" aria-pressed="${i===0}">${label}</button>`).join('')}</nav><div class="rule-pane-body">
  <section class="rule-pane" id="rule-pane-start"><div class="guide-step"><b>1</b><div><h3>先选牌，再出牌</h3><p>点击牌面选中。牌型合法且能压过桌面时，「出牌」才会亮起。牌太密？点「展开选牌」。</p><div class="rule-flow"><div><small>桌面 · 一对 6</small>${ruleCardStrip([[6,'C'],[6,'D']])}</div><span aria-hidden="true">→</span><div><small>你选 · 一对 7</small>${ruleCardStrip([[7,'C'],[7,'D']])}</div><strong>能跟牌 ✓</strong></div></div></div><div class="guide-step"><b>2</b><div><h3>接不上，也可以不出</h3><p>跟牌通常要同类型、同张数并且更大。点「提示」选好一手，再点可换建议；不会替你出牌。炸弹可压普通牌；自由领出时不能不出。</p></div></div><div class="guide-step"><b>3</b><div><h3>帮搭档先出完</h3><p>你和阿曜同队，拿到头游就赢。搭档二游升 3 级、三游升 2 级、末游升 1 级。红桃级牌是百搭，但不能代替王。</p></div></div></section>
  <section class="rule-pane" id="rule-pane-patterns" hidden><p class="rule-note">以下是打 2 的独立牌例，每一手均可合法领出。普通牌必须同型同张数比较，不能把单张和对子直接比较大小。</p><h3>单张级牌如何比较</h3><div class="rule-strength" data-rule-chain="single">${[[14,'S'],[2,'C'],[15,'J'],[16,'J']].map((f,i)=>(i?'<span aria-hidden="true">‹</span>':'')+ruleCardStrip([f])).join('')}</div><p>级牌高于 A（打 A 时 A 本身就是级牌）；王更大。顺子依自然点数。</p><div class="rule-example-grid">${RULE_ATLAS.slice(0,10).map(ruleExampleHTML).join('')}</div><h3>火力阶梯 · 从小到大</h3><p>炸弹压普通牌；同种火力比较点数。以下阶梯按牌型和张数，从低到高。</p><div class="rule-power-grid">${RULE_ATLAS.slice(10).map((ex,i)=>`<div class="rule-power-step"><span class="rule-power-order" aria-hidden="true">${i+1}</span>${ruleExampleHTML(ex)}</div>`).join('')}</div></section>
  <section class="rule-pane" id="rule-pane-match" hidden><h3>接风、升级与休闲规则</h3><p>其余有效玩家都不出，本轮最后出牌者重新领出；若已出完，仍有牌的搭档接风。A 必须实打，打 A 时搭档进前三即可通关并重置为 2。</p><div class="rule-steps"><div><b>头游 + 二游</b><span>升 3 级</span></div><div><b>头游 + 三游</b><span>升 2 级</span></div><div><b>头游 + 末游</b><span>升 1 级</span></div></div><p>默认休闲版不含进贡；可在设置开启「局间贡还」，经典升级第 2 副起执行单贡、双贡或双大王抗贡。进贡排除红桃级牌；还贡选牌力不超过 10，若无则选最小。双贡同点时头游下家贡给头游并先手，否则贡大者先手。抗贡由上副头游先手。</p><p>可另行开启「三次不过 A 退级」，仅经典升级实际打 A 且本队已到 A 才累计一次；两队均到 A 时均有资格，过 A 成功先结算全场。暂不支持真人联网。</p></section>
@@ -1480,7 +1480,22 @@ function showSettings(){modal(`<div class="modal-eyebrow">牌桌设置</div><h2>
  for(const [id,key,out] of [['music-volume','musicVolume','music-value'],['effect-volume','effectsVolume','effect-value']])$('#'+id).oninput=e=>{settings[key]=Number(e.target.value)/100;$('#'+out).textContent=e.target.value+'%';save('settings',settings);syncAudio()};
 }
 
-function renderTrick(){const round=getCurrentTrick(state);$('#played').innerHTML=`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`;for(let seat=0;seat<4;seat++){const el=$('#play-seat-'+seat),last=round.lastActions[seat],p=round.plays[seat],winning=state.trick?.seat===seat;el.classList.toggle('winning',winning);el.style.setProperty('--played-count',p?.cards.length||1);el.classList.toggle('waiting-turn',state.turn===seat&&!state.result);el.innerHTML=`<div class="play-owner">${seat===0?'你':seat===2?'搭档':names[seat]}${winning?'<span class="lead-mark">当前最大</span>':''}${last?.type==='pass'?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${publicComboLabel(p.combo)} · ${p.cards.length} 张</div>`:'<div class="empty-play">'+(state.finished.includes(seat)?'已出完':'等待出牌')+'</div>'}`}}
+function renderTrick(){
+ const round=getCurrentTrick(state);
+ $('#played').innerHTML=`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`;
+ for(let seat=0;seat<4;seat++){
+  const el=$('#play-seat-'+seat),last=round.lastActions[seat],p=round.plays[seat],winning=state.trick?.seat===seat;
+  const passLast=last?.type==='pass',order=last?round.actions.lastIndexOf(last)+1:0;
+  el.classList.toggle('winning',winning);el.style.setProperty('--played-count',p?.cards.length||1);
+  el.classList.toggle('waiting-turn',state.turn===seat&&!state.result);
+  el.setAttribute('data-last',last?.type||'waiting');
+  el.setAttribute('role','group');
+  const owner=seat===0?'你':seat===2?'搭档':names[seat];
+  const turnLabel=order?'第 '+order+' 手':'';
+  el.setAttribute('aria-label',owner+'，'+(turnLabel?turnLabel+'，':'')+(passLast?'不出':p?publicComboLabel(p.combo):state.finished.includes(seat)?'已出完':'等待出牌')+(winning?'，当前最大':''));
+  el.innerHTML=`<div class="play-owner">${owner}${order?`<span class="play-order">${turnLabel}</span>`:''}${winning?'<span class="lead-mark">最大</span>':''}${passLast&&p?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${passLast?'先前 · ':''}${publicComboLabel(p.combo)} · ${p.cards.length} 张</div>`:passLast?'<span class="pass-badge pass-banner">不出</span>':`<div class="empty-play">${state.finished.includes(seat)?'已出完':'等待出牌'}</div>`}`;
+ }
+}
 /* Inert, public/own card chips for the journal and lesson information panels. */
 function infoCardStrip(cards){return `<div class="info-card-strip">${cards.map(c=>`<span class="info-card ${c.suit==='H'||c.suit==='D'||c.rank===16?'info-red':''}" data-info-card="${c.id}" aria-label="${spokenCard(c)}">${cardLabel(c)}</span>`).join('')}</div>`}
 function reviewTrick(index,returnView=null){const rounds=getTrickTimeline(state);if(!rounds.length){toast('还没有出牌记录');return}reviewIndex=Math.max(0,Math.min(index,rounds.length-1));const r=rounds[reviewIndex];modal(`<div class="modal-eyebrow">TRICK REPLAY · ${reviewIndex+1} / ${rounds.length}</div><h2>第 ${r.number} 轮回看</h2><button class="secondary wide" id="review-back">‹ 返回出牌记录</button><div class="review-controls"><button class="secondary" id="review-prev" ${reviewIndex===0?'disabled':''}>上一轮</button><span>${r.closed||state.result&&reviewIndex===rounds.length-1?'已结束':'进行中'} · ${r.actions.length} 次操作</span><button class="secondary" id="review-next" ${reviewIndex===rounds.length-1?'disabled':''}>下一轮</button></div><div class="review-seats">${[2,1,3,0].map(seat=>{const p=r.plays[seat],a=r.lastActions[seat];return `<div class="review-seat ${r.winnerSeat===seat?'review-winner':''}"><strong>${names[seat]}</strong>${r.winnerSeat===seat?'<small>本轮最大</small>':''}${p?infoCardStrip(p.cards):'<div class="info-empty">未出牌</div>'}<em>${p?publicComboLabel(p.combo):''}${a?.type==='pass'?' · 不出':''}</em></div>`}).join('')}</div><h3>本轮完整顺序</h3><div class="history-list">${r.actions.map(e=>`<div class="history-entry">${formatHistory(e)}</div>`).join('')}</div>`);$('#review-prev').onclick=()=>reviewTrick(reviewIndex-1,returnView);$('#review-next').onclick=()=>reviewTrick(reviewIndex+1,returnView);$('#review-back').onclick=()=>showHistory(returnView||{roundIndex:reviewIndex})}

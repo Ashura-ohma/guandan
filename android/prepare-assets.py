@@ -7,7 +7,7 @@ import shutil
 
 root = Path(__file__).resolve().parents[1]
 out = root / 'android/build/assets/www'
-files = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css', 'third_party/guandan-poker-platform.LICENSE')
+files = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp', 'third_party/guandan-poker-platform.LICENSE')
 for filename in files:
     if not (root / filename).is_file():
         raise SystemExit(f'Missing game asset: {filename}')

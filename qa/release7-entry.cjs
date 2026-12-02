@@ -10,8 +10,8 @@ const origin=process.env.QA_ORIGIN||'http://127.0.0.1:8765',out=process.env.QA_S
     await c.route('**/*',r=>{if(/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==new URL(origin).origin){external.push(r.request().url());return r.abort()}return r.continue()});
     await p.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>(window.__release7Csp??=[]).push(e.violatedDirective)));
     await p.goto(origin);
-    assert.match(await p.locator('.atelier-poster').evaluate(e=>getComputedStyle(e).backgroundImage),/art7_hero\.webp/);
-    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art7_hero.webp')));
+    assert.match(await p.locator('.atelier-poster').evaluate(e=>getComputedStyle(e).backgroundImage),/art8_sunlit\.webp/);
+    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art8_sunlit.webp')));
     await p.screenshot({path:path.join(out,'release7-lobby-'+name+'.png')});
     await p.locator('#voyage-button').scrollIntoViewIfNeeded();
     const button=await p.locator('#voyage-button').boundingBox();assert.ok(button.width>=44&&button.height>=44,JSON.stringify(button));
