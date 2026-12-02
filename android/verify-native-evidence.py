@@ -13,7 +13,7 @@ def verify(directory, package, apk_sha):
     assert data['package']==package and data['apk_sha256']==apk_sha, 'Native smoke used different APK'
     assert re.fullmatch(r'emulator-\d+',data['serial']) and int(data['sdk'])>=26
     required=['Android package installation','Offline native Activity launch and actual WebView lobby','Native touch starts a real 27-card game','Native WebView hint and play, then next human turn','Native orientation command rotates actual emulator','Background, process stop and relaunch preserve resumable game']
-    extended=package=='io.neonguandan.masterpiecepreview'
+    extended=package in ('io.neonguandan.masterpiecepreview','io.neonguandan.release')
     if extended:
         required+=['System font scale 1.3, native expanded picker and controls survive configuration change','Actual system notification panel opened','System panel collapse restores same durable hand and usable controls']
         assert type(data['webview_chromium_major']) is int and data['webview_chromium_major']>=108

@@ -38,3 +38,10 @@ test('R12 portrait atlas and silk surface meet exact WebP asset budget',()=>{
 test('R32 morning venue is a bounded local WebP, not a remote asset',()=>{
  const bytes=readFileSync(new URL('../art_bamboo_hall.webp',import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=140*1024);assert.match(css,/url\("art_bamboo_hall\.webp"\)/);
 });
+
+test('7.0 original hero and second cast stay under a bounded offline art budget',()=>{
+  const assets=[['art7_hero.webp',240*1024],['art7/cast-left.webp',35*1024],['art7/cast-partner.webp',35*1024],['art7/cast-right.webp',35*1024]];
+  const sheet=read('art7/table.css');let total=0;
+  for(const [name,budget] of assets){const bytes=readFileSync(new URL('../'+name,import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=budget,name+' exceeds offline budget');total+=bytes.length;assert.ok(css.includes(name)||sheet.includes(name.split('/').at(-1)));}
+  assert.ok(total<=345*1024);assert.match(html,/href="art7\/table\.css"/);assert.match(sheet,/body\[data-venue=bamboo\]/);
+});

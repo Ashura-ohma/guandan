@@ -7,7 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from native_visual import verify_lobby
 
-parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');parser.add_argument('--package',choices=['io.neonguandan.collectorspreview','io.neonguandan.heritagepreview','io.neonguandan.masterpiecepreview'],default='io.neonguandan.collectorspreview');parser.add_argument('--expected-apk-sha256');parser.add_argument('--compatibility-only',action='store_true',help='On a deliberately isolated older AVD, verify the native outdated/unavailable WebView fallback');args=parser.parse_args()
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');parser.add_argument('--package',choices=['io.neonguandan.collectorspreview','io.neonguandan.heritagepreview','io.neonguandan.masterpiecepreview','io.neonguandan.release'],default='io.neonguandan.collectorspreview');parser.add_argument('--expected-apk-sha256');parser.add_argument('--compatibility-only',action='store_true',help='On a deliberately isolated older AVD, verify the native outdated/unavailable WebView fallback');args=parser.parse_args()
 PKG=args.package;ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
 if not re.fullmatch(r'emulator-\d+',args.serial):raise SystemExit('Only an emulator serial is accepted')
 args.out.mkdir(parents=True,exist_ok=True)

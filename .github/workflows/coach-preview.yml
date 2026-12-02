@@ -1,11 +1,11 @@
-name: Build offline masterpiece preview
+name: Test offline release 7 (CI-only signer)
 on:
   pull_request:
     branches: [main]
 permissions:
   contents: read
 env:
-  MASTERPIECE_PRIOR_HERITAGE_SHA256: 3fe36721a54bfd62de32d201e6adf62aa237c2554983865fddafd56e19d7fce5
+  RELEASE7_PRIOR_MASTERPIECE_SHA256: 10b985c5bee06954b64643dd69a8a212bc3460e5390b029617d5caf7a0137759
 jobs:
   android-preview:
     runs-on: ubuntu-latest
@@ -36,25 +36,25 @@ jobs:
           python3 android/test-native-evidence.py
           python3 android/test-startup-diagnostics.py
           python3 android/test-native-extended.py
-          python3 android/test-source-bundle.py
+          python3 android/test-source-bundle.py android/verify-release7.py
           python3 android/test-webview-compatibility.py
           python3 android/test-renderer-recovery.py
           python3 qa/test-browser-ci.py
       - name: Verify Android SDK components
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager "build-tools;35.0.0"
-      - name: Build and verify masterpiece preview
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || sdkmanager "build-tools;36.0.0"
+      - name: Build and verify release 7
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash android/build-masterpiece-preview.sh
+        run: bash android/build-release7.sh
       - name: Pin verified release output independently
         id: pin
         run: |
           python3 - <<'PY_PIN'
           import hashlib, json, os, re
           from pathlib import Path
-          bundle=Path('android/build/masterpiece-preview')
+          bundle=Path('android/build/release7')
           release=json.loads((bundle/'release.json').read_text())
           apk=hashlib.sha256((bundle/release['apk']).read_bytes()).hexdigest()
           assert apk==release['sha256']
@@ -66,8 +66,8 @@ jobs:
           PY_PIN
       - uses: actions/upload-artifact@v4
         with:
-          name: guandan-masterpiece-preview-apk
-          path: android/build/masterpiece-preview/
+          name: guandan-release7-ci-test-apk
+          path: android/build/release7/
           if-no-files-found: error
           retention-days: 14
 
@@ -101,6 +101,8 @@ jobs:
           node qa/feel-pace.cjs
           node qa/feel-input.cjs
           node qa/journey-smoke.cjs
+          node qa/voyage-smoke.cjs
+          node qa/release7-entry.cjs
           node qa/a-challenge-smoke.cjs
           node qa/audio-browser.cjs
           node qa/audio-premium.cjs
@@ -184,23 +186,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: guandan-masterpiece-preview-apk
-          path: android/build/masterpiece-preview/
+          name: guandan-release7-ci-test-apk
+          path: android/build/release7/
       - name: Verify downloaded artifact before native launch
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
           EXPECTED_INDEX_SHA: ${{ needs.android-preview.outputs.index_sha }}
           EXPECTED_CERT_SHA: ${{ needs.android-preview.outputs.cert_sha }}
-        run: python3 android/verify-masterpiece-preview.py android/build/masterpiece-preview --expected-head "$PR_HEAD_SHA" --expected-apk-sha256 "$EXPECTED_APK_SHA" --expected-bundle-index-sha256 "$EXPECTED_INDEX_SHA" --expected-certificate "$EXPECTED_CERT_SHA" --expected-prior-heritage-certificate "$MASTERPIECE_PRIOR_HERITAGE_SHA256"
+        run: python3 android/verify-release7.py android/build/release7 --expected-head "$PR_HEAD_SHA" --expected-apk-sha256 "$EXPECTED_APK_SHA" --expected-bundle-index-sha256 "$EXPECTED_INDEX_SHA" --expected-certificate "$EXPECTED_CERT_SHA" --expected-prior-masterpiece-certificate "$RELEASE7_PRIOR_MASTERPIECE_SHA256"
       - name: Native Android emulator test (reports NOT_RUN if KVM unavailable)
         env:
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
-        run: bash android/run-emulator-ci.sh android/build/masterpiece-preview/neon-guandan-masterpiece-preview-6.0.0.apk android-emulator-evidence io.neonguandan.masterpiecepreview "$EXPECTED_APK_SHA"
+        run: bash android/run-emulator-ci.sh android/build/release7/neon-guandan-release-7.0.0.apk android-emulator-evidence io.neonguandan.release "$EXPECTED_APK_SHA"
       - name: Require actual emulator gameplay and exact release evidence
         env:
           EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
-        run: python3 android/verify-native-evidence.py android-emulator-evidence --package io.neonguandan.masterpiecepreview --apk-sha256 "$EXPECTED_APK_SHA"
+        run: python3 android/verify-native-evidence.py android-emulator-evidence --package io.neonguandan.release --apk-sha256 "$EXPECTED_APK_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

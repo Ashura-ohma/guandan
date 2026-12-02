@@ -1,0 +1,27 @@
+/* Lantern & Bamboo, two hand-painted clubs. Decorative layers never occupy layout,
+   intercept a touch, obscure the cards, or animate over the playing field. */
+body[data-venue=bamboo] #game .seat .avatar::before {
+  background-size:cover; background-position:50% 44%;
+}
+body[data-venue=bamboo] #game .seat-left .avatar::before {background-image:url("cast-left.webp")}
+body[data-venue=bamboo] #game .seat-top .avatar::before {background-image:url("cast-partner.webp")}
+body[data-venue=bamboo] #game .seat-right .avatar::before {background-image:url("cast-right.webp")}
+body[data-venue=bamboo] #lobby .atelier-poster {background-position:60% 47%;background-image:linear-gradient(90deg,#0723267d,transparent 60%),url("../art_bamboo_hall.webp")}
+body:not(.high-contrast-ui)[data-venue=bamboo] #modal .voyage .v-mast {background-image:linear-gradient(90deg,#0a2828eb 0%,#123328cb 43%,#1037244d 67%,#12372300),url("../art_bamboo_hall.webp");background-position:center,64% 45%;background-size:cover}
+body:not(.high-contrast-ui)[data-venue=bamboo] #modal .voyage .v-mast h2,body:not(.high-contrast-ui)[data-venue=bamboo] #modal .voyage .v-mast p{text-shadow:0 1px 3px #0c211b}
+#game .table-line {pointer-events:none}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table-line {
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%20110%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23d2cf86%22%20stroke-width%3D%221.45%22%3E%3Cpath%20d%3D%22M-7%20110Q22%2089%2042%2069T86%2030q20-16%2039-19M12%2097q5-24%2022-42M43%2069q20-5%2040-9m-17-11q7-16%209-28m10%2010q13%200%2024-4m-73%2050q18%200%2034-6%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23d8cf86%22%3E%3Cpath%20d%3D%22M31%2060q-7-16-1-32%205%2019%201%2032zm0-1q6-18%2018-21-9%2016-18%2021zm9%2014q2%207%2025%206-8-8-25-6zm28-25q-4-13%200-24%206%2011%200%2024zm4-12q9-17%2018-19-4%2011-18%2019zm6%2024q15-9%2030-6-10%209-30%206zm25-33q14-10%2029-8-13%208-29%208zm12-11q11-14%2023-15-6%2011-23%2015z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") left bottom/clamp(80px,21%,170px) auto no-repeat;
+ border-color:#dfc77d88;box-shadow:inset 0 0 0 2px #18382f50;
+}
+body:not(.high-contrast-ui)[data-venue=lantern] #game .table-line {
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20168%2074%22%3E%3Cg%20stroke%3D%22%23ddbc80%22%20fill%3D%22none%22%20stroke-width%3D%221.3%22%3E%3Cpath%20d%3D%22M0%203q56%2029%20125%204M16%2010v8m25-1v12m32-11v8m19-10v5%22%2F%3E%3Cpath%20d%3D%22M9%2020q7-5%2014%200%203%204%201%2010-7%206-16%200-2-6%201-10zm25%2012q8-6%2016-1%205%207%201%2015-8%205-17%200-4-8%200-14zm33-4q6-4%2012%200%203%206%200%2011-6%205-12%200-2-4%200-11z%22%2F%3E%3Cpath%20d%3D%22M15%2020q-5%207%200%2012m4-12q4%207%200%2012m21-1q-5%207%200%2016m5-16q6%208%200%2015m-4%201v8m32-14v6m-57-12v5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") left top/clamp(84px,19%,158px) auto no-repeat;
+ border-color:#e2b57187;
+}
+body:not(.high-contrast-ui)[data-venue] #game .table .seat.active .avatar {box-shadow:0 0 0 1px #623a20,0 0 0 3px #f8cf80,0 1px 6px #493921}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table .seat.active .avatar {box-shadow:0 0 0 1px #284737,0 0 0 3px #e4dc8f,0 1px 6px #293e26}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table {background-image:radial-gradient(ellipse at 20% 8%,#c4db9b2f,transparent 47%,#0c332d70 95%),url("../art_felt.webp");background-size:cover,100% 100%;background-color:#174d37}
+body:not(.high-contrast-ui)[data-venue=lantern] #game .table {background-image:radial-gradient(ellipse at 80% 0%,#daa46133,transparent 47%,#08332f66 95%),url("../art_felt.webp");background-size:cover,100% 100%;background-color:#164338}
+@media (orientation:landscape) and (max-height:420px){
+ body:not(.high-contrast-ui)[data-venue] #game .table-line{background-size:65px auto}
+}
