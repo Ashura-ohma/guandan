@@ -23,7 +23,7 @@ if args.club_preview:
     assert args.expected_certificate != original_signer, 'Club preview must not use the existing production signer'
 else:
     assert not args.expected_certificate, 'Cannot override the pinned production certificate'
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp', 'third_party/guandan-poker-platform.LICENSE'}
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp','palette10.css','art10/orbit-hero.webp','art10/orbit-cast.webp','feel10.css', 'third_party/guandan-poker-platform.LICENSE'}
 checksums = json.loads((base / 'build/asset-checksums.json').read_text())
 assert set(checksums['source']) == asset_names, 'Source checksum asset set must match the exact runtime and artwork files plus third-party license notice'
 assert set(checksums['bundled']) == asset_names, 'Bundled checksum asset set must match the exact runtime and artwork files plus third-party license notice'

@@ -170,23 +170,27 @@ def provider_major(info):
 def resume_count():
  return resume_hand_count(label(locate(r'继续(?:未完牌局|当前对局)',30)))
 def refresh_font_scale_accessibility():
- # On Android 35 after Activity recreation, the actual lobby can be drawn
- # while UIAutomator initially exposes only the WebView document title.
- # Exercise real native scrolling inside that document, then require a
- # fresh accessible button; do not tap guessed button coordinates.
- root=window()
- nodes=[n for n in root.iter('node') if n.get('package')==PKG and n.get('class')=='android.webkit.WebView' and n.get('scrollable')=='true']
- require(len(nodes)==1,'Font-scale document not uniquely scrollable')
- b=list(map(int,re.findall(r'\d+',nodes[0].get('bounds',''))))
- require(len(b)==4 and b[2]>b[0] and b[3]>b[1],'Font-scale document bounds invalid')
- x=(b[0]+b[2])//2
- y1=b[1]+(b[3]-b[1])*3//5;y2=b[1]+(b[3]-b[1])*2//5
+ # Real Android 35 evidence: recreated WebView may expose only upper lobby
+ # descendants; the resume control is below its hero after text enlargement.
+ # Scroll FORWARD in the measured app document, re-query after each gesture,
+ # never assume a tap coordinate or mark a missing control as passed.
+ pattern=r'继续(?:未完牌局|当前对局)|提示'
  screenshot('font-scale-before-accessibility-refresh')
- shell('input','swipe',str(x),str(y1),str(x),str(y2),'350');time.sleep(.5)
- shell('input','swipe',str(x),str(y2),str(x),str(y1),'350');time.sleep(.5)
- screenshot('font-scale-after-accessibility-refresh')
- report['font_scale_accessibility_refresh']=True
- return locate(r'继续(?:未完牌局|当前对局)|提示',30)
+ for attempt in range(3):
+  nodes=[n for n in window().iter('node') if n.get('package')==PKG and n.get('class')=='android.webkit.WebView' and n.get('scrollable')=='true']
+  require(len(nodes)==1,'Font-scale document not uniquely scrollable')
+  b=list(map(int,re.findall(r'\d+',nodes[0].get('bounds',''))))
+  require(len(b)==4 and b[2]>b[0] and b[3]>b[1],'Font-scale document bounds invalid')
+  x=(b[0]+b[2])//2;y1=b[1]+(b[3]-b[1])*4//5;y2=b[1]+(b[3]-b[1])*2//5
+  shell('input','swipe',str(x),str(y1),str(x),str(y2),'450');time.sleep(.5)
+  screenshot('font-scale-scroll-%s'%(attempt+1))
+  try:
+   target=locate(pattern,8)
+   report['font_scale_accessibility_refresh']=attempt+1
+   return target
+  except AssertionError:
+   if attempt==2:raise
+ raise AssertionError('Font-scale accessibility recovery exhausted')
 def verify_font_scale():
  global original_font_scale
  original_font_scale=shell('settings','get','system','font_scale')

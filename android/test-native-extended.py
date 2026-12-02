@@ -54,14 +54,21 @@ doc='<hierarchy><node package="io.neonguandan.release" class="android.webkit.Web
 ns.update(PKG='io.neonguandan.release',window=lambda:ET.fromstring(doc))
 refresh=load('refresh_font_scale_accessibility',ns)
 assert refresh().get('text')=='继续当前对局'
-assert ('shell','input','swipe','540','1491','540','1036','350') in calls
-assert state['font_scale_accessibility_refresh'] is True
+assert ('shell','input','swipe','540','1945','540','1036','450') in calls
+assert state['font_scale_accessibility_refresh']==1
 ns['window']=lambda:ET.fromstring(doc.replace('io.neonguandan.release','other.app'))
 try:refresh()
 except AssertionError as e:assert 'not uniquely scrollable' in str(e)
 else:raise AssertionError('refresh accepted unrelated document')
 ns['window']=lambda:ET.fromstring(doc)
 def missing(*args):raise AssertionError('still missing')
+tries=[]
+def after_first_scroll(*args):
+ tries.append(args)
+ if len(tries)==1:raise AssertionError('still missing')
+ return node('继续当前对局')
+ns['locate']=after_first_scroll
+assert refresh().get('text')=='继续当前对局' and state['font_scale_accessibility_refresh']==2
 ns['locate']=missing
 try:refresh()
 except AssertionError as e:assert 'still missing' in str(e)

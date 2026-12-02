@@ -52,3 +52,17 @@ test('8.0 bright hero is a bounded original offline WebP and theme is explicitly
  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=220*1024);
  assert.match(html,/href="palette8\.css"/);assert.match(html,/href="table8\.css"/);assert.match(palette,/art8_sunlit\.webp/);
 });
+
+test('9.0 original orbit art is bounded, locally embedded and linked',()=>{
+ const palette=read('palette10.css');
+ for(const [name,limit] of [['orbit-hero.webp',240*1024],['orbit-cast.webp',64*1024]]){
+  const bytes=readFileSync(new URL('../art10/'+name,import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=limit,name+' too large');assert.ok(palette.includes('art10/'+name));
+ }
+ assert.match(html,/href="palette10\.css"/);assert.match(html,/href="feel10\.css"/);
+ for(const f of ['orbit-mark.svg','orbit-cardback.svg']){
+  const svg=read('art10/'+f).trim();
+  assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b|\bhref=/i);
+ }
+ assert.match(read('android/make-orbit-icon.py'),/orbit-mark\.svg/);
+});

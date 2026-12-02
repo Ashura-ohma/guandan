@@ -53,7 +53,7 @@ assert 'name.endsWith(".webp") ? "image/webp"' in source
 assert 'name.endsWith(".webp") ? null : "UTF-8"' in source
 assert 'WebResourceResponse(mime, encoding, 200' in source
 
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp', 'third_party/guandan-poker-platform.LICENSE'}
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp','palette10.css','art10/orbit-hero.webp','art10/orbit-cast.webp','feel10.css', 'third_party/guandan-poker-platform.LICENSE'}
 for filename, variable in (('prepare-assets.py', 'files'), ('verify-package.py', 'asset_names')):
     tree = ast.parse((base / filename).read_text())
     value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
@@ -106,7 +106,7 @@ public final class NavigationPolicyTest {
         System.out.println("PASS: " + checks + " exact native-navigation allowlist checks");
         int resourceChecks = 0;
         String prefix = origin + "/assets/www/";
-        for (String name : new String[] {"index.html", "style.css", "game.js", "engine.js", "audio.js", "hand-layout.js", "art_lantern_hall.webp", "art_avatars.webp", "art_felt.webp", "art_bamboo_hall.webp","voyage.js","voyage-ui.js","voyage.css","art7_hero.webp","art7/cast-left.webp","art7/cast-partner.webp","art7/cast-right.webp","art7/table.css","palette8.css","table8.css","art8_sunlit.webp"}) {
+        for (String name : new String[] {"index.html", "style.css", "game.js", "engine.js", "audio.js", "hand-layout.js", "art_lantern_hall.webp", "art_avatars.webp", "art_felt.webp", "art_bamboo_hall.webp","voyage.js","voyage-ui.js","voyage.css","art7_hero.webp","art7/cast-left.webp","art7/cast-partner.webp","art7/cast-right.webp","art7/table.css","palette8.css","table8.css","art8_sunlit.webp","palette10.css","art10/orbit-hero.webp","art10/orbit-cast.webp","feel10.css"}) {
             if (!name.equals(ResourcePolicy.assetName(prefix + name, "GET"))) throw new AssertionError("Missing asset: " + name);
             resourceChecks++;
             String[] aliases = {

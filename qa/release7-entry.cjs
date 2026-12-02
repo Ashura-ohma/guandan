@@ -10,8 +10,8 @@ const origin=process.env.QA_ORIGIN||'http://127.0.0.1:8765',out=process.env.QA_S
     await c.route('**/*',r=>{if(/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==new URL(origin).origin){external.push(r.request().url());return r.abort()}return r.continue()});
     await p.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>(window.__release7Csp??=[]).push(e.violatedDirective)));
     await p.goto(origin);
-    assert.match(await p.locator('.atelier-poster').evaluate(e=>getComputedStyle(e).backgroundImage),/art8_sunlit\.webp/);
-    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art8_sunlit.webp')));
+    assert.match(await p.locator('.atelier-poster').evaluate(e=>getComputedStyle(e).backgroundImage),/art10\/orbit-hero\.webp/);
+    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art10/orbit-hero.webp')));
     await p.screenshot({path:path.join(out,'release7-lobby-'+name+'.png')});
     await p.locator('#voyage-button').scrollIntoViewIfNeeded();
     const button=await p.locator('#voyage-button').boundingBox();assert.ok(button.width>=44&&button.height>=44,JSON.stringify(button));
@@ -19,8 +19,8 @@ const origin=process.env.QA_ORIGIN||'http://127.0.0.1:8765',out=process.env.QA_S
     await p.screenshot({path:path.join(out,'release7-voyage-'+name+'.png')});await p.locator('#modal-close').tap();
     assert.equal(await p.evaluate(()=>localStorage.getItem('guandan-game')),null);
     await p.locator('[data-mode=classic]').tap();
-    assert.match(await p.locator('#seat-2 .avatar').evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/art_avatars\.webp/);
-    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art_avatars.webp')));
+    assert.match(await p.locator('#seat-2 .avatar').evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/art10\/orbit-cast\.webp/);
+    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art10/orbit-cast.webp')));
     await p.screenshot({path:path.join(out,'release7-table-'+name+'.png')});
     await p.locator('#hint').tap();await p.locator('#play').tap();await p.waitForTimeout(500);await p.locator('#home').tap();
     const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('guandan-game')).state);assert.ok(saved);

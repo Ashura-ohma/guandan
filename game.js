@@ -52,15 +52,15 @@ function actionFeedback(action){
  if(!action)return;
  const zone=$('#play-seat-'+action.seat);
  if(action.type==='pass'){
-  feelMotion(zone?.querySelector?.('.pass-badge'),[{opacity:.5},{opacity:1}],{duration:150});return;
+  feelMotion(zone?.querySelector?.('.pass-badge'),[{opacity:.38,transform:'scale(.89)'},{opacity:1,transform:'scale(1)'}],{duration:165});return;
  }
  if(action.type!=='play')return;
- const [x,y]=[[0,8],[-12,0],[0,-9],[12,0]][action.seat]||[0,0];
+ const [x,y]=[[0,21],[-22,0],[0,-16],[22,0]][action.seat]||[0,0];
  const heavy=isPowerMove(action.combo);
- const frames=[{opacity:.83,transform:`translate(${x}px,${y}px) scale(${heavy ? .94 : .985})`}];
+ const frames=[{opacity:.48,transform:`translate(${x}px,${y}px) scale(${heavy ? .94 : .985})`}];
  if(heavy)frames.push({offset:.72,opacity:1,transform:'translate(0,0) scale(1.02)'});
  frames.push({opacity:1,transform:'translate(0,0) scale(1)'});
- feelMotion(zone?.querySelector?.('.mini-hand'),frames,{duration:heavy?300:195});
+ feelMotion(zone?.querySelector?.('.mini-hand'),frames,{duration:heavy?300:205});
 }
 function sound(kind='select',detail){return audio.playEffect(kind,detail)}
 // Resume during the initial click is asynchronous on some WebViews. Never
@@ -305,11 +305,11 @@ function applyContrast(){document.body?.classList.toggle('high-contrast-ui',sett
 function applyVenue(){
  const bamboo=settings.venue==='bamboo';document.body?.setAttribute('data-venue',settings.venue);
  const title=$('#atelier-title'),eyebrow=$('#venue-eyebrow'),tagline=$('#venue-tagline'),folio=$('#venue-folio'),control=$('#venue-switch');
- if(title)title.innerHTML=bamboo?'竹院<br><span>晨叙</span>':'灯巷<br><span>雅集</span>';
- if(eyebrow)eyebrow.innerHTML=bamboo?'星曜画集 <i></i> 卷三':'星曜画集 <i></i> 卷二';
- if(tagline)tagline.textContent=bamboo?'晨光入席，默契一局。':'春日相逢，默契一局。';
- if(folio)folio.textContent=bamboo?'叁 · 竹影':'贰 · 春日';
- if(control){control.textContent=bamboo?'换景 · 竹院':'换景 · 灯巷';control.setAttribute('aria-label',bamboo?'当前场景竹院晨叙，切换场景':'当前场景灯巷雅集，切换场景')}
+ if(title)title.innerHTML=bamboo?'竹院<br><span>牌局</span>':'星曜<br><span>牌局</span>';
+ if(eyebrow)eyebrow.innerHTML=bamboo?'GARDEN CLUB <i></i>':'ORBIT CLUB <i></i>';
+ if(tagline)tagline.textContent=bamboo?'轻松开局，默契搭档。':'一张桌，四个方向。';
+ if(folio)folio.textContent=bamboo?'GARDEN':'ORBIT';
+ if(control){control.textContent=bamboo?'换景 · 竹院':'换景 · 星曜';control.setAttribute('aria-label',bamboo?'当前场景竹院牌局，切换场景':'当前场景星曜牌局，切换场景')}
 }
 if($('#venue-switch'))$('#venue-switch').onclick=()=>{settings.venue=settings.venue==='bamboo'?'lantern':'bamboo';save('settings',settings);applyVenue()};
 function statsUI(){$('#resume-table').hidden=!state||!!state.result;if(state&&!state.result){const left=state.hands[0].length,played=Math.max(0,Math.min(27,27-left));$('#resume-summary').textContent=`${{classic:'经典升级',quick:'快速开局',practice:'明牌练习'}[mode]} · 打 ${rank(state.level)}`;$('#resume-detail').textContent=left===0?'你已出完 · 等待搭档':`你的手牌：已出 ${played} · 还剩 ${left}`;$('#resume-progress').value=played;}$('#stat-rounds').textContent=stats.rounds;$('#stat-wins').textContent=stats.wins;$('#stat-rate').textContent=stats.rounds?Math.round(stats.wins/stats.rounds*100)+'%':'—';paintStorageNotice()}
@@ -339,18 +339,23 @@ function paintTableStatus(mine){
  }else text=names[state.turn]+' 正在出牌';
  el.textContent=text;el.title=detail||text;
 }
-function render(){if(!state)return;syncMusicScene();$('#wild-reminder').textContent='♥'+rank(state.level)+' 百搭';$('#mode-label').textContent={classic:'经典升级',quick:'快速开局',practice:'明牌练习'}[mode];$('#level-label').textContent=rank(state.level);$('#score-us').textContent=rank((state.teamLevels||match.levels)[0]);$('#score-them').textContent=rank((state.teamLevels||match.levels)[1]);$('#auto').textContent='托管 '+(auto?'开':'关');$('#auto').setAttribute('aria-pressed',String(auto));$('#auto').setAttribute('aria-label',auto?'停止托管，接手牌局':'开始托管');$('#auto').disabled=!!state.result||!inputAwake();for(const seat of [1,2,3]){const place=state.finished.indexOf(seat),el=$('#seat-'+seat);const active=state.turn===seat&&!state.result,status=place>=0?['头游','二游','三游','末游'][place]:state.hands[seat].length+' 张';el.classList.toggle('active',active);el.setAttribute('data-finish',place>=0?String(place+1):'');el.setAttribute('data-team',seat===2?'ally':'rival');el.setAttribute('role','group');el.setAttribute('aria-label',`${names[seat]}，${seat===2?'我方搭档':'对手'}，${status}${active?'，正在出牌':''}`);el.innerHTML=`<div class="avatar">${icons[seat]}${active?'<span class="thinking-dots" aria-hidden="true">•••</span>':''}</div><div class="seat-name">${names[seat]}<small>${seat===2?'我的搭档':'对手'}</small><span class="remaining ${place>=0?'finish-badge':''}">${status}</span></div>`}renderTrick();const mine=canHumanTurn();$('#game').classList.toggle('your-turn',mine);paintTableStatus(mine);$('#turn-status').textContent=state.finished.includes(0)?'已出完 · 观战中':state.turn===0?'● 轮到你':'';$('#hand-count').textContent=state.hands[0].length+' 张';renderHand();$('#pass').disabled=!mine||!state.trick;$('#pass').title=!state.trick?'自由领出时必须出牌':'';$('#hint').disabled=!mine;$('#hint').textContent=settings.coachEnabled?'教练提示':hintIndex?'换个提示':'提示';$('#play').innerHTML=state.result?'查看结算':'出牌';$('#sort').disabled=state.hands[0].length===0;$('#expand-hand').disabled=state.hands[0].length===0;selectionLabel()}
+const publicMarkup=new WeakMap();
+function patchPublicMarkup(node,html){
+ if(publicMarkup.get(node)===html)return;
+ node.innerHTML=html;publicMarkup.set(node,html);
+}
+function render(){if(!state)return;syncMusicScene();$('#wild-reminder').textContent='♥'+rank(state.level)+' 百搭';$('#mode-label').textContent={classic:'经典升级',quick:'快速开局',practice:'明牌练习'}[mode];$('#level-label').textContent=rank(state.level);$('#score-us').textContent=rank((state.teamLevels||match.levels)[0]);$('#score-them').textContent=rank((state.teamLevels||match.levels)[1]);$('#auto').textContent='托管 '+(auto?'开':'关');$('#auto').setAttribute('aria-pressed',String(auto));$('#auto').setAttribute('aria-label',auto?'停止托管，接手牌局':'开始托管');$('#auto').disabled=!!state.result||!inputAwake();for(const seat of [1,2,3]){const place=state.finished.indexOf(seat),el=$('#seat-'+seat);const active=state.turn===seat&&!state.result,status=place>=0?['头游','二游','三游','末游'][place]:state.hands[seat].length+' 张';el.classList.toggle('active',active);el.setAttribute('data-finish',place>=0?String(place+1):'');el.setAttribute('data-team',seat===2?'ally':'rival');el.setAttribute('role','group');el.setAttribute('aria-label',`${names[seat]}，${seat===2?'我方搭档':'对手'}，${status}${active?'，正在出牌':''}`);patchPublicMarkup(el,`<div class="avatar">${icons[seat]}${active?'<span class="thinking-dots" aria-hidden="true">•••</span>':''}</div><div class="seat-name">${names[seat]}<small>${seat===2?'我的搭档':'对手'}</small><span class="remaining ${place>=0?'finish-badge':''}">${status}</span></div>`)}renderTrick();const mine=canHumanTurn();$('#game').classList.toggle('your-turn',mine);paintTableStatus(mine);$('#turn-status').textContent=state.finished.includes(0)?'已出完 · 观战中':state.turn===0?'● 轮到你':'';$('#hand-count').textContent=state.hands[0].length+' 张';renderHand();$('#pass').disabled=!mine||!state.trick;$('#pass').title=!state.trick?'自由领出时必须出牌':'';$('#hint').disabled=!mine;$('#hint').textContent=settings.coachEnabled?'教练提示':hintIndex?'换个提示':'提示';$('#play').innerHTML=state.result?'查看结算':'出牌';$('#sort').disabled=state.hands[0].length===0;$('#expand-hand').disabled=state.hands[0].length===0;selectionLabel()}
 /* A stroke is transactional. Preview by exposed card corners and commit ONCE
  * on release. Horizontal browsing in grouped/scrollable hands stays native.
  * Independent of game state/animation and never submits a play.
  */
-let rangeStroke=null,discardRangeClick=false;
+let rangeStroke=null,discardRangeClick=false,strokeCommittedUntil=0;
 function clearRangePreview(g){
  for(const el of g?.preview||[]){el.classList.remove('feel-add');el.classList.remove('feel-drop')}
 }
 function abortRange(releaseClick=false){
  if(rangeStroke&&(rangeStroke.active||releaseClick))discardRangeClick=true;
- clearRangePreview(rangeStroke);rangeStroke=null;
+ clearRangePreview(rangeStroke);delete $('#selection-status').dataset.strokePreview;rangeStroke=null;
 }
 function paintCardOwnership(){
  if(!state)return;
@@ -360,7 +365,8 @@ function paintCardOwnership(){
 function syncSelectedButtons(){
  for(const b of document.querySelectorAll('[data-card]')){
   const on=selected.has(b.dataset.card);
-  b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));
+  if(b.classList.contains('selected')!==on)b.classList.toggle('selected',on);
+  if(b.getAttribute?.('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));
  }
 }
 function installHandStroke(hand){
@@ -377,6 +383,10 @@ function installHandStroke(hand){
   clearRangePreview(g);g.end=end;
   g.preview=end<0?[]:g.cards.slice(Math.min(g.start,end),Math.max(g.start,end)+1);
   for(const node of g.preview)node.classList.add(g.add?'feel-add':'feel-drop');
+  if(end<0){delete $('#selection-status').dataset.strokePreview;return;}
+  const changed=g.preview.filter(node=>selected.has(node.dataset.card)!==g.add).length;
+  const total=selected.size+(g.add?changed:-changed);
+  $('#selection-status').dataset.strokePreview=(g.add?'连选':'取消')+' '+changed+' 张 · 松手确认（共 '+total+' 张）';
  }
  function track(e){
   const g=rangeStroke;if(!g||e.pointerId!==g.pointer)return;
@@ -413,7 +423,7 @@ function installHandStroke(hand){
   if(end>=0&&!blocked()){
    const ready=userGesture();rememberSelection();selectionMove=null;
    for(const node of g.preview){const id=node.dataset.card;if(g.add)selected.add(id);else selected.delete(id)}
-   syncSelectedButtons();selectionLabel();cueAfterGesture('select',ready,{selected:g.add,count:g.preview.length});
+   syncSelectedButtons();selectionLabel();strokeCommittedUntil=Date.now()+900;cueAfterGesture('select',ready,{selected:g.add,count:g.preview.length});
   }
   abortRange();
  });
@@ -426,7 +436,33 @@ function installHandStroke(hand){
  },true);
 }
 installHandStroke($('#hand'));
-window.addEventListener('blur',()=>abortRange(true));
+// Some mobile Chromium/WebView builds deliver pointer/touch events for the
+// very next tap after a successful horizontal stroke, but suppress its click.
+// Recover ONLY the next stationary touch on a table control; preventDefault
+// suppresses the synthetic click, so there is exactly one ordinary activation.
+// Keyboard, mouse, swipes, multitouch, later taps and disabled buttons are unchanged.
+for(const id of ['undo','clear','play','pass','hint']){
+ const button=$('#'+id);let candidate=null;
+ button.addEventListener('touchstart',e=>{
+  candidate=null;
+  if(Date.now()>strokeCommittedUntil||e.touches.length!==1||button.disabled||!tableInputActive()||$('#modal').open)return;
+  const t=e.touches[0];candidate={identifier:t.identifier,x:t.clientX,y:t.clientY,state,move:state.moveNumber,generation:orientationGeneration};
+ },{passive:true});
+ button.addEventListener('touchmove',e=>{
+  if(!candidate)return;
+  const t=[...e.touches].find(t=>t.identifier===candidate.identifier);
+  if(e.touches.length!==1||!t||Math.hypot(t.clientX-candidate.x,t.clientY-candidate.y)>9)candidate=null;
+ },{passive:true});
+ button.addEventListener('touchcancel',()=>{candidate=null},{passive:true});
+ button.addEventListener('touchend',e=>{
+  const old=candidate;candidate=null;if(!old||!e.cancelable||e.touches.length||old.state!==state||old.move!==state?.moveNumber||old.generation!==orientationGeneration||button.disabled||!tableInputActive()||$('#modal').open)return;
+  const t=[...e.changedTouches].find(t=>t.identifier===old.identifier),r=button.getBoundingClientRect();
+  if(!t||Math.hypot(t.clientX-old.x,t.clientY-old.y)>9||t.clientX<r.left||t.clientX>r.right||t.clientY<r.top||t.clientY>r.bottom)return;
+  e.preventDefault();strokeCommittedUntil=0;button.click();
+ },{passive:false});
+}
+
+window.addEventListener('blur',()=>{strokeCommittedUntil=0;abortRange(true)});
 // Keep ordinary native buttons and Tab navigation; arrows only step among
 // cards when a keyboard is already focused on the fan or expanded picker.
 function installCardNavigation(container){
@@ -1482,18 +1518,20 @@ function showSettings(){modal(`<div class="modal-eyebrow">牌桌设置</div><h2>
 
 function renderTrick(){
  const round=getCurrentTrick(state);
- $('#played').innerHTML=`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`;
+ patchPublicMarkup($('#played'),`<span class="trick-number">第 ${round.number} 轮</span><span class="trick-phase">${state.trick?'跟牌':'自由领出'}</span>`);
  for(let seat=0;seat<4;seat++){
   const el=$('#play-seat-'+seat),last=round.lastActions[seat],p=round.plays[seat],winning=state.trick?.seat===seat;
   const passLast=last?.type==='pass',order=last?round.actions.lastIndexOf(last)+1:0;
   el.classList.toggle('winning',winning);el.style.setProperty('--played-count',p?.cards.length||1);
   el.classList.toggle('waiting-turn',state.turn===seat&&!state.result);
   el.setAttribute('data-last',last?.type||'waiting');
+  el.setAttribute('data-recent',String(!!last&&round.actions.at(-1)===last));
+  el.setAttribute('data-team',seat%2===0?'ally':'rival');
   el.setAttribute('role','group');
   const owner=seat===0?'你':seat===2?'搭档':names[seat];
   const turnLabel=order?'第 '+order+' 手':'';
   el.setAttribute('aria-label',owner+'，'+(turnLabel?turnLabel+'，':'')+(passLast?'不出':p?publicComboLabel(p.combo):state.finished.includes(seat)?'已出完':'等待出牌')+(winning?'，当前最大':''));
-  el.innerHTML=`<div class="play-owner">${owner}${order?`<span class="play-order">${turnLabel}</span>`:''}${winning?'<span class="lead-mark">最大</span>':''}${passLast&&p?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${passLast?'先前 · ':''}${publicComboLabel(p.combo)} · ${p.cards.length} 张</div>`:passLast?'<span class="pass-badge pass-banner">不出</span>':`<div class="empty-play">${state.finished.includes(seat)?'已出完':'等待出牌'}</div>`}`;
+  patchPublicMarkup(el,`<div class="play-owner">${owner}${order?`<span class="play-order">${turnLabel}</span>`:''}${winning?'<span class="lead-mark">最大</span>':''}${passLast&&p?'<span class="pass-badge">不出</span>':''}</div>${p?`<div class="mini-hand">${p.cards.map(c=>cardHTML(c)).join('')}</div><div class="play-combo${isPowerMove(p.combo)?' feel-power':''}">${passLast?'先前 · ':''}${publicComboLabel(p.combo)} · ${p.cards.length} 张</div>`:passLast?'<span class="pass-badge pass-banner">不出</span>':`<div class="empty-play">${state.finished.includes(seat)?'已出完':'等待出牌'}</div>`}`);
  }
 }
 /* Inert, public/own card chips for the journal and lesson information panels. */
