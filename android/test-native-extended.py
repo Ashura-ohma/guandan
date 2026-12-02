@@ -31,10 +31,10 @@ def locate(pattern,*args):
  if '继续' in pattern:return node('继续当前对局')
  return node(pattern)
 state={'restored_hand_count':26,'played_hand_labels':['牌']}
-ns={'re':re,'require':require,'report':state,'shell':shell,'time':type('Clock',(),{'sleep':staticmethod(lambda *_:None)}),'launch':lambda:record('launch'),'locate':locate,'label':lambda n:n.get('text'),'resume_count':lambda:26,'tap':lambda pattern:record('tap',pattern),'screenshot':lambda name:record('screenshot',name),'screenshot_after_picker':lambda:record('screenshot_after_picker'),'own_hand_labels':lambda root:['牌'],'step':lambda name:record('step',name),'ET':ET}
+ns={'re':re,'require':require,'report':state,'shell':shell,'time':type('Clock',(),{'sleep':staticmethod(lambda *_:None)}),'launch':lambda:record('launch'),'locate':locate,'label':lambda n:n.get('text'),'resume_count':lambda:26,'tap':lambda pattern:record('tap',pattern),'screenshot':lambda name:record('screenshot',name),'capture_visible_picker':lambda:record('capture_visible_picker'),'window':lambda:ET.Element('hierarchy'),'screenshot_after_picker':lambda:record('screenshot_after_picker'),'own_hand_labels':lambda root:['牌'],'step':lambda name:record('step',name),'ET':ET}
 font=load('verify_font_scale',ns);font()
 assert state['font_scale']=={'before':'1.0','tested':1.3}
-assert ('tap','展开选牌') in calls and ('tap','选好了') in calls and ('screenshot','large-font-picker') in calls and ('screenshot_after_picker',) in calls
+assert ('tap','展开选牌') in calls and ('tap','选好了') in calls and ('screenshot','large-font-before-picker') in calls and ('capture_visible_picker',) in calls and ('screenshot_after_picker',) in calls
 ns['resume_count']=lambda:25
 try:font()
 except AssertionError as e:assert 'changed saved hand count' in str(e)
@@ -74,3 +74,28 @@ try:refresh()
 except AssertionError as e:assert 'still missing' in str(e)
 else:raise AssertionError('refresh passed without rediscovering a real control')
 print('PASS: bounded native accessibility refresh requires app document and rediscovered control')
+
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+class FakeClock:
+ def __init__(self):self.t=0
+ def monotonic(self):self.t+=1;return self.t
+ def sleep(self,*args):pass
+with TemporaryDirectory() as tmp:
+ out=Path(tmp);(out/'window-last.xml').write_text('<hierarchy/>');(out/'large-font-picker.png').write_bytes(b'fake')
+ report={'screenshots':{'large-font-before-picker':{'sha256':'table'}}}
+ def frame(name):report['screenshots'][name]={'sha256':'table'}
+ box=ET.Element('node',{'bounds':'[10,20][110,120]'})
+ scope={'args':SimpleNamespace(out=out),'report':report,'time':FakeClock(),'locate':lambda *a:box,'re':re,'require':require,'screenshot':frame,'bright_fractions':lambda *a:{'title':.3,'confirm':.3}}
+ capture=load('capture_visible_picker',scope)
+ try:capture()
+ except AssertionError as e:assert 'distinct visible' in str(e)
+ else:raise AssertionError('stale screenshot incorrectly passed')
+ scope.update(time=FakeClock(),screenshot=lambda name:report['screenshots'].update({name:{'sha256':'picker'}}))
+ capture()
+ assert report['picker_visual_landmarks']=={'title':.3,'confirm':.3}
+ scope.update(time=FakeClock(),bright_fractions=lambda *a:{'title':.01,'confirm':.3})
+ try:capture()
+ except AssertionError as e:assert 'distinct visible' in str(e)
+ else:raise AssertionError('blank landmark incorrectly passed')
+print('PASS: visual-picker gate rejects stale and blank frames, accepts distinct visible frame')

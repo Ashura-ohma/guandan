@@ -5,7 +5,7 @@ Do not run against a physical or user device, never bypass Play Protect or alter
 import argparse,json,re,struct,subprocess,time,traceback,hashlib
 from pathlib import Path
 from xml.etree import ElementTree as ET
-from native_visual import verify_lobby
+from native_visual import verify_lobby,bright_fractions
 
 parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('apk',type=Path);parser.add_argument('out',type=Path);parser.add_argument('--serial',default='emulator-5554');parser.add_argument('--package',choices=['io.neonguandan.collectorspreview','io.neonguandan.heritagepreview','io.neonguandan.masterpiecepreview','io.neonguandan.release'],default='io.neonguandan.collectorspreview');parser.add_argument('--expected-apk-sha256');parser.add_argument('--compatibility-only',action='store_true',help='On a deliberately isolated older AVD, verify the native outdated/unavailable WebView fallback');args=parser.parse_args()
 PKG=args.package;ACTIVITY=PKG+'/io.neonguandan.game.MainActivity'
@@ -47,12 +47,41 @@ def capture_lobby(name):
    consecutive=0;last_error=str(e)
   time.sleep(.35)
  raise AssertionError('Lobby did not reach two visually valid frames: '+name+' '+last_error)
+def capture_visible_picker():
+ # UIAutomator may expose the modal before the software GPU has composited
+ # it. CI 143437208757 had three byte-identical screenshots of the table
+ # despite the picker controls being accessible. Wait for genuine picker
+ # pixels before clicking its close button; never accept the stale frame.
+ boxes={}
+ for key,pattern in [('title',r'每张牌，看清再选'),('confirm',r'选好了')]:
+  n=locate(pattern,15);b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+  require(len(b)==4 and b[2]>b[0] and b[3]>b[1],'Picker landmark bounds invalid: '+key)
+  if key=='confirm':
+   dx=(b[2]-b[0])//4;dy=(b[3]-b[1])//4;b=[b[0]+dx,b[1]+dy,b[2]-dx,b[3]-dy]
+  boxes[key]=b
+ (args.out/'large-font-picker.xml').write_bytes((args.out/'window-last.xml').read_bytes())
+ prior=report['screenshots']['large-font-before-picker']['sha256']
+ end=time.monotonic()+20;consecutive=0
+ while time.monotonic()<end:
+  screenshot('large-font-picker')
+  image=report['screenshots']['large-font-picker']
+  if image['sha256']!=prior:
+   scores=bright_fractions((args.out/'large-font-picker.png').read_bytes(),boxes)
+   if all(min(v,1-v)>=.02 for v in scores.values()):
+    consecutive+=1
+    if consecutive>=2:
+     report['picker_visual_landmarks']=scores
+     print('PASS actual expanded picker visual landmarks',scores,flush=True);return
+   else:consecutive=0
+  else:consecutive=0
+  time.sleep(.35)
+ raise AssertionError('Expanded picker never reached a distinct visible composited frame')
 def screenshot_after_picker():
  # UIAutomator must observe the actual table, and the captured frame must no
  # longer be the picker. Recheck exact physical cards through their labels.
  locate(r'提示',30)
  require(own_hand_labels(window())==report['played_hand_labels'],'Font-scale/picker changed actual hand identities')
- end=time.monotonic()+6
+ end=time.monotonic()+20
  while time.monotonic()<end:
   screenshot('large-font-table')
   if report['screenshots']['large-font-table']['sha256']!=report['screenshots']['large-font-picker']['sha256']:return
@@ -205,8 +234,8 @@ def verify_font_scale():
  if re.search(r'继续(?:未完牌局|当前对局)',label(target)):
   require(resume_count()==report['restored_hand_count'],'Font-scale recreation changed saved hand count')
   tap(r'继续(?:未完牌局|当前对局)')
- locate(r'提示',30);tap(r'展开选牌');locate(r'每张牌，看清再选',15)
- screenshot('large-font-picker');tap(r'选好了');screenshot_after_picker()
+ locate(r'提示',30);require(own_hand_labels(window())==report['played_hand_labels'],'Font-scale recreation changed actual hand identities')
+ screenshot('large-font-before-picker');tap(r'展开选牌');capture_visible_picker();tap(r'选好了');screenshot_after_picker()
  step('System font scale 1.3, native expanded picker and controls survive configuration change')
 def verify_system_ui_interruption():
  shell('cmd','statusbar','expand-notifications');time.sleep(1)
