@@ -35,7 +35,11 @@ for guard in ('setAllowFileAccess(false)', 'setAllowContentAccess(false)', 'setB
 
 assert 'ResourcePolicy.assetName(url, method)' in source, 'Use the tested exact resource allowlist'
 assert 'getPath()' not in source and 'Uri.parse' not in source, 'Do not normalize resource URLs before allowlisting'
+assert 'AudioManager.ACTION_AUDIO_BECOMING_NOISY' in source and 'Context.RECEIVER_NOT_EXPORTED' in source
+assert "new Event('guandan-audio-route-lost')" in source
+assert 'unregisterReceiver(audioRouteReceiver)' in source
 assert 'requestAudioFocus' not in source, 'Do not take audio focus before user audio opt-in'
+assert 'setVolumeControlStream(AudioManager.STREAM_MUSIC)' in source, 'Physical volume keys target game media, never ringtone'
 pause = source.split('void onPause() {', 1)[1].split('    @Override protected void onResume()', 1)[0]
 assert 'dispatchLifecycle(false, new ValueCallback<String>()' in pause, 'Run frontend audio pause before freezing WebView'
 assert pause.index('void onReceiveValue') < pause.index('web.pauseTimers()'), 'Timer freeze must wait for JS callback'
@@ -45,7 +49,11 @@ assert '++lifecycleGeneration' in resume and resume.index('web.resumeTimers()') 
 destroy = source.split('void onDestroy() {', 1)[1]
 assert '++lifecycleGeneration' in destroy, 'Destruction must invalidate outstanding pause callbacks'
 
-asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js'}
+assert 'name.endsWith(".webp") ? "image/webp"' in source
+assert 'name.endsWith(".webp") ? null : "UTF-8"' in source
+assert 'WebResourceResponse(mime, encoding, 200' in source
+
+asset_names = {'index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp','palette10.css','art10/orbit-hero.webp','art10/orbit-cast.webp','feel10.css', 'third_party/guandan-poker-platform.LICENSE'}
 for filename, variable in (('prepare-assets.py', 'files'), ('verify-package.py', 'asset_names')):
     tree = ast.parse((base / filename).read_text())
     value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
@@ -98,7 +106,7 @@ public final class NavigationPolicyTest {
         System.out.println("PASS: " + checks + " exact native-navigation allowlist checks");
         int resourceChecks = 0;
         String prefix = origin + "/assets/www/";
-        for (String name : new String[] {"index.html", "style.css", "game.js", "engine.js", "audio.js", "hand-layout.js"}) {
+        for (String name : new String[] {"index.html", "style.css", "game.js", "engine.js", "audio.js", "hand-layout.js", "art_lantern_hall.webp", "art_avatars.webp", "art_felt.webp", "art_bamboo_hall.webp","voyage.js","voyage-ui.js","voyage.css","art7_hero.webp","art7/cast-left.webp","art7/cast-partner.webp","art7/cast-right.webp","art7/table.css","palette8.css","table8.css","art8_sunlit.webp","palette10.css","art10/orbit-hero.webp","art10/orbit-cast.webp","feel10.css"}) {
             if (!name.equals(ResourcePolicy.assetName(prefix + name, "GET"))) throw new AssertionError("Missing asset: " + name);
             resourceChecks++;
             String[] aliases = {

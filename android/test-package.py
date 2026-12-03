@@ -17,7 +17,7 @@ import shutil
 import warnings
 
 base = Path(__file__).resolve().parent
-names = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js')
+names = ('index.html', 'style.css', 'game.js', 'engine.js', 'audio.js', 'hand-layout.js', 'art_lantern_hall.webp', 'art_avatars.webp', 'art_felt.webp', 'art_bamboo_hall.webp','voyage.js','voyage-ui.js','voyage.css','art7_hero.webp','art7/cast-left.webp','art7/cast-partner.webp','art7/cast-right.webp','art7/table.css','palette8.css','table8.css','art8_sunlit.webp','palette10.css','art10/orbit-hero.webp','art10/orbit-cast.webp','feel10.css', 'third_party/guandan-poker-platform.LICENSE')
 csp = "default-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"
 content = {name: '// synthetic test asset\n' for name in names}
 content['index.html'] = f'<head><meta http-equiv="Content-Security-Policy" content="{csp}"></head>'
@@ -43,6 +43,7 @@ def verify_case(label, expected_error=None, mutate=None, sdk=None, duplicate=Fal
         if mutate:
             mutate(source, assets, checksums, payloads)
         for name, text in source.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(text)
         (android / 'build/asset-checksums.json').write_text(json.dumps(checksums))
         apk = android / 'build/guandan-1.2.0.apk'
@@ -89,7 +90,7 @@ def change_bundled_asset(name, text):
     return mutate
 
 
-verify_case('valid six-file package')
+verify_case('valid offline package with license notice')
 verify_case('missing audio', 'Unexpected APK assets', lambda s, a, c, p: a.pop('audio.js'))
 verify_case('extra media', 'Unexpected APK assets', lambda s, a, c, p: a.update({'music.mp3': 'not allowed'}))
 verify_case('duplicate entry', 'Duplicate entries', duplicate=True)

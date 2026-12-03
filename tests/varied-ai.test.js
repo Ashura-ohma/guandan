@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as e from '../engine.js';
+function situation(){const s=e.createGame({seed:'variation-play/0',level:2,difficulty:'normal'});while(s.moveNumber<14){const m=e.chooseMove(s);m?e.play(s,s.turn,m.ids,m.combo):e.pass(s,s.turn);}return s;}
+test('opt-in equal-score variation changes actual full-house pair choice deterministically; default and coach stay stable',()=>{
+ const s=situation(),original=e.chooseMove(s),coach=e.coachAdvice(s);assert.equal(original.combo.pairRank,14);s.variedAI=true;const varied=e.chooseMove(s);assert.equal(varied.combo.pairRank,4);assert.notDeepEqual(varied.ids,original.ids);assert.deepEqual(e.chooseMove(JSON.parse(JSON.stringify(s))),varied);assert.deepEqual(e.coachAdvice(s),coach);
+ const actor=s.turn;s.hands=s.hands.map((h,i)=>i===actor?h:new Proxy(h,{get(t,k){if(k==='length')return t.length;throw Error('hidden variety read');}}));assert.deepEqual(e.chooseMove(s),varied);
+});
+test('variety is an explicit frozen new-deal option with legacy shape and next-round continuity',()=>{const legacy=e.createGame({seed:'same'}),s=e.createGame({seed:'same',variedAI:true});assert(!('variedAI'in legacy));assert.equal(s.variedAI,true);assert.deepEqual(s.hands,legacy.hands);assert.throws(()=>e.createGame({variedAI:'true'}));s.result={order:[0,1,2,3],winnerTeam:0,nextLevel:3,teamLevels:[3,2]};assert.equal(e.nextRound(s,{seed:'next'}).variedAI,true);assert(!('variedAI'in e.nextRound(s,{seed:'next',variedAI:false})));});

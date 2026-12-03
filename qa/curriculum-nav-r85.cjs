@@ -1,0 +1,16 @@
+/* R85: all training routes and grouped lesson choice must be discoverable above fold. */
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const u=process.env.QA_ORIGIN||'http://127.0.0.1:8765',out=process.env.QA_SCREENSHOTS||'qa/screenshots';
+(async()=>{const b=await chromium.launch();fs.mkdirSync(out,{recursive:true});let rows=[];try{
+ for(const [name,w,h] of [['micro',320,480],['portrait',390,844],['landscape',844,390]]){
+  const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});const tap=id=>p.locator('#'+id).tap();let errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(u);await p.locator('[data-mode=classic]').tap();await tap('home');const before=await p.evaluate(()=>localStorage.getItem('guandan-game'));await tap('quick-guide');
+  const measure=()=>p.locator('#school-lab,#school-tactics,#school-rules,#school-recommended,[id^=school-chapter-select-]').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect(),d=document.querySelector('#modal').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:e.id,y:r.y,bottom:r.bottom,w:r.width,h:r.height,fit:r.left>=0&&r.top>=d.top&&r.right<=innerWidth+1&&r.bottom<=d.bottom+1&&r.bottom<=innerHeight+1,hit:e===hit||e.contains(hit)}}));
+  const g=await measure();rows.push({name,initial:g,scroll:await p.locator('#modal').evaluate(e=>e.scrollHeight)});await p.screenshot({path:path.join(out,'curriculum-'+name+'.png')});assert.ok(g.every(x=>x.fit&&x.hit&&x.w>=44&&x.h>=44),JSON.stringify({name,g}));assert.equal(g.length,7);
+  for(let i=0;i<3;i++){await tap('school-chapter-select-'+i);assert.equal(await p.locator('#school-chapter-select-'+i).getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.school-chapter:not([hidden])').count(),1);const visible=await p.locator('.school-chapter:not([hidden]) .school-row').count();assert.equal(visible,4);await p.screenshot({path:path.join(out,'curriculum-'+name+'-chapter-'+i+'.png')});await tap('school-lesson-'+(i*4));assert.equal(await p.locator('.school-lesson').count(),1);await tap('school-back')}
+  await tap('school-recommended');await tap('school-card-1');await tap('school-card-2');await tap('school-submit');assert.match(await p.locator('#school-response').innerText(),/过关/);await tap('school-back');assert.match(await p.locator('#school-lesson-0').innerText(),/已练/);assert.match(await p.locator('.school-notice').innerText(),/1 \/ 12/);
+  await tap('school-lab');assert.match(await p.locator('#modal').innerText(),/规则实验室/);await tap('school-back');await tap('school-tactics');assert.match(await p.locator('#modal').innerText(),/战术残局/);await tap('tactic-menu-back');await tap('school-rules');assert.match(await p.locator('#modal').innerText(),/一起赢/);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('guandan-game')),before);assert.deepEqual(errors,[]);await p.close();console.log(name+' route/chapter/real completion and same game PASS');
+ }
+}finally{await b.close();fs.writeFileSync(path.join(out,'curriculum-nav.json'),JSON.stringify(rows,null,2))}})().catch(e=>{console.error(e);process.exitCode=1});

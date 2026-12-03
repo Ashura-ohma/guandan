@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';import {performance}from'node:perf_hooks';import * as e from '../engine.js';const arrays=Array.from({length:180},(_,i)=>e.getLegalMoves(e.createGame({seed:'hint-cache-performance/'+i,level:2+i%13})));const taps=12;
+let total=0;for(const moves of arrays){const reference=e.distinctHints(moves),cached=e.distinctHints(moves);assert.deepEqual(cached,reference);total+=reference.length;}
+function run(cache){const start=performance.now();let checks=0;for(const moves of arrays){let saved=null;for(let i=0;i<taps;i++){const choices=cache?(saved??=e.distinctHints(moves)):e.distinctHints(moves);checks+=choices[i%choices.length]?.ids.length||0;}}return{ms:performance.now()-start,checks};}
+const samples=[[],[]];for(const mode of[false,true])run(mode);for(let i=0;i<7;i++){let check=null;for(const m of[i%2,1-i%2]){const {ms,checks}=run(!!m);assert(check===null||check===checks);check=checks;samples[m].push(ms);}}
+console.log(JSON.stringify({hands:arrays.length,taps,totalVisibleChoices:total,medianMs:samples.map(a=>a.sort((x,y)=>x-y)[3]),samples}));

@@ -1,0 +1,12 @@
+/* R84: fresh and actually paused saved match, compact lobby without losing actions. */
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const u=process.env.QA_ORIGIN||'http://127.0.0.1:8765',out=process.env.QA_SCREENSHOTS||'qa/screenshots';
+(async()=>{const b=await chromium.launch();fs.mkdirSync(out,{recursive:true});let rows=[];try{
+ for(const [name,w,h] of [['micro',320,480],['portrait',390,844],['landscape',844,390]]){
+ const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});let errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>localStorage.setItem('guandan-settings',JSON.stringify({speed:'fast'})));
+ const check=async(stage)=>{const wasSaved=stage.includes('saved'),selectors=['[data-mode=classic]','[data-mode=quick]','[data-mode=practice]','#quick-guide','#venue-switch'];if(wasSaved)selectors.push('#resume-table');if(name==='landscape')selectors.push('#journey-button');const g=await p.evaluate(ss=>ss.map(selector=>{const e=document.querySelector(selector),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {selector,x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom,right:r.right,fit:r.top>=0&&r.left>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1,hit:e===hit||e.contains(hit)}}),selectors);rows.push({name,stage,scroll:await p.evaluate(()=>document.documentElement.scrollHeight),g});await p.screenshot({path:path.join(out,name+'-'+stage+'.png')});assert.ok(g.every(x=>x.fit&&x.hit&&x.w>=44&&x.h>=44),JSON.stringify({name,stage,g}));};
+ await p.goto(u);await check('fresh');await p.locator('#venue-switch').tap();await check('fresh-bamboo');await p.locator('[data-mode=classic]').tap();await p.locator('#hint').tap();await p.locator('#play').tap();await p.waitForTimeout(500);await p.locator('#home').tap();const before=await p.evaluate(()=>JSON.parse(localStorage.getItem('guandan-game')).state);await check('saved');await p.locator('#venue-switch').tap();await check('saved-lantern');await p.locator('#resume-table').tap();assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('guandan-game')).state),before);assert.deepEqual(errors,[]);await p.close();console.log(name+' fresh + saved two venues with real touch PASS')
+ }
+}finally{await b.close();fs.writeFileSync(path.join(out,'lobby-actionfit.json'),JSON.stringify(rows,null,2))}})().catch(e=>{console.error(e);process.exitCode=1});

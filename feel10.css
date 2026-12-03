@@ -1,0 +1,27 @@
+/* Game-feel 10: geometric feedback only; art theme owns colors. No input or
+   rule waits for a CSS animation. Keep touch targets and original selection fan. */
+#game .table .seat-play[data-recent=true] .play-order{
+ font-weight:800;text-decoration:underline;text-decoration-thickness:1px;
+ text-underline-offset:2px;
+}
+#game .table .seat-play[data-recent=true] .play-owner{font-weight:800}
+#game .table .seat-play[data-recent=true] .pass-badge{
+ font-weight:850;box-shadow:0 0 0 1px currentColor;
+}
+#game .table .seat-play[data-team=ally].winning>.play-owner .lead-mark{font-weight:800}
+#game .table .seat.active .avatar{outline-offset:2px}
+#game.your-turn .player-meta .you-avatar{outline:2px solid currentColor;outline-offset:2px}
+#game #hand .card:is(.feel-add,.feel-drop){outline-width:3px;outline-offset:-3px}
+#game #hand .card.feel-drop{outline-style:dashed}
+#game #selection-status[data-stroke-preview]{
+ position:relative;visibility:hidden;
+}
+#game #selection-status[data-stroke-preview]::after{
+ content:attr(data-stroke-preview);position:absolute;inset:0;visibility:visible;
+ font-weight:750;line-height:inherit;text-align:inherit;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;
+}
+@media(prefers-reduced-motion:reduce){
+ #game .table .seat.active .thinking-dots{animation:none}
+ #game #hand .card{transition:none!important}
+}

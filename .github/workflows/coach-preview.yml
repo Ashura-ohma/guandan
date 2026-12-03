@@ -1,0 +1,218 @@
+name: Test offline release 9 (CI-only signer)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  RELEASE9_PRIOR_MASTERPIECE_SHA256: 10b985c5bee06954b64643dd69a8a212bc3460e5390b029617d5caf7a0137759
+jobs:
+  android-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      apk_sha: ${{ steps.pin.outputs.apk_sha }}
+      index_sha: ${{ steps.pin.outputs.index_sha }}
+      cert_sha: ${{ steps.pin.outputs.cert_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Verify emulator provisioning order and failure evidence
+        run: |
+          python3 android/test-emulator-provision.py
+          python3 android/test-avd-home.py
+          python3 android/test-emulator-smoke.py
+          python3 android/test-emulator-onboarding.py
+          python3 android/test-emulator-ready.py
+          python3 android/test-native-resume.py
+          python3 android/test-cold-lifecycle.py
+          python3 android/test-native-evidence.py
+          python3 android/test-startup-diagnostics.py
+          python3 android/test-native-extended.py
+          python3 android/test-source-bundle.py android/verify-release9.py
+          python3 android/test-webview-compatibility.py
+          python3 android/test-renderer-recovery.py
+          python3 qa/test-browser-ci.py
+      - name: Verify Android SDK components
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager "platforms;android-35"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || sdkmanager "build-tools;36.0.0"
+      - name: Build and verify release 9
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash android/build-release9.sh
+      - name: Pin verified release output independently
+        id: pin
+        run: |
+          python3 - <<'PY_PIN'
+          import hashlib, json, os, re
+          from pathlib import Path
+          bundle=Path('android/build/release9')
+          release=json.loads((bundle/'release.json').read_text())
+          apk=hashlib.sha256((bundle/release['apk']).read_bytes()).hexdigest()
+          assert apk==release['sha256']
+          index=hashlib.sha256((bundle/'bundle-index.json').read_bytes()).hexdigest()
+          cert=release['signing_certificate_sha256']
+          assert re.fullmatch('[0-9a-f]{64}',cert)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print(f'apk_sha={apk}\nindex_sha={index}\ncert_sha={cert}',file=out)
+          PY_PIN
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guandan-release9-ci-test-apk
+          path: android/build/release9/
+          if-no-files-found: error
+          retention-days: 14
+
+  browser-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install and launch Chromium with bounded dependency retries
+        run: bash qa/install-browser-ci.sh
+      - name: Mobile browser smoke tests
+        run: |
+          python3 android/prepare-assets.py
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory android/build/assets/www &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node qa/mobile-smoke.cjs
+          node qa/rotation-lifecycle.cjs
+          node tests/feel-browser.cjs
+          node qa/school-smoke.cjs
+          node qa/learning-progress-smoke.cjs
+          node qa/learning-lab-smoke.cjs
+          node qa/tribute-smoke.cjs
+          node qa/stability-smoke.cjs
+          node qa/polish-qa.cjs
+          node qa/feel-pace.cjs
+          node qa/feel-input.cjs
+          node qa/journey-smoke.cjs
+          node qa/voyage-smoke.cjs
+          node qa/release7-entry.cjs
+          node qa/table8-smoke.cjs
+          node qa/table8-geometry.cjs
+          node qa/feel10-smoke.cjs
+          node qa/orbit-cta.cjs
+          node qa/orbit-table-contrast.cjs
+          node qa/orbit-modal-contrast.cjs
+          node qa/a-challenge-smoke.cjs
+          node qa/audio-browser.cjs
+          node qa/audio-premium.cjs
+          python3 -m http.server 8766 --bind 127.0.0.1 &
+          raw_server=$!
+          trap 'kill "$server" "$raw_server"' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          QA_LOCAL_ORIGIN=http://127.0.0.1:8766 node qa/audio-local.cjs
+          node qa/commercial-device-audit.cjs
+          QA_CONTRAST_GATE=1 node qa/contrast-audit.cjs
+          node qa/table-layout.cjs
+          node qa/brand-lobby.cjs
+          node qa/feel-grouped.cjs
+          node qa/feel-declaration.cjs
+          node qa/picker-face.cjs
+          node qa/venue-smoke.cjs
+          node qa/feel-hint-viewport.cjs
+          node qa/feel-picker-viewport.cjs
+          node qa/feel-selection-work.cjs
+          node qa/feel-selection-reason.cjs
+          node qa/feel-dialog-focus.cjs
+          node qa/feel-picker-group.cjs
+          node qa/feel-picker-undo.cjs
+          node qa/feel-timer-ownership.cjs
+          node qa/high-contrast.cjs
+          QA_HIGH_CONTRAST=1 QA_CONTRAST_GATE=1 node qa/contrast-audit.cjs
+          node qa/info-design.cjs
+          node qa/settings-design.cjs
+          node qa/result-design.cjs
+          node qa/seat-state.cjs
+          node qa/resume-design.cjs
+          node qa/replay-smoke.cjs
+          node qa/tactics-smoke.cjs
+          node qa/acoustic-audio.cjs
+          node qa/window-interruption-smoke.cjs
+          node qa/storage-recovery-smoke.cjs
+          node qa/micro-window-scroll.cjs
+          node qa/rapid-modal-reopen.cjs
+          node qa/checkpoint-warning-smoke.cjs
+          node qa/checkpoint-history-smoke.cjs
+          node qa/checkpoint-deck-smoke.cjs
+          node qa/integrated-round-stress.cjs
+          node qa/integrated-stage2-stress.cjs
+          node qa/settlement-marker-smoke.cjs
+          node qa/apk-origin-offline.cjs
+          node qa/active-storage-warning.cjs
+          node qa/checkpoint-conflict-smoke.cjs
+          node qa/audio-ownership.cjs
+          node qa/stage2-learning-smoke.cjs
+          node qa/feel-partner-context.cjs
+          node qa/feel-disappearing-control.cjs
+          node qa/feel-history-back.cjs
+          node qa/feel-spectator-picker.cjs
+          node qa/feel-settings-focus.cjs
+          node qa/feel-view-focus.cjs
+          node qa/feel-orientation-ownership.cjs
+          node qa/feel-human-pause.cjs
+          node qa/rule-atlas-r88.cjs
+          node qa/settings-panes-r87.cjs
+          node qa/info-contrast-r86.cjs
+          node qa/info-workspace-r86.cjs
+          node qa/curriculum-nav-r85.cjs
+          node qa/lobby-actionfit-r84.cjs
+          node qa/replay-workspace-r83.cjs
+          node qa/tactic-workspace-r82.cjs
+          node qa/result-actions-r81.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guandan-mobile-screenshots
+          path: qa/screenshots/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Official emulator smoke: artifact identity is pinned independently from build output.
+  android-emulator-qa:
+    needs: android-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: guandan-release9-ci-test-apk
+          path: android/build/release9/
+      - name: Verify downloaded artifact before native launch
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
+          EXPECTED_INDEX_SHA: ${{ needs.android-preview.outputs.index_sha }}
+          EXPECTED_CERT_SHA: ${{ needs.android-preview.outputs.cert_sha }}
+        run: python3 android/verify-release9.py android/build/release9 --expected-head "$PR_HEAD_SHA" --expected-apk-sha256 "$EXPECTED_APK_SHA" --expected-bundle-index-sha256 "$EXPECTED_INDEX_SHA" --expected-certificate "$EXPECTED_CERT_SHA" --expected-prior-masterpiece-certificate "$RELEASE9_PRIOR_MASTERPIECE_SHA256"
+      - name: Native Android emulator test (reports NOT_RUN if KVM unavailable)
+        env:
+          EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
+        run: bash android/run-emulator-ci.sh android/build/release9/neon-guandan-release-9.0.0.apk android-emulator-evidence io.neonguandan.release "$EXPECTED_APK_SHA"
+      - name: Require actual emulator gameplay and exact release evidence
+        env:
+          EXPECTED_APK_SHA: ${{ needs.android-preview.outputs.apk_sha }}
+        run: python3 android/verify-native-evidence.py android-emulator-evidence --package io.neonguandan.release --apk-sha256 "$EXPECTED_APK_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guandan-android-emulator-evidence
+          path: android-emulator-evidence/
+          if-no-files-found: error
+          retention-days: 14
