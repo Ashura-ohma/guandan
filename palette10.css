@@ -293,3 +293,233 @@ body:not(.high-contrast-ui) #game .table .seat.active .remaining{background:#fff
  body:not(.high-contrast-ui) #game .actionbar button,
  body:not(.high-contrast-ui) #game .table .seat .avatar{transition:none}
 }
+
+/* NOCTURNE CLUB — modern luxury redesign.
+ * An original interpretation of the reference: graphite, violet light, champagne,
+ * porcelain cards. Existing responsive geometry and high-contrast mode stay intact. */
+body:not(.high-contrast-ui){
+ --noct-bg:#111118;--noct-panel:#1d1e2a;--noct-ink:#f5f3fa;--noct-muted:#b9b6c8;
+ --noct-gold:#e6c990;--noct-violet:#b4a4f7;--noct-line:#414052;
+ --ink:var(--noct-ink);--muted:var(--noct-muted);--line:var(--noct-line);--mint:#9bdac7;--gold:#e6c990;
+ color:var(--noct-ink);
+}
+html:has(body:not(.high-contrast-ui)){background:#111118}
+body:not(.high-contrast-ui):not(.playing),body:not(.high-contrast-ui)[data-venue].playing{
+ background:radial-gradient(ellipse at 48% 0%,#3c2b5a 0%,#201d2e 27%,#111118 70%);
+}
+body:not(.high-contrast-ui)[data-venue=bamboo].playing{
+ background:radial-gradient(ellipse at 48% 0%,#243c45 0%,#1d252f 33%,#111118 74%);
+}
+body:not(.high-contrast-ui)>header,body:not(.high-contrast-ui) #game .matchbar{
+ background:#14141de8;border-color:#353442;color:#f7f4ff;box-shadow:0 1px 0 #ffffff08;
+}
+body:not(.high-contrast-ui) .brand{color:#f7f4ff;letter-spacing:.05em;font-weight:760;-webkit-text-stroke:0}
+body:not(.high-contrast-ui) .brand small,body:not(.high-contrast-ui) .offline{color:#b4b2c4}
+body:not(.high-contrast-ui) .brand-icon,body:not(.high-contrast-ui) #game .you-avatar{
+ background:radial-gradient(circle at 35% 25%,#f8e6bd,#ab8550);color:#231d2d;
+ border:1px solid #fae6bd;box-shadow:0 2px 9px #0007;filter:none
+}
+body:not(.high-contrast-ui) .header-tools .icon-button,body:not(.high-contrast-ui) .match-tools .icon-button{
+ color:#e0dbf0;background:#242431;border-color:#414052;box-shadow:none;border-radius:50%
+}
+body:not(.high-contrast-ui) .text-button,body:not(.high-contrast-ui) #game :is(.match-title,#mode-label,.match-tools .text-button){color:#e5e0f3;font-weight:550}
+body:not(.high-contrast-ui) #lobby .atelier-poster,body:not(.high-contrast-ui)[data-venue=bamboo] #lobby .atelier-poster{
+ border:1px solid #635372;border-radius:20px;background-color:#231c33;
+ background-image:linear-gradient(90deg,#15131ce8 0%,#181620b4 34%,transparent 72%),radial-gradient(ellipse at 76% 48%,#7150a9 0%,#3b3155 43%,#1b1928 79%);
+ background-size:cover;box-shadow:0 12px 28px #0005,inset 0 1px #ffffff16;isolation:isolate;
+}
+body:not(.high-contrast-ui)[data-venue=bamboo] #lobby .atelier-poster{background-image:linear-gradient(90deg,#12191fe8 0%,#17252c99 36%,transparent 74%),radial-gradient(ellipse at 76% 48%,#397b7c 0%,#253b47 43%,#16202b 79%)}
+body:not(.high-contrast-ui) #lobby .atelier-poster .canal-scroll{display:none}
+body:not(.high-contrast-ui) #lobby .atelier-poster:before{content:"";position:absolute;inset:0;background:var(--noct-hero) right center/auto 100% no-repeat;z-index:-1;opacity:.98;pointer-events:none}
+body:not(.high-contrast-ui) #lobby .atelier-poster:after{inset:7px;border-color:#d9ccf328;border-radius:15px}
+body:not(.high-contrast-ui) .atelier-copy .eyebrow{color:#dec68d;font-weight:600;letter-spacing:.17em}
+body:not(.high-contrast-ui) .atelier-copy .eyebrow i{background:#e6c990}
+body:not(.high-contrast-ui) .atelier-copy h1{font-weight:700;letter-spacing:.07em;color:#fffafd;-webkit-text-stroke:0}
+body:not(.high-contrast-ui) .atelier-copy h1 span{color:#d9c9ec}
+body:not(.high-contrast-ui) .atelier-copy p{color:#d3d0e0;font-weight:500}
+body:not(.high-contrast-ui) .atelier-folio{color:#e6c990;text-shadow:none}
+body:not(.high-contrast-ui) #venue-switch{color:#e9e2f6;background:#242333;border-color:#535064;box-shadow:none;border-radius:20px}
+body:not(.high-contrast-ui) .atelier-hero .hero-tags span,body:not(.high-contrast-ui) #lobby .rules-note{color:#b9b6c8}
+body:not(.high-contrast-ui) .atelier-hero .hero-tags span:before{background:#b4a4f7}
+body:not(.high-contrast-ui) #lobby .section-title{color:#f5f3fa;border-color:#403b4b;font-weight:650}
+body:not(.high-contrast-ui) #lobby .section-title .text-button{color:#c5b6ff}
+body:not(.high-contrast-ui) #lobby .mode.primary{
+ background:linear-gradient(125deg,#f2dfbb,#c5a46c);border:1px solid #f1d9a6;border-radius:16px;
+ box-shadow:0 7px 18px #0005,inset 0 1px #fff7;color:#251f26
+}
+body:not(.high-contrast-ui) #lobby .mode.primary :is(h2,p,small,b.mode-direc){color:#251f26;font-weight:630;text-shadow:none}
+body:not(.high-contrast-ui) #lobby .mode.primary h2{font-weight:800;-webkit-text-stroke:0}
+body:not(.high-contrast-ui) #lobby .mode.primary:after{filter:grayscale(.34) drop-shadow(0 3px 3px #32244266)}
+body:not(.high-contrast-ui) #lobby .mode[data-mode=quick],body:not(.high-contrast-ui) #lobby .mode[data-mode=practice]{
+ background:linear-gradient(145deg,#303043,#1f202c);border-color:#49465e;box-shadow:0 5px 14px #0003;border-radius:14px
+}
+body:not(.high-contrast-ui) #lobby .mode[data-mode=practice]{background:linear-gradient(145deg,#393044,#272331);border-color:#564760}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode :is(h2,p,b){color:#ece9f6}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode p{color:#bfbacc}
+body:not(.high-contrast-ui) #lobby .mode-grid .mode h2{font-weight:680;-webkit-text-stroke:0}
+body:not(.high-contrast-ui) #lobby .resume-table{background:linear-gradient(145deg,#303047,#272637);border-color:#71618d;box-shadow:0 5px 15px #0004;color:#f4f0fd}
+body:not(.high-contrast-ui) #lobby .resume-table :is(strong,small,.resume-detail,.resume-kicker){color:#e4ddf8}
+body:not(.high-contrast-ui) #lobby .resume-table .resume-arrow{background:#e6c990;border-color:#e6c990;color:#251f26}
+body:not(.high-contrast-ui) #lobby .stats{border-color:#403b4b}
+body:not(.high-contrast-ui) #lobby .stats strong{color:#e6c990;font-weight:650}
+body:not(.high-contrast-ui) #lobby .stats span{color:#b9b6c8}
+body:not(.high-contrast-ui) #lobby .journey-entry,body:not(.high-contrast-ui) #lobby #voyage-button{
+ background:#242331;border-color:#454154;border-radius:13px;color:#e6e0f2;box-shadow:0 3px 12px #0003
+}
+body:not(.high-contrast-ui) #lobby #voyage-button{background:linear-gradient(135deg,#332b43,#242331);border-color:#615273}
+body:not(.high-contrast-ui) #lobby .journey-entry :is(small,b),body:not(.high-contrast-ui) #lobby #voyage-button :is(small,b){color:#c8bfd9}
+body:not(.high-contrast-ui) #lobby :is(.mode,.journey-entry,.resume-table):active{box-shadow:0 1px 4px #0005;transform:translateY(1px)}
+/* Four-sided, real play areas: sculpted dark oval without obscuring hitboxes. */
+body:not(.high-contrast-ui)[data-venue] #game .table{
+ --felt-centre:#35324b;--felt-edge:#212332;--felt-outer:#151620;--felt-rim:#554967;
+ background-color:var(--felt-edge);
+ background-image:radial-gradient(ellipse at 50% 24%,var(--felt-centre) 0%,var(--felt-edge) 66%,var(--felt-outer) 100%);
+ border:1px solid #665875;border-radius:clamp(25px,9vw,85px);
+ box-shadow:inset 0 0 0 4px #12131c,inset 0 0 0 5px var(--felt-rim),inset 0 0 0 8px #2c2735,inset 0 0 30px #09091388,0 6px 0 #0d0e15,0 13px 24px #08081199;
+}
+body:not(.high-contrast-ui)[data-venue=bamboo] #game .table{
+ --felt-centre:#304d50;--felt-edge:#24373d;--felt-outer:#17242c;--felt-rim:#547274;
+}
+body:not(.high-contrast-ui)[data-venue] #game .table-line{border:1px solid #ffffff20;background:repeating-linear-gradient(125deg,#ffffff04 0 .65px,transparent .65px 3px);box-shadow:none;border-radius:inherit;opacity:.7}
+body:not(.high-contrast-ui) #game .table .watermark{opacity:.24;filter:grayscale(.7)}
+body:not(.high-contrast-ui) #game .match-title .pill,body:not(.high-contrast-ui) #game .level-wild{background:#383041;border-color:#675b75;color:#e6c990}
+body:not(.high-contrast-ui) #game #level-label,body:not(.high-contrast-ui) #game .match-title .pill b{color:#f8e4b7}
+body:not(.high-contrast-ui) #game .table .seat .avatar{
+ border:1px solid #8b809e;outline:1px solid #17151d;border-radius:50%;box-shadow:0 3px 8px #0007;filter:saturate(.88);
+}
+body:not(.high-contrast-ui) #game .table .seat .avatar:before{border-radius:50%}
+body:not(.high-contrast-ui) #game .table .seat.active .avatar{
+ border-color:#f8dfad;outline:2px solid #e6c990;box-shadow:0 0 14px #e6c99055,0 3px 6px #0009
+}
+body:not(.high-contrast-ui) #game .table .seat-name,body:not(.high-contrast-ui) #game .table .seat .remaining{
+ color:#f2eff8;background:#181922ed;border-color:#524a60;box-shadow:none;text-shadow:none
+}
+body:not(.high-contrast-ui) #game .table .seat-name small{color:#c4bdd3}
+body:not(.high-contrast-ui) #game .table .seat[data-team=ally] .seat-name,body:not(.high-contrast-ui) #game .table .seat.active .seat-name{
+ color:#f6e7c8;background:#302c39;border-color:#a58e62
+}
+body:not(.high-contrast-ui) #game .table .seat.active .remaining{color:#261f29;background:#e6c990;border-color:#e6c990}
+body:not(.high-contrast-ui) #game .table .trick-center{
+ color:#e8e2f3;background:#1b1b28e8;border:1px solid #51495f;box-shadow:0 2px 6px #0005;border-radius:10px
+}
+body:not(.high-contrast-ui) #game .table :is(.trick-phase,.trick-number){color:#e0d8ed;text-shadow:none}
+body:not(.high-contrast-ui) #game .table .seat-play:not(.winning) :is(.play-owner,.play-combo){
+ color:#f5f2fa;background:#1d1e2ae8;box-shadow:none;border-radius:5px;text-shadow:none
+}
+body:not(.high-contrast-ui) #game .table .seat-play:not(.winning) :is(.empty-play,.play-order){color:#dfd9ee;text-shadow:0 1px 2px #15141f}
+body:not(.high-contrast-ui) #game .table .seat-play:not(.winning) .play-combo.feel-power{color:#f5d890}
+body:not(.high-contrast-ui) #game .table .seat-play.waiting-turn:not(.winning){border-color:#a79bcd88;background:#b7a2ff0d}
+body:not(.high-contrast-ui)[data-venue] #game .table .seat-play.winning{
+ border-color:#e6c990;background:#665b42e8;box-shadow:0 0 0 1px #e6c99040,inset 0 0 10px #e6c99017
+}
+body:not(.high-contrast-ui)[data-venue] #game .table .seat-play.winning :is(.play-owner,.play-combo,.play-order,.play-combo.feel-power,.play-combo.feel-power:before){color:#fff3d1;text-shadow:none}
+body:not(.high-contrast-ui) #game .table .lead-mark{background:#e6c990;color:#241e24}
+body:not(.high-contrast-ui) #game .table .play-owner .pass-badge{background:#363145;color:#d7c9fc;border-color:#655b78}
+body:not(.high-contrast-ui) #game .table :is(.team-score span,.history-button){background:#20212c;border-color:#51495d;color:#e7e2f2;box-shadow:none}
+body:not(.high-contrast-ui) #game .table .team-score b{color:#f1edf8}
+body:not(.high-contrast-ui) #game .table .team-score span:first-child{background:#373041;border-color:#8c7959;color:#e6c990}
+body:not(.high-contrast-ui) #game .table .team-score span:first-child b{color:#f3ddb0}
+body:not(.high-contrast-ui)[data-venue] #game .player-zone{
+ color:#f5f3fa;background:linear-gradient(180deg,#20202d,#16171f);border:1px solid #393747;border-radius:18px;box-shadow:0 6px 18px #0004
+}
+body:not(.high-contrast-ui) #game :is(.player-meta,#hand-count,#turn-status,.turn-banner,.selection-status,#undo,#clear,#sort,#expand-hand,#auto){color:#d8d3e6}
+body:not(.high-contrast-ui) #game.your-turn .turn-banner,body:not(.high-contrast-ui) #game.your-turn #turn-status{color:#f3d7a3}
+body:not(.high-contrast-ui) #game .selection-status.invalid{color:#ff9eaf}
+body:not(.high-contrast-ui) #game .actionbar .secondary{
+ background:#282936;color:#f4f1fc;border-color:#555268;box-shadow:none;border-radius:12px
+}
+body:not(.high-contrast-ui) #game .actionbar #hint{color:#d9c9ff;border-color:#7b6a9b;background:linear-gradient(145deg,#39324b,#2c293b)}
+body:not(.high-contrast-ui) #game .actionbar .play-button{
+ background:linear-gradient(150deg,#f9e6be,#c5a16a);color:#211d28;border:1px solid #ffe6b0;
+ text-shadow:none;box-shadow:0 4px 12px #0005,inset 0 1px #fff6;border-radius:12px
+}
+body:not(.high-contrast-ui) #game .actionbar .play-button:disabled{
+ background:#333441;border-color:#444353;color:#aaa6b9;box-shadow:none
+}
+body:not(.high-contrast-ui) #game .actionbar .secondary:disabled{background:#292934;border-color:#454355;color:#9995a8;opacity:1}
+body:not(.high-contrast-ui) #game .actionbar button:not(:disabled):active{box-shadow:0 1px 2px #0005;transform:translateY(1px)}
+body:not(.high-contrast-ui) #game #hand .card:not(.wild):not(.joker):not(.selected),
+body:not(.high-contrast-ui) #game .mini-hand .card:not(.wild):not(.joker),
+body:not(.high-contrast-ui) #modal .picker-grid .card:not(.wild):not(.joker):not(.selected){
+ background:linear-gradient(145deg,#fff,#eeedf5);color:#151523;border-color:#d1cfdf;
+ box-shadow:0 2px 1px #0005,0 4px 8px #0c0b1926;text-shadow:none
+}
+body:not(.high-contrast-ui) #game #hand .card.red:not(.wild):not(.joker),body:not(.high-contrast-ui) #game .mini-hand .card.red:not(.wild):not(.joker),body:not(.high-contrast-ui) #modal .picker-grid .card.red:not(.wild):not(.joker){color:#b91c47}
+body:not(.high-contrast-ui) #game #hand .card .big-suit{opacity:.24}
+body:not(.high-contrast-ui) #game #hand .card.selected,body:not(.high-contrast-ui) #modal .picker-grid .card.selected{
+ background:linear-gradient(145deg,#fdf7e7,#f3ddb4);outline-color:#dbb87e;box-shadow:0 0 0 2px #dcb878,0 3px 8px #0007
+}
+body:not(.high-contrast-ui) #game #hand .card.selected:before,body:not(.high-contrast-ui) #modal .picker-grid .card.selected:before{background:#513b25;color:#fff3d7}
+body:not(.high-contrast-ui) :is(button,a,select,input):focus-visible{outline-color:#c5a9ff}
+/* Ivory inset sheets intentionally remain readable for long learning content. */
+body:not(.high-contrast-ui) #modal{border-color:#b9a8cb;box-shadow:0 0 0 1px #e1d4f9,0 24px 60px #0009}
+body:not(.high-contrast-ui) #modal::backdrop{background:#11111bc6;backdrop-filter:blur(5px)}
+body:not(.high-contrast-ui) #modal .play-button,body:not(.high-contrast-ui) #modal-content .voyage .v-btn.v-primary{background:linear-gradient(145deg,#efdab1,#c6a36d);color:#2c242c;border-color:#b49564;box-shadow:0 2px 0 #a28252}
+body:not(.high-contrast-ui) #modal .play-button:disabled{background:#e3dfd2;border-color:#c3c2b3;color:#6c736b;box-shadow:0 2px 0 #c0bba9}
+@media(orientation:landscape) and (max-height:420px){
+ body:not(.high-contrast-ui)[data-venue] #game .table{border-radius:28px;box-shadow:inset 0 0 0 2px #13131b,inset 0 0 0 3px var(--felt-rim),inset 0 0 9px #09091388,0 3px 0 #0d0e15,0 7px 14px #08081199}
+}
+
+body:not(.high-contrast-ui){--noct-hero:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20260%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22card%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23dcd9ea%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22back%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235d497e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23231b37%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22gold%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23f5e3b6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ae8c5f%22%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%22s%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%229%22%20stdDeviation%3D%229%22%20flood-color%3D%22%23090710%22%20flood-opacity%3D%22.6%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23c1b2e1%22%20opacity%3D%22.22%22%3E%3Cellipse%20cx%3D%22235%22%20cy%3D%22140%22%20rx%3D%22166%22%20ry%3D%2296%22%2F%3E%3Cellipse%20cx%3D%22235%22%20cy%3D%22140%22%20rx%3D%22148%22%20ry%3D%2283%22%2F%3E%3Cellipse%20cx%3D%22235%22%20cy%3D%22140%22%20rx%3D%22128%22%20ry%3D%2270%22%20stroke-dasharray%3D%222%206%22%2F%3E%3C%2Fg%3E%3Cg%20filter%3D%22url%28%23s%29%22%20transform%3D%22rotate%28-22%20174%20129%29%22%3E%3Crect%20x%3D%22122%22%20y%3D%2248%22%20width%3D%22104%22%20height%3D%22162%22%20rx%3D%2212%22%20fill%3D%22url%28%23back%29%22%20stroke%3D%22%23c7a974%22%2F%3E%3Crect%20x%3D%22128%22%20y%3D%2254%22%20width%3D%2292%22%20height%3D%22150%22%20rx%3D%228%22%20fill%3D%22none%22%20stroke%3D%22%23d2b884%22%20opacity%3D%22.7%22%2F%3E%3Cpath%20d%3D%22m174%2085%2011%2032%2032%2012-32%2012-11%2032-11-32-32-12%2032-12Z%22%20fill%3D%22none%22%20stroke%3D%22%23d8bc86%22%2F%3E%3Ccircle%20cx%3D%22174%22%20cy%3D%22129%22%20r%3D%2221%22%20fill%3D%22none%22%20stroke%3D%22%23d8bc86%22%2F%3E%3Cpath%20d%3D%22m174%20112%205%2012%2012%205-12%205-5%2012-5-12-12-5%2012-5z%22%20fill%3D%22url%28%23gold%29%22%2F%3E%3C%2Fg%3E%3Cg%20filter%3D%22url%28%23s%29%22%20transform%3D%22rotate%2815%20252%20135%29%22%3E%3Crect%20x%3D%22199%22%20y%3D%2252%22%20width%3D%22106%22%20height%3D%22166%22%20rx%3D%2213%22%20fill%3D%22url%28%23card%29%22%20stroke%3D%22%23fff%22%2F%3E%3Ctext%20x%3D%22212%22%20y%3D%2287%22%20fill%3D%22%23ac2756%22%20font-family%3D%22Arial%22%20font-size%3D%2231%22%20font-weight%3D%22500%22%3EA%3C%2Ftext%3E%3Ctext%20x%3D%22213%22%20y%3D%22109%22%20fill%3D%22%23ac2756%22%20font-family%3D%22Arial%22%20font-size%3D%2222%22%3E%E2%99%A5%3C%2Ftext%3E%3Cpath%20d%3D%22M252%20175C219%20152%20222%20126%20240%20127q10%200%2012%2012%205-12%2014-12c18%200%2020%2025-14%2048Z%22%20fill%3D%22%23ad2857%22%2F%3E%3Cpath%20d%3D%22M252%20175q31-23%2023-41l-23%2041%22%20fill%3D%22%23d55c81%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22326%22%20cy%3D%2247%22%20r%3D%222%22%20fill%3D%22%23f9e5ac%22%2F%3E%3Cpath%20d%3D%22m326%2030%203%2014%2014%203-14%203-3%2014-3-14-14-3%2014-3Z%22%20fill%3D%22%23ffe0a1%22%2F%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%22198%22%20r%3D%222%22%20fill%3D%22%23d4c1fb%22%2F%3E%3Ccircle%20cx%3D%22336%22%20cy%3D%22198%22%20r%3D%223%22%20fill%3D%22%23d4c1fb%22%2F%3E%3C%2Fsvg%3E")}
+body:not(.high-contrast-ui) .brand-icon{font-size:clamp(22px,4vw,29px);border-radius:50%;display:grid;place-items:center;line-height:1}
+body:not(.high-contrast-ui) #game .you-avatar{font-size:15px;border-radius:50%;display:inline-grid;place-items:center;line-height:1}
+body:not(.high-contrast-ui) #game .table .seat .avatar::before{border-radius:50%}
+body:not(.high-contrast-ui) #game .table .seat-play:not(.winning) .empty-play{color:#e2daed;text-shadow:none}
+body:not(.high-contrast-ui) #lobby .mode.primary:active,body:not(.high-contrast-ui) #lobby .mode[data-mode=quick]:active,body:not(.high-contrast-ui) #lobby .mode[data-mode=practice]:active{box-shadow:0 1px 4px #0005}
+
+/* Actual CI screenshot and Android large-font follow-up. */
+body:not(.high-contrast-ui) #game .table :is(.trick-phase,.trick-phase.ready,.trick-phase.follow){color:#e0d8ed;text-shadow:none}
+body:not(.high-contrast-ui) #game .actionbar :is(#pass,#hint):disabled{color:#aaa6b9;background:#292934;border-color:#454355}
+body:not(.high-contrast-ui) #lobby #resume-table #resume-summary{color:#d8c9f3}
+body:not(.high-contrast-ui) #lobby #resume-progress::-webkit-progress-bar{background:#51495d}
+body:not(.high-contrast-ui) #lobby #resume-progress::-webkit-progress-value{background:linear-gradient(90deg,#b4a4f7,#e6c990)}
+body:not(.high-contrast-ui) #lobby #resume-progress::-moz-progress-bar{background:#b4a4f7}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary{background:linear-gradient(135deg,#303043,#252332);border-color:#625774;color:#eee7f5;box-shadow:0 3px 10px #0004}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary :is(h2,p,small,b.mode-direc){color:#e6dff1}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary:after{opacity:.55}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary .mode-icon{filter:none}
+body:not(.high-contrast-ui) #lobby .atelier-poster:before{background-size:auto 92%}
+body:not(.high-contrast-ui) #game .table .seat[data-team=ally] .seat-name small,body:not(.high-contrast-ui) #game .table .seat[data-team=rival] .seat-name small{color:#c4bdd3}
+/* Preserve the prominent continuation control in the first native viewport even
+   with Android's 1.3 font multiplier, rather than making it require scrolling. */
+@media(orientation:portrait) and (max-width:560px){
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-poster{aspect-ratio:2.8;min-height:105px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1{font-size:clamp(23px,7.5vw,36px);margin:3px 0}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy p{font-size:10px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy{top:9%;bottom:auto}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-hero .hero-tags{margin-top:6px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .section-title{margin-top:4px}
+}
+/* Champagne medallions keep the two central status labels readable on felt. */
+body:not(.high-contrast-ui) #game .match-title .pill{background:#e9d7ad;border-color:#d6bb84;color:#342a35}
+body:not(.high-contrast-ui) #game #level-label,body:not(.high-contrast-ui) #game .match-title .pill b{color:#302633}
+body:not(.high-contrast-ui) #game .table .trick-center{background:#e6dcf1;border-color:#b8a3cf;box-shadow:0 2px 6px #0005}
+body:not(.high-contrast-ui) #game .table :is(.trick-number,.trick-phase,.trick-phase.ready,.trick-phase.follow){color:#34283f;text-shadow:none}
+@media(orientation:portrait) and (max-width:560px){
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1 br{display:none}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1 span{margin-left:.12em}
+}
+
+/* Original Nocturne SVG insignia, not a font-dependent glyph. */
+body:not(.high-contrast-ui) .brand-icon,body:not(.high-contrast-ui) #game .you-avatar{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%22.8%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fbebc6%22%2F%3E%3Cstop%20offset%3D%22.57%22%20stop-color%3D%22%23dbbd86%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a4804c%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2248%22%20r%3D%2246%22%20fill%3D%22url(%23g)%22%20stroke%3D%22%23fae6bd%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2248%22%20r%3D%2239%22%20fill%3D%22none%22%20stroke%3D%22%23fff4d6%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M48%2019C38%2032%2024%2042%2024%2055c0%2011%2013%2016%2021%208-1%208-4%2012-11%2015h28c-7-3-10-7-11-15%208%208%2021%203%2021-8%200-13-14-23-24-36Z%22%20fill%3D%22%23242131%22%2F%3E%3Cpath%20d%3D%22m72%2015%202%207%207%202-7%202-2%207-2-7-7-2%207-2z%22%20fill%3D%22%23fff4d6%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;font-size:0;border:0;color:transparent}
+body:not(.high-contrast-ui) #game .actionbar #pass:not(:disabled){color:#f4f1fc;background:#282936;border-color:#555268}
+
+/* Garden is a genuinely distinct second venue: retain its original offline
+   illustration with a restrained, modern charcoal/teal grade. */
+body:not(.high-contrast-ui)[data-venue=bamboo] #lobby .atelier-poster {
+ background-image:linear-gradient(90deg,#111922f2 0%,#15252dcc 38%,#22393b53 72%),url("art_bamboo_hall.webp");
+ background-size:cover,cover;background-position:center,65% 50%;
+}
+body:not(.high-contrast-ui)[data-venue=bamboo] #lobby .atelier-poster:before{background:none}
+body:not(.high-contrast-ui)[data-venue=bamboo].playing{
+ background:radial-gradient(ellipse at 48% 0%,#243c45d9 0%,#1d252fee 33%,#111118f5 74%),url("art_bamboo_hall.webp") center/cover no-repeat fixed;
+}
+
+/* 320 × 480 saved lobby: prioritize all six visible 44px+ actions. The
+   larger portrait hero used for Android accessibility remains on tall screens. */
+@media(orientation:portrait) and (max-width:560px) and (max-height:560px){
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-poster{aspect-ratio:3.85;min-height:78px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1{font-size:23px;margin:2px 0}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy p{font-size:9px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-hero .hero-tags{margin-top:3px}
+}

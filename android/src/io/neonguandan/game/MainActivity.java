@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         container = new FrameLayout(this);
-        container.setBackgroundColor(0xff081c22);
+        container.setBackgroundColor(0xff14141d);
         // Respect display cutouts in either orientation, including Android 15 edge-to-edge.
         container.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
@@ -146,10 +146,11 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         startupTrace("newWebView.return", webStart);
         final long settingsStart = SystemClock.elapsedRealtime();
-        web.setBackgroundColor(0xff081c22);
+        web.setBackgroundColor(0xff14141d);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebView.setWebContentsDebuggingEnabled(false);
         WebSettings settings = web.getSettings();
+        settings.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
@@ -428,7 +429,13 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // Keep the same Activity/WebView and reapply cutout insets after a rotation.
-        if (webReady && web != null) { requestFirstVisualFrame(web); makeImmersive(); }
+        if (web != null) {
+            // Preserve the live WebView and its accessibility tree on font-scale
+            // changes. Explicitly apply the OS text multiplier to the web text.
+            int zoom = Math.round(configuration.fontScale * 100);
+            if (web.getSettings().getTextZoom() != zoom) web.getSettings().setTextZoom(zoom);
+            if (webReady) { requestFirstVisualFrame(web); makeImmersive(); }
+        }
         if (container != null) container.requestApplyInsets();
     }
 

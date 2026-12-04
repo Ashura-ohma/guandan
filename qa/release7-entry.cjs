@@ -10,8 +10,16 @@ const origin=process.env.QA_ORIGIN||'http://127.0.0.1:8765',out=process.env.QA_S
     await c.route('**/*',r=>{if(/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==new URL(origin).origin){external.push(r.request().url());return r.abort()}return r.continue()});
     await p.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>(window.__release7Csp??=[]).push(e.violatedDirective)));
     await p.goto(origin);
-    assert.match(await p.locator('.atelier-poster').evaluate(e=>getComputedStyle(e).backgroundImage),/art10\/orbit-hero\.webp/);
-    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art10/orbit-hero.webp')));
+    // New original art intentionally replaces the 9.0 hero bitmap; assert actual
+    // rendered SVG, successful decode, nonzero geometry and no external requests.
+    const art=await p.locator('.atelier-poster').evaluate(async e=>{
+      const s=getComputedStyle(e,'::before'),rect=e.getBoundingClientRect();
+      const match=s.backgroundImage.match(/^url\(["']?(data:image\/svg\+xml,[^"']+)["']?\)$/);
+      if(!match)return {valid:false,background:s.backgroundImage};
+      const img=new Image();img.src=match[1];await img.decode();
+      return {valid:img.naturalWidth>0&&img.naturalHeight>0&&rect.width>0&&rect.height>0&&s.display!=='none'&&Number(s.opacity)>0};
+    });
+    assert.equal(art.valid,true,JSON.stringify(art));
     await p.screenshot({path:path.join(out,'release7-lobby-'+name+'.png')});
     await p.locator('#voyage-button').scrollIntoViewIfNeeded();
     const button=await p.locator('#voyage-button').boundingBox();assert.ok(button.width>=44&&button.height>=44,JSON.stringify(button));

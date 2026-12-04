@@ -29,7 +29,12 @@ assert release8.get('package')==masterpiece.get('package') and int(masterpiece.g
 assert (base/'release-signer-certificate.sha256').read_text().strip()=='ade2460fa86b8cb7f2916ae5fa7fe8e457292984c3227e8141eb15d7ddfe2cbc', 'Release certificate pin must remain unchanged'
 for k in ('package',ns+'versionCode',ns+'versionName'):original.attrib[k]=masterpiece.attrib[k]
 original.find('application').attrib[ns+'label']=v.LABEL;original.find('application/activity').attrib[ns+'name']='io.neonguandan.game.MainActivity'
-assert ET.tostring(masterpiece)==ET.tostring(original),'Masterpiece manifest must retain production permission/security settings except identity'
+# Release 9 handles font-scale changes in-place, applying the OS multiplier
+# explicitly, so the WebView and its accessibility tree need not be recreated.
+activity=original.find('application/activity')
+activity.attrib[ns+'configChanges']+='|fontScale'
+assert ET.tostring(masterpiece)==ET.tostring(original),'Release manifest must keep exact production permissions/security settings; only identity and fontScale lifecycle differ'
+assert 'setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100))' in (base/'src/io/neonguandan/game/MainActivity.java').read_text()
 PRIOR='a'*64;CERT='b'*64;HEAD='c'*40;MERGE='d'*40;TREE='e'*40
 assert CERT!=v.ORIGINAL_CERT
 sig=f'Verified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nSigner #1 certificate SHA-256 digest: {CERT}\n'
