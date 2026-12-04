@@ -514,3 +514,12 @@ body:not(.high-contrast-ui)[data-venue=bamboo] #lobby .atelier-poster:before{bac
 body:not(.high-contrast-ui)[data-venue=bamboo].playing{
  background:radial-gradient(ellipse at 48% 0%,#243c45d9 0%,#1d252fee 33%,#111118f5 74%),url("art_bamboo_hall.webp") center/cover no-repeat fixed;
 }
+
+/* 320 × 480 saved lobby: prioritize all six visible 44px+ actions. The
+   larger portrait hero used for Android accessibility remains on tall screens. */
+@media(orientation:portrait) and (max-width:560px) and (max-height:560px){
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-poster{aspect-ratio:3.85;min-height:78px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1{font-size:23px;margin:2px 0}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy p{font-size:9px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-hero .hero-tags{margin-top:3px}
+}
