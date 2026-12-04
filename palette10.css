@@ -490,3 +490,12 @@ body:not(.high-contrast-ui) #game .table .seat[data-team=ally] .seat-name small,
  body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-hero .hero-tags{margin-top:6px}
  body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .section-title{margin-top:4px}
 }
+/* Champagne medallions keep the two central status labels readable on felt. */
+body:not(.high-contrast-ui) #game .match-title .pill{background:#e9d7ad;border-color:#d6bb84;color:#342a35}
+body:not(.high-contrast-ui) #game #level-label,body:not(.high-contrast-ui) #game .match-title .pill b{color:#302633}
+body:not(.high-contrast-ui) #game .table .trick-center{background:#e6dcf1;border-color:#b8a3cf;box-shadow:0 2px 6px #0005}
+body:not(.high-contrast-ui) #game .table :is(.trick-number,.trick-phase,.trick-phase.ready,.trick-phase.follow){color:#34283f;text-shadow:none}
+@media(orientation:portrait) and (max-width:560px){
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1 br{display:none}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1 span{margin-left:.12em}
+}
