@@ -301,7 +301,7 @@ body:not(.high-contrast-ui){
  --noct-bg:#111118;--noct-panel:#1d1e2a;--noct-ink:#f5f3fa;--noct-muted:#b9b6c8;
  --noct-gold:#e6c990;--noct-violet:#b4a4f7;--noct-line:#414052;
  --ink:var(--noct-ink);--muted:var(--noct-muted);--line:var(--noct-line);--mint:#9bdac7;--gold:#e6c990;
- color:var(--noct-ink);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+ color:var(--noct-ink);
 }
 html:has(body:not(.high-contrast-ui)){background:#111118}
 body:not(.high-contrast-ui):not(.playing),body:not(.high-contrast-ui)[data-venue].playing{
@@ -466,3 +466,27 @@ body:not(.high-contrast-ui) #game .you-avatar{font-size:15px;border-radius:50%;d
 body:not(.high-contrast-ui) #game .table .seat .avatar::before{border-radius:50%}
 body:not(.high-contrast-ui) #game .table .seat-play:not(.winning) .empty-play{color:#e2daed;text-shadow:none}
 body:not(.high-contrast-ui) #lobby .mode.primary:active,body:not(.high-contrast-ui) #lobby .mode[data-mode=quick]:active,body:not(.high-contrast-ui) #lobby .mode[data-mode=practice]:active{box-shadow:0 1px 4px #0005}
+
+/* Actual CI screenshot and Android large-font follow-up. */
+body:not(.high-contrast-ui) #game .table :is(.trick-phase,.trick-phase.ready,.trick-phase.follow){color:#e0d8ed;text-shadow:none}
+body:not(.high-contrast-ui) #game .actionbar :is(#pass,#hint):disabled{color:#aaa6b9;background:#292934;border-color:#454355}
+body:not(.high-contrast-ui) #lobby #resume-table #resume-summary{color:#d8c9f3}
+body:not(.high-contrast-ui) #lobby #resume-progress::-webkit-progress-bar{background:#51495d}
+body:not(.high-contrast-ui) #lobby #resume-progress::-webkit-progress-value{background:linear-gradient(90deg,#b4a4f7,#e6c990)}
+body:not(.high-contrast-ui) #lobby #resume-progress::-moz-progress-bar{background:#b4a4f7}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary{background:linear-gradient(135deg,#303043,#252332);border-color:#625774;color:#eee7f5;box-shadow:0 3px 10px #0004}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary :is(h2,p,small,b.mode-direc){color:#e6dff1}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary:after{opacity:.55}
+body:not(.high-contrast-ui) #lobby .modes:has(#resume-table:not([hidden])) .mode.primary .mode-icon{filter:none}
+body:not(.high-contrast-ui) #lobby .atelier-poster:before{background-size:auto 92%}
+body:not(.high-contrast-ui) #game .table .seat[data-team=ally] .seat-name small,body:not(.high-contrast-ui) #game .table .seat[data-team=rival] .seat-name small{color:#c4bdd3}
+/* Preserve the prominent continuation control in the first native viewport even
+   with Android's 1.3 font multiplier, rather than making it require scrolling. */
+@media(orientation:portrait) and (max-width:560px){
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-poster{aspect-ratio:2.8;min-height:105px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy h1{font-size:clamp(23px,7.5vw,36px);margin:3px 0}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy p{font-size:10px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-copy{top:9%;bottom:auto}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .atelier-hero .hero-tags{margin-top:6px}
+ body:not(.high-contrast-ui) #lobby:has(#resume-table:not([hidden])) .section-title{margin-top:4px}
+}
